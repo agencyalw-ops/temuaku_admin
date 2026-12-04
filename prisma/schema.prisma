@@ -142,28 +142,30 @@ model Template {
 }
 
 model TemplateVersion {
-  id            String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  templateId    String            @map("template_id") @db.Uuid
-  version       Int
-  cssKey        String?           @map("css_key")
-  manifestKey   String?           @map("manifest_key")
-  manifest      Json?
-  thumbnailSlot Int?              @map("thumbnail_slot") @db.SmallInt
-  checksum      String?
-  releaseNotes  String?           @map("release_notes")
-  status        VersionStatus     @default(DRAFT)
-  createdBy     String            @map("created_by") @db.Uuid
-  publishedAt   DateTime?         @map("published_at") @db.Timestamptz(6)
-  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  template      Template          @relation("TemplateVersions", fields: [templateId], references: [id], onDelete: Restrict)
-  currentFor    Template?         @relation("CurrentVersion")
-  author        Profile           @relation(fields: [createdBy], references: [id], onDelete: Restrict)
-  sections      TemplateSection[]
-  images        TemplateImage[]   @relation("VersionImages")
-  thumbnail     TemplateImage?    @relation("VersionThumbnail", fields: [id, thumbnailSlot], references: [templateVersionId, slot], onDelete: NoAction, onUpdate: NoAction)
-  assets        TemplateAsset[]
-  uploads       UploadSession[]
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  templateId       String            @map("template_id") @db.Uuid
+  version          Int
+  cssKey           String?           @map("css_key")
+  cssChecksum      String?           @map("css_checksum")
+  manifestKey      String?           @map("manifest_key")
+  manifestChecksum String?           @map("manifest_checksum")
+  manifest         Json?
+  thumbnailSlot    Int?              @map("thumbnail_slot") @db.SmallInt
+  checksum         String?
+  releaseNotes     String?           @map("release_notes")
+  status           VersionStatus     @default(DRAFT)
+  createdBy        String            @map("created_by") @db.Uuid
+  publishedAt      DateTime?         @map("published_at") @db.Timestamptz(6)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  template         Template          @relation("TemplateVersions", fields: [templateId], references: [id], onDelete: Restrict)
+  currentFor       Template?         @relation("CurrentVersion")
+  author           Profile           @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  sections         TemplateSection[]
+  images           TemplateImage[]   @relation("VersionImages")
+  thumbnail        TemplateImage?    @relation("VersionThumbnail", fields: [id, thumbnailSlot], references: [templateVersionId, slot], onDelete: NoAction, onUpdate: NoAction)
+  assets           TemplateAsset[]
+  uploads          UploadSession[]
 
   @@unique([templateId, version])
   @@unique([templateId, id])

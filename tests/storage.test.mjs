@@ -99,6 +99,7 @@ test("upload sessions, immutable copies, crash recovery and cleanup", async t =>
   await db.exec(await readSql("shadow-auth.sql"));
   await db.exec(await readSql("migrations/20261204000000_admin_foundation/migration.sql"));
   await db.exec(await readSql("migrations/20261204010000_storage_lifecycle/migration.sql"));
+  await db.exec(await readSql("migrations/20261204020000_template_engine_digests/migration.sql"));
   for (const [id, role] of [[actor, "SUPER_ADMIN"], [customer, "USER"], [other, "SUPER_ADMIN"]]) {
     await db.query("INSERT INTO auth.users(id,email) VALUES ($1,'person@example.test')", [id]);
     await db.query("INSERT INTO public.profiles(id,full_name,email,role) VALUES ($1,'Tester','person@example.test',$2)", [id, role]);

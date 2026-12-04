@@ -9,7 +9,7 @@ const tags = new Set(("section article aside header footer main nav div span h1 
 const attributes = new Set(("id class title lang dir role tabindex hidden alt width height loading decoding datetime type data-section data-component data-action").split(" "));
 const cssRules = new Set(["media", "supports", "keyframes", "-webkit-keyframes", "font-face", "layer", "container", "starting-style"]);
 const cssImageFunctions = new Set(["image", "image-set", "-webkit-image-set", "src", "paint", "element", "cross-fade", "-webkit-cross-fade"]);
-const mediaPlaceholder = /^\{\{(?:image_[1-3]|[a-z][a-z0-9_]*_photo)\}\}$/;
+const mediaPlaceholder = /^\{\{[a-z][a-z0-9_]*\}\}$/;
 const fontPath = /^assets\/[a-z0-9]+(?:-[a-z0-9]+)*\.woff2$/;
 
 export function checksum(bytes) {
@@ -20,7 +20,7 @@ function invalid(message) {
   throw new StorageError("INVALID_CONTENT", message);
 }
 
-function validateHtml(text) {
+export function validateHtml(text) {
   const parser = new SAXParser();
   let hasContent = false;
   parser.on("doctype", () => invalid("File section harus berupa fragmen HTML."));
@@ -41,7 +41,8 @@ function validateHtml(text) {
   if (!hasContent) invalid("Section perlu berisi elemen HTML.");
 }
 
-function validateCss(text) {
+export function validateCss(text) {
+  if (/<\/style/i.test(text)) invalid("CSS memuat penutup elemen HTML.");
   const ast = parseCss(text, {
     parseCustomProperty: true,
     onParseError() { invalid("Struktur CSS tidak valid."); },
@@ -60,6 +61,7 @@ function validateCss(text) {
       }
     }
   });
+  return ast;
 }
 
 export async function verifyObject(storage, item, limits) {

@@ -52,11 +52,11 @@ async function storeVerified(db, version, item, file) {
       );
       break;
     case "css":
-      await db.query("UPDATE public.template_versions SET css_key=$2, updated_at=now() WHERE id=$1", [version.id, key]);
+      await db.query("UPDATE public.template_versions SET css_key=$2, css_checksum=$3, updated_at=now() WHERE id=$1", [version.id, key, file.checksum]);
       break;
     case "manifest":
-      await db.query("UPDATE public.template_versions SET manifest_key=$2, manifest=$3::jsonb, updated_at=now() WHERE id=$1",
-        [version.id, key, JSON.stringify(file.manifest)]);
+      await db.query("UPDATE public.template_versions SET manifest_key=$2, manifest=$3::jsonb, manifest_checksum=$4, updated_at=now() WHERE id=$1",
+        [version.id, key, JSON.stringify(file.manifest), file.checksum]);
       break;
   }
 }

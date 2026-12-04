@@ -1,0 +1,140 @@
+import { z } from "zod";
+import { buckets } from "../../storage/config.mjs";
+import { customerMediaKey } from "../../storage/objects.mjs";
+import { EngineError, personalize } from "./manifest.mjs";
+import { checkedStorageUrl, createPackageLoader } from "./package.mjs";
+import { renderDocument } from "./render.mjs";
+
+const idSchema = z.uuid();
+const slugSchema = z.string().max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const published = new Set(["PUBLISHED", "RETIRED"]);
+
+function unavailable() {
+  return new EngineError("NOT_FOUND", "Undangan atau template tidak tersedia.");
+}
+
+function trustedOrigin(value) {
+  const url = URL.parse(value);
+  const localHttp = url?.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname);
+  if (!url || (!localHttp && url.protocol !== "https:") || url.username || url.password || url.hash || url.search || url.pathname !== "/") {
+    throw new Error("Origin Storage engine tidak valid.");
+  }
+  return url.origin;
+}
+
+function timestamp(value) {
+  if (typeof value !== "string" && !(value instanceof Date)) return NaN;
+  return new Date(value).getTime();
+}
+
+function homepage(value) {
+  const url = URL.parse(value);
+  if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || url.hash) {
+    throw new Error("URL beranda undangan tidak valid.");
+  }
+  return url.href;
+}
+
+async function authorizedMedia({ storage, origin, resolveMedia, invitation, fileId, kind, signedTtl }) {
+  const request = { ownerId: invitation.ownerId, invitationId: invitation.id, kind, fileId };
+  const key = customerMediaKey(request.ownerId, request.invitationId, request.kind, request.fileId);
+  const record = await resolveMedia(request);
+  if (!record || record.ownerId !== request.ownerId || record.invitationId !== request.invitationId ||
+      record.fileId !== fileId || record.kind !== kind || record.bucket !== buckets.media || record.key !== key) {
+    throw new EngineError("MEDIA_UNAVAILABLE", "Media undangan tidak tersedia.");
+  }
+  if (kind === "music") {
+    let size;
+    let limit;
+    try {
+      const validSize = typeof record.size === "number" ? Number.isSafeInteger(record.size)
+        : typeof record.size === "bigint" || (typeof record.size === "string" && /^\d+$/.test(record.size));
+      const validLimit = typeof invitation.maxMusicBytes === "number" ? Number.isSafeInteger(invitation.maxMusicBytes)
+        : typeof invitation.maxMusicBytes === "bigint" || (typeof invitation.maxMusicBytes === "string" && /^\d+$/.test(invitation.maxMusicBytes));
+      if (!validSize || !validLimit) throw new TypeError();
+      size = BigInt(record.size);
+      limit = BigInt(invitation.maxMusicBytes);
+    } catch {
+      throw new EngineError("BUNDLE_LIMIT", "Batas musik undangan tidak valid.");
+    }
+    if (size < 1n || size > limit) throw new EngineError("BUNDLE_LIMIT", "Ukuran musik melebihi batas paket.");
+  }
+  return checkedStorageUrl(await storage.createSignedDownloadUrl(buckets.media, key, signedTtl), origin, "sign", buckets.media, key);
+}
+
+export function createTemplateEngine({ storage, storageUrl, limits, loadVersion, requireAdmin }) {
+  const origin = trustedOrigin(storageUrl);
+  const load = createPackageLoader({ storage, limits, origin });
+
+  async function versionFor(id, publicOnly, sectionKey) {
+    if (!idSchema.safeParse(id).success) throw unavailable();
+    const snapshot = await loadVersion(id);
+    if (!snapshot || snapshot.id !== id || (publicOnly && !published.has(snapshot.status))) throw unavailable();
+    if (sectionKey !== undefined && !snapshot.sections.some(section => section.key === sectionKey)) {
+      throw new EngineError("SECTION_NOT_FOUND", "Bagian template tidak tersedia.");
+    }
+    return load(snapshot, sectionKey);
+  }
+
+  return {
+    async preview(actorId, versionId, sectionKey) {
+      await requireAdmin(actorId);
+      const information = await versionFor(versionId, false, sectionKey);
+      const sample = personalize(information.manifest, {}, { preview: true });
+      return renderDocument(information, {
+        sectionKey, hiddenSections: [], origin, mode: "preview",
+        context: { ...sample, gallery: [...information.imageUrls.values()], music: null },
+      });
+    },
+
+    publicRenderer({ resolveInvitation, verifyPassword, resolveMedia, homeUrl, now = Date.now }) {
+      const redirect = homepage(homeUrl);
+      return async function renderInvitation({ slug, password }) {
+        if (!slugSchema.safeParse(slug).success) throw unavailable();
+        const invitation = await resolveInvitation(slug);
+        if (!invitation || invitation.slug !== slug || invitation.status !== "PUBLISHED" ||
+            invitation.isPublic !== true || invitation.ownerActive !== true || typeof invitation.passwordRequired !== "boolean" ||
+            !idSchema.safeParse(invitation.id).success || !idSchema.safeParse(invitation.ownerId).success) throw unavailable();
+
+        const expiresAt = timestamp(invitation.expiresAt);
+        const startsAt = timestamp(invitation.publishedAt);
+        const current = now();
+        if (!Number.isFinite(expiresAt) || !Number.isFinite(startsAt) || startsAt > current || expiresAt <= startsAt) throw unavailable();
+        if (expiresAt <= current) return { kind: "redirect", location: redirect };
+        if (invitation.passwordRequired) {
+          if (typeof password !== "string" || !password || password.length > 1024 ||
+              typeof verifyPassword !== "function" || (await verifyPassword(invitation.id, password)) !== true) {
+            throw new EngineError("PASSWORD_REQUIRED", "Masukkan kata sandi undangan.");
+          }
+        }
+
+        const information = await versionFor(invitation.versionId, true);
+        const context = personalize(information.manifest, invitation.values, {
+          maxPhotos: invitation.maxPhotos, maxMusicBytes: invitation.maxMusicBytes,
+        });
+        const remaining = Math.floor((expiresAt - now()) / 1000);
+        if (remaining < 1) return { kind: "redirect", location: redirect };
+        const signedTtl = Math.min(remaining, 300);
+        const media = new Map();
+        for (const fileId of context.photoIds) {
+          media.set(fileId, await authorizedMedia({ storage, origin, resolveMedia, invitation, fileId, kind: "photos", signedTtl }));
+        }
+        const musicId = context.audioIds[0];
+        const music = musicId
+          ? await authorizedMedia({ storage, origin, resolveMedia, invitation, fileId: musicId, kind: "music", signedTtl })
+          : null;
+        if (expiresAt <= now()) return { kind: "redirect", location: redirect };
+
+        const photos = new Map([...context.photos].map(([field, ids]) => [field, ids.map(id => media.get(id))]));
+        const gallery = [...new Set(information.manifest.fields
+          .filter(field => field.type === "images").flatMap(field => photos.get(field.key) ?? []))];
+        const document = renderDocument(information, {
+          origin, mode: "public",
+          hiddenSections: Array.isArray(invitation.hiddenSections) ? invitation.hiddenSections : [],
+          context: { ...context, photos, gallery, music },
+        });
+        return { kind: "document", ...document };
+      };
+    },
+  };
+}

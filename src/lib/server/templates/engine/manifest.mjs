@@ -1,0 +1,160 @@
+import { z } from "zod";
+
+export class EngineError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+export const componentNames = ["opening", "countdown", "gallery", "music_player", "google_maps", "animations"];
+const fieldKey = z.string().max(80).regex(/^[a-z][a-z0-9_]*$/);
+const sectionKey = z.string().max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const slot = z.number().int().min(1).max(3);
+const reserved = new Set(["image_1", "image_2", "image_3", "event_date_iso", "maps_url", "__proto__", "constructor", "prototype"]);
+const field = z.object({
+  key: fieldKey,
+  type: z.enum(["text", "textarea", "date", "datetime", "image", "images", "audio", "location", "boolean"]),
+  required: z.boolean(),
+  label: z.string().optional(),
+  maxLength: z.number().int().positive().max(5000).optional(),
+  maxItems: z.number().int().positive().max(100).optional(),
+});
+const section = z.object({
+  key: sectionKey,
+  file: z.string().regex(/^sections\/[a-z0-9]+(?:-[a-z0-9]+)*\.html$/),
+  order: z.number().int().positive(),
+  required: z.boolean(),
+  enabled: z.boolean(),
+});
+const image = z.object({ slot, key: z.string(), filename: z.string() });
+export const templateManifest = z.object({
+  schemaVersion: z.literal(2),
+  name: z.string().min(1).max(120),
+  version: z.string().min(1).max(40).optional(),
+  category: z.string().min(1).optional(),
+  stylesheet: z.literal("style.css"),
+  images: z.object({ maxSlots: z.literal(3), thumbnailSlot: slot.nullable().optional(), slots: z.array(image).max(3) }),
+  sections: z.array(section).min(1),
+  fields: z.array(field).max(100),
+  components: z.array(z.enum(componentNames)).max(componentNames.length),
+});
+
+const noDuplicates = values => new Set(values).size === values.length;
+
+export function parseManifest(input) {
+  const parsed = templateManifest.safeParse(input);
+  if (!parsed.success) throw new EngineError("INVALID_MANIFEST", "Manifest template v2 tidak valid.");
+  const data = parsed.data;
+  if (!noDuplicates(data.sections.map(row => row.key)) || !noDuplicates(data.sections.map(row => row.order)) ||
+    !noDuplicates(data.sections.map(row => row.file)) || !noDuplicates(data.components) ||
+    !noDuplicates(data.fields.map(row => row.key)) || data.fields.some(row => reserved.has(row.key)) ||
+    !noDuplicates(data.images.slots.map(row => row.slot)) ||
+    data.sections.some(row => row.required && !row.enabled) ||
+    data.images.slots.some(row => row.key !== "image_" + row.slot || row.filename !== "image-0" + row.slot + ".webp") ||
+    (data.images.thumbnailSlot && !data.images.slots.some(row => row.slot === data.images.thumbnailSlot))) {
+    throw new EngineError("INVALID_MANIFEST", "Manifest memuat referensi, urutan, atau slot yang tidak valid.");
+  }
+  return data;
+}
+
+const location = z.union([
+  z.string().trim().min(1).max(300).transform(label => ({ label })),
+  z.object({
+    label: z.string().trim().min(1).max(300),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+  }).strict(),
+]);
+
+const previewValues = Object.freeze({
+  groom_name: "Aditya", bride_name: "Anindya", mempelai: "Aditya & Anindya",
+  event_date: "2027-01-15T10:00:00+07:00", event_location: "Jakarta",
+});
+
+function fieldSchema(definition) {
+  switch (definition.type) {
+    case "text":
+    case "textarea": {
+      const value = z.string().trim().max(definition.maxLength ?? 2000);
+      return definition.required ? value.min(1) : value;
+    }
+    case "date": return z.iso.date();
+    case "datetime": return z.iso.datetime({ offset: true });
+    case "location": return location;
+    case "boolean": return z.boolean();
+    case "images": return z.array(z.uuid()).min(definition.required ? 1 : 0).max(definition.maxItems ?? 100);
+    default: return z.uuid();
+  }
+}
+
+function previewValue(definition) {
+  switch (definition.type) {
+    case "text":
+    case "textarea": return (previewValues[definition.key] ?? definition.label ?? "Contoh").slice(0, definition.maxLength ?? 2000);
+    case "date": return "2027-01-15";
+    case "datetime": return previewValues.event_date;
+    case "location": return previewValues.event_location;
+    case "boolean": return true;
+    default: return undefined;
+  }
+}
+
+function mapsLink(value) {
+  const url = new URL("https://www.google.com/maps/search/");
+  url.searchParams.set("api", "1");
+  url.searchParams.set("query", "latitude" in value ? value.latitude + "," + value.longitude : value.label);
+  return url.href;
+}
+
+function displayValue(kind, value) {
+  if (kind === "boolean") return value ? "Ya" : "Tidak";
+  if (kind === "location") return value.label;
+  if (kind === "date" || kind === "datetime") {
+    const format = new Intl.DateTimeFormat("id-ID", {
+      dateStyle: "long", ...(kind === "datetime" && { timeStyle: "short" }),
+      timeZone: kind === "date" ? "UTC" : "Asia/Jakarta",
+    });
+    return format.format(new Date(value));
+  }
+  return value;
+}
+
+export function personalize(manifest, input, { preview = false, maxPhotos, maxMusicBytes } = {}) {
+  if (!preview && (!input || typeof input !== "object" || Array.isArray(input))) {
+    throw new EngineError("INVALID_PERSONALIZATION", "Data undangan tidak valid.");
+  }
+  const text = new Map();
+  const photos = new Map();
+  const audio = new Map();
+  let eventDate = null;
+  let maps = null;
+  for (const definition of manifest.fields) {
+    const raw = preview ? previewValue(definition) : Object.hasOwn(input, definition.key) ? input[definition.key] : undefined;
+    if (raw === undefined && (!definition.required || preview)) {
+      if (["image", "images"].includes(definition.type)) photos.set(definition.key, []);
+      else if (definition.type === "audio") audio.set(definition.key, null);
+      else text.set(definition.key, "");
+      continue;
+    }
+    const parsed = fieldSchema(definition).safeParse(raw);
+    if (!parsed.success) throw new EngineError("INVALID_PERSONALIZATION", "Bidang undangan belum valid.");
+    const { key, type } = definition;
+    const { data } = parsed;
+    if (type === "image" || type === "images") photos.set(key, type === "image" ? [data] : data);
+    else if (type === "audio") audio.set(key, data);
+    else {
+      text.set(key, displayValue(type, data));
+      if (type === "datetime" && (key === "event_date" || !eventDate)) eventDate = new Date(data).toISOString();
+      if (type === "location" && (key === "event_location" || !maps)) maps = mapsLink(data);
+    }
+  }
+  const photoIds = [...new Set([...photos.values()].flat())];
+  const audioIds = [...new Set([...audio.values()].filter(Boolean))];
+  if (!preview && (!Number.isSafeInteger(maxPhotos) || maxPhotos < 0 || photoIds.length > maxPhotos || audioIds.length > 1 ||
+      (audioIds.length && (maxMusicBytes === undefined || maxMusicBytes <= 0)))) {
+    throw new EngineError("BUNDLE_LIMIT", "Media undangan melebihi batas paket.");
+  }
+  text.set("event_date_iso", eventDate ?? "");
+  return { text, photos, audio, photoIds, audioIds, eventDate, maps };
+}
