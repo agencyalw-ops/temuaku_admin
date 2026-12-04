@@ -98,6 +98,11 @@ export function createPaymentService({ transact, gateway, finishUrl = () => unde
           `UPDATE public.payment_attempts SET status='CANCELLED', updated_at=clock_timestamp()
            WHERE order_id=$1 AND id<>$2 AND status = ANY($3)`, [order.id, attempt.id, openStates],
         );
+        if (order.order_type === "EXTENSION" && !paid.extension_applied && !paid.replayed) {
+          // Paid, but the invitation became ineligible (trashed, purged, template removed) before settlement. The payment
+          // stays recorded; an admin applies the extension manually or decides the compensation (PRD §12).
+          log.error("paid extension not applied; manual review", { attemptRef, orderId: order.id });
+        }
         return { ...result, outcome: paid.replayed ? "REPLAYED" : "PAID", invitationId: paid.invitation_id, extensionApplied: paid.extension_applied };
       } catch (error) {
         await db.query("ROLLBACK TO SAVEPOINT settle");

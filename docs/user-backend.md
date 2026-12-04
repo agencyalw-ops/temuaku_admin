@@ -204,6 +204,22 @@ Kata sandi undangan belum diimplementasikan (`passwordRequired` selalu `false`).
 
 `USER_PREVIEW_SECRET` (≥ 32 karakter) disarankan; tanpa itu kunci diturunkan dari `SUPABASE_SECRET_KEY`. Tautan pratinjau hanya memberi akses ke draf milik pembuatnya dan kedaluwarsa dalam 10 menit.
 
+## §12 Perpanjangan masa aktif
+
+| Endpoint | Aturan |
+| --- | --- |
+| `GET /api/user/invitations/[id]/extension/quote?voucherCode=` | `{eligible, reason?, message?, price, discount, amount, durationDays, currentExpiredAt, projectedExpiredAt, republishRequired, pendingOrderId}`. Tidak eligible dijawab `200` dengan alasan (`NOT_PUBLISHED`, `NOT_RETAINED`, `TEMPLATE_REMOVED`, `EXTENSION_UNAVAILABLE`, `REFUND_IN_PROGRESS`). |
+| `POST /api/user/invitations/[id]/extension/orders` | `{idempotencyKey, voucherCode?}`. Email harus terverifikasi. Membuat order `EXTENSION` untuk undangan yang sama (bukan undangan baru). Satu perpanjangan PENDING per undangan (`409 PAYMENT_PENDING` + `fields.orderId`) dan maksimal 5 order PENDING per akun. |
+
+Pembayaran memakai endpoint order §06 (`POST /api/user/orders/[id]/payment`, `.../payment/refresh`, webhook Midtrans).
+
+Aturan:
+- Hanya undangan yang pernah terbit, masih tersimpan (bukan Sampah/refund/purge), templatenya tidak REMOVED, dan bundelnya mengaktifkan perpanjangan. Diperiksa saat quote, saat order dibuat (`create_order`), dan lagi saat pembayaran terverifikasi diterapkan (`apply_invitation_extension`).
+- Harga dari `extension_price` bundel saat ini; durasi memperbarui snapshot paket asli (`duration_snapshot`). Voucher berlaku bila kelayakannya mencakup `EXTENSION`.
+- Expiry baru = `max(waktu settlement, expired_at) + durasi`, diterapkan sekali per order (`invitation_extensions` + event `EXTENDED`). Notifikasi ulang tidak menambah waktu.
+- Undangan aktif tetap terbit. Undangan kedaluwarsa kembali ACTIVE tetapi tidak terbit sampai pemilik menerbitkan ulang; `purge_at` dikosongkan. Slug dan `first_published_at` tidak berubah. Perpanjangan bukan aktivasi pertama.
+- Bila undangan menjadi tidak eligible antara checkout dan settlement (misalnya dibuang ke Sampah), pembayaran tetap tercatat PAID, waktu tidak ditambahkan, dan log `paid extension not applied; manual review` muncul untuk ditindaklanjuti admin (terapkan manual atau kompensasi). Dana tidak pernah diabaikan diam-diam.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.
