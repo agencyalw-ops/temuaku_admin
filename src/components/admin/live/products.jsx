@@ -7,7 +7,7 @@ import { adminHref, options } from "@/lib/admin/config";
 import { ManagedForm, field } from "../forms";
 import { Modal, useFeedback } from "../interactions";
 import { ActionLink, Badge, Button, Empty, PageHeader, Panel, Status } from "../ui";
-import { adminRequest, useAdminResource } from "./request";
+import { adminRequest, listDefaults, listPath, useAdminResource } from "./request";
 import {
   DataTable, Pager, ReasonDialog, ResourceState, formatDate, formatMoney, inputDecimal, inputDescription, inputInteger, inputSlug, inputText,
 } from "./common";
@@ -20,10 +20,9 @@ export function TemplateThumb({ row }) {
 }
 
 export function useList(path, initial={}) {
-  const [filters,set]=useState({page:1,limit:20,...initial});
+  const [filters,set]=useState(()=>listDefaults(initial));
   function filter(patch){set(previous=>({...previous,...patch,page:1}));}
-  const query=new URLSearchParams(Object.entries(filters).filter(([,value])=>value!==""&&value!==undefined));
-  return {filters,filter,page:page=>set(previous=>({...previous,page})),resource:useAdminResource(path+"?"+query)};
+  return {filters,filter,page:page=>set(previous=>({...previous,page})),resource:useAdminResource(listPath(path,filters))};
 }
 
 export function SearchBar({ onSearch, children, placeholder="Cari" }) {

@@ -26,19 +26,81 @@ function update(path, patch) {
   emit();
 }
 
-export function loadAdminResource(path, force = false) {
-  const entry = entries.get(path);
-  if (entry?.pending && !force) return;
-  if (!force && entry?.result && !entry.stale && Date.now() - entry.time < freshMs) return;
+const isFresh = entry => Boolean(entry?.result && !entry.stale && Date.now() - entry.time < freshMs);
+
+// Requests a page is waiting for. Background preloading pauses while any of these is open.
+let foreground = 0;
+function track(promise) {
+  foreground++;
+  promise.finally(() => { foreground--; scheduleBackground(); });
+}
+
+function fetchInto(path, { background = false } = {}) {
   const token = {};
   const started = generation;
-  update(path, { pending: true, token });
   // A change made while this request was in flight may not be reflected in its answer: keep it stale.
   const settle = patch => {
-    if (entries.get(path)?.token === token) update(path, { ...patch, time: Date.now(), stale: started !== generation, pending: false });
+    if (entries.get(path)?.token === token) update(path, { ...patch, time: Date.now(), stale: started !== generation, pending: false, promise: null });
   };
-  adminRequest(path).then(result => settle({ result, error: undefined }), error => settle({ result: undefined, error }));
+  const promise = adminRequest(path, { priority: background ? "low" : "high" }).then(
+    result => settle({ result, error: undefined }),
+    error => {
+      // A failed preload is forgotten, so the page later asks again and shows its own error if any.
+      if (background && !entries.get(path)?.result) { if (entries.get(path)?.token === token) { entries.delete(path); emit(); } return; }
+      settle({ result: undefined, error });
+    },
+  );
+  update(path, { pending: true, token, promise });
+  return promise;
 }
+
+export function loadAdminResource(path, force = false) {
+  const entry = entries.get(path);
+  if (entry?.pending && !force) {
+    // Already on its way (possibly as a preload): the page now waits for it, so hold the background queue.
+    track(entry.promise);
+    return;
+  }
+  if (!force && isFresh(entry)) return;
+  track(fetchInto(path));
+}
+
+// Gradual background preloading: one low-priority request at a time, only while no page request is open,
+// the tab is visible, and the browser is not in data-saver mode. Opening a page always goes first.
+const background = { queue: [], timer: null, active: false };
+
+function scheduleBackground(delay = 300) {
+  if (background.timer || background.active || !background.queue.length || typeof window === "undefined") return;
+  background.timer = window.setTimeout(runBackground, delay);
+}
+
+function runBackground() {
+  background.timer = null;
+  if (foreground > 0 || document.visibilityState === "hidden") return; // resumed by track() or visibilitychange
+  const path = background.queue.shift();
+  if (!path) return;
+  const entry = entries.get(path);
+  if (entry?.pending || isFresh(entry)) { scheduleBackground(0); return; }
+  background.active = true;
+  fetchInto(path, { background: true }).finally(() => { background.active = false; scheduleBackground(); });
+}
+
+export function preloadAdminResources(paths, { delay = 1500 } = {}) {
+  if (typeof window === "undefined" || navigator.connection?.saveData) return;
+  for (const path of paths) if (!background.queue.includes(path)) background.queue.push(path);
+  if (!background.listening) {
+    background.listening = true;
+    document.addEventListener("visibilitychange", () => scheduleBackground());
+  }
+  scheduleBackground(delay);
+}
+
+// Canonical list path (page, limit, then filters) shared by list pages and the preloader so both hit one cache entry.
+export function listPath(path, filters) {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== "" && value !== undefined));
+  return path + "?" + query;
+}
+export const listDefaults = (initial = {}) => ({ page: 1, limit: 20, ...initial });
 
 // Read-only view of one cache entry (used by tests and diagnostics).
 export const peekAdminResource = path => entries.get(path);
@@ -49,10 +111,10 @@ export function invalidateAdminCache() {
   emit();
 }
 
-export async function adminRequest(path,{method="GET",body,signal,html=false}={}) {
+export async function adminRequest(path,{method="GET",body,signal,html=false,priority}={}) {
   const url=path.startsWith("/api/") ? path : "/api/admin/"+path;
   const response=await fetch(url,{
-    method,signal,cache:"no-store",credentials:"same-origin",
+    method,signal,cache:"no-store",credentials:"same-origin",...(priority&&{priority}),
     headers:body===undefined?{}:{"Content-Type":"application/json"},
     body:body===undefined?undefined:JSON.stringify(body),
   });

@@ -12,7 +12,8 @@ import { useEffect, useRef, useState } from "react";
 import { adminGroups, adminHref, adminNav, screenTitle, userSiteUrl } from "@/lib/admin/config";
 import { useBrowserStorage } from "@/lib/admin/browser-storage";
 import { resolveAdminMedia } from "@/lib/admin/media";
-import { adminRequest, useAdminResource } from "./live/request";
+import { adminRequest, preloadAdminResources, useAdminResource } from "./live/request";
+import { adminPreloadPaths } from "./live/preload";
 import { OperationError, useOperation } from "./live/common";
 import { Button, IconButton } from "./ui";
 import { FeedbackProvider, Modal, SearchInput } from "./interactions";
@@ -139,6 +140,8 @@ export function AdminShell({ children, profile }) {
   const [confirm, setConfirm] = useState(false);
   const operation = useOperation();
   const openLogout = () => { setDrawer(false); setConfirm(true); };
+  // Warm every admin page gradually after the current page has its data; the page being opened always goes first.
+  useEffect(() => { preloadAdminResources(adminPreloadPaths); }, []);
   const sidebar = { active, admin: profile.name || profile.email, email:profile.email, compact: preferences.compact, logout: openLogout,
     toggle: () => update((previous) => ({ ...previous, compact: !previous.compact })) };
 
