@@ -17,6 +17,7 @@
     "engine:test": "node --test tests/template-engine.test.mjs",
     "import:test": "node --test tests/template-import.test.mjs",
     "cache:test": "node --test tests/admin-cache.test.mjs",
+    "user:test": "node --test tests/user/*.test.mjs",
     "api:test": "node --test tests/admin-api.test.mjs",
     "business:test": "node --test tests/business.test.mjs",
     "jobs:run": "node scripts/business-jobs.mjs",

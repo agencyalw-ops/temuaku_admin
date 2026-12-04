@@ -62,7 +62,7 @@ export async function readJson(request, schema, { optional = false, limit = 128 
   return schema.parse(input);
 }
 
-function convertError(error) {
+export function convertError(error) {
   if (error instanceof ApiError) return error;
   if (error instanceof ZodError) {
     return new ApiError(422, "INVALID_INPUT", "Data tidak valid.", Object.fromEntries(error.issues.map(issue => [
