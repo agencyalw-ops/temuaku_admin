@@ -44,8 +44,8 @@ export async function versionById(db, id, lock = false) {
 }
 
 export function publicVersion(row) {
-  const { id, template_id, version, status, release_notes, published_at, created_at, updated_at, thumbnail_slot, revision: currentRevision } = row;
-  return camelRow({id, template_id, version, status, release_notes, published_at, created_at, updated_at, thumbnail_slot, revision: currentRevision});
+  const { id, template_id, version, status, release_notes, published_at, created_at, updated_at, thumbnail_slot, css_checksum, manifest, revision: currentRevision } = row;
+  return camelRow({id, template_id, version, status, release_notes, published_at, created_at, updated_at, thumbnail_slot, has_css:Boolean(css_checksum), manifest, revision: currentRevision});
 }
 
 export async function draftVersion(db, id, { allowOpenUpload = false } = {}) {

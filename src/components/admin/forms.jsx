@@ -8,9 +8,9 @@ import { Button } from "./ui";
 const typeFor = { email: "email", number: "number", date: "date", password: "password", url: "url" };
 
 export function ManagedForm({ fields, schema, defaults, submit, submitLabel = "Simpan", cancel, className = "" }) {
-  const { register, handleSubmit, setError, formState: { errors } } = useForm({ defaultValues: defaults });
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({ defaultValues: defaults });
   const [issue, setIssue] = useState("");
-  return <form className={"ta-form " + className} noValidate onSubmit={handleSubmit((values) => {
+  return <form className={"ta-form " + className} noValidate onSubmit={handleSubmit(async (values) => {
     setIssue("");
     const parsed = schema.safeParse(values);
     if (!parsed.success) {
@@ -20,8 +20,15 @@ export function ManagedForm({ fields, schema, defaults, submit, submitLabel = "S
       }
       return;
     }
-    const issue = submit(parsed.data);
-    if (issue) setIssue(issue);
+    try {
+      const issue = await submit(parsed.data);
+      if (issue) setIssue(issue);
+    } catch (error) {
+      setIssue(error.message ?? "Perubahan belum dapat disimpan.");
+      for (const [key, message] of Object.entries(error.fields ?? {})) {
+        if (fields.some(field => field.key === key)) setError(key, { message });
+      }
+    }
   })}>
     <div className="ta-form-grid">{fields.map(({ key, label, type, choices, note, wide }) => {
       const error = errors[key]?.message;
@@ -37,14 +44,14 @@ export function ManagedForm({ fields, schema, defaults, submit, submitLabel = "S
       </label>;
     })}</div>
     {issue && <p role="alert" className="ta-error-text">{issue}</p>}
-    <div className="ta-form-actions">{cancel && <Button onClick={cancel}>Batal</Button>}<Button type="submit" variant="primary">{submitLabel}</Button></div>
+    <div className="ta-form-actions">{cancel && <Button onClick={cancel}>Batal</Button>}<Button type="submit" variant="primary" disabled={isSubmitting}>{isSubmitting ? "Memproses…" : submitLabel}</Button></div>
   </form>;
 }
 
-export function FileUpload({ label, accept, files = [], multiple, onChange, note }) {
+export function FileUpload({ label, accept, files = [], multiple, onChange, note, disabled }) {
   return <label className="ta-file">
     <FileUp size={20} aria-hidden="true" /><strong>{label}</strong><span>{files.length ? files.join(", ") : note ?? "Pilih file dari perangkat"}</span>
-    <input type="file" accept={accept} multiple={multiple} onChange={(event) => {
+    <input type="file" disabled={disabled} accept={accept} multiple={multiple} onChange={(event) => {
       const selection = [...event.target.files];
       event.target.value = "";
       if (selection.length) onChange(selection);

@@ -113,8 +113,12 @@ export function createWorkflowApi({ secured, assets, inspect }) {
         const verified=await inspect(db,id);
         if (commercial.length||verified.findings.length) {
           const problems=[...commercial,...verified.findings];
-          throw new ApiError(422,"VALIDATION_FAILED","Template belum bisa diterbitkan.",
-            Object.fromEntries(problems.map((entry,index)=>[(entry.item??entry.resource)+"."+index,entry.message])));
+          const fields={};
+          for (const entry of problems) {
+            const key=entry.item?entry.resource+"."+entry.item:entry.resource;
+            fields[key]=fields[key]?fields[key]+" "+entry.message:entry.message;
+          }
+          throw new ApiError(422,"VALIDATION_FAILED","Template belum bisa diterbitkan.",fields);
         }
         if(verified.digest!==version.checksum) throw new ApiError(409,"REVISION_CONFLICT","Isi versi berubah. Validasi ulang.");
 

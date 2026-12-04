@@ -12,15 +12,14 @@ import { useEffect, useRef, useState } from "react";
 import { adminGroups, adminHref, adminNav, screenTitle, userSiteUrl } from "@/lib/admin/config";
 import { useBrowserStorage } from "@/lib/admin/browser-storage";
 import { resolveAdminMedia } from "@/lib/admin/media";
-import { useAdminData } from "@/lib/admin/state";
-import { remainingDays } from "@/lib/admin/service";
-import { ActionLink, Button, IconButton } from "./ui";
-import { ConfirmDialog, FeedbackProvider, Modal, SearchInput } from "./interactions";
+import { adminRequest, useAdminResource } from "./live/request";
+import { OperationError, useOperation } from "./live/common";
+import { Button, IconButton } from "./ui";
+import { FeedbackProvider, Modal, SearchInput } from "./interactions";
 
 const icons = { ChartNoAxesCombined, CreditCard, Database, Image, LayoutDashboard, ListChecks,
   Mail, Package, PanelsTopLeft, RotateCcw, Settings, ShoppingBag, Tags, TicketPercent, UsersRound };
 const defaults = { compact: false, dark: false };
-const signedIn = { enabled: true };
 
 function Logo({ logo }) {
   const source = resolveAdminMedia(logo);
@@ -31,7 +30,7 @@ function Logo({ logo }) {
   </Link>;
 }
 
-export function AdminSidebar({ active, admin, logo, close, logout, toggle, compact, mobile = false }) {
+export function AdminSidebar({ active, admin, email, logo, close, logout, toggle, compact, mobile = false }) {
   return <div className={"ta-sidebar" + (mobile ? " ta-sidebar-mobile" : "")}>
     <div className="ta-sidebar-brand"><Logo logo={logo} />
       {mobile ? <IconButton aria-label="Tutup navigasi" onClick={close}><X size={19} /></IconButton>
@@ -50,23 +49,22 @@ export function AdminSidebar({ active, admin, logo, close, logout, toggle, compa
         })}
       </div>)}
     </nav>
-    <div className="ta-sidebar-footer"><span className="ta-avatar"><UserRound size={17} aria-hidden="true" /></span><div><strong>{admin}</strong><small>Akun simulasi</small></div>
-      <IconButton aria-label="Keluar dari demo" onClick={logout}><LogOut size={17} /></IconButton>
+    <div className="ta-sidebar-footer"><span className="ta-avatar"><UserRound size={17} aria-hidden="true" /></span><div><strong>{admin}</strong><small title={email}>{email}</small></div>
+      <IconButton aria-label="Keluar" onClick={logout}><LogOut size={17} /></IconButton>
     </div>
   </div>;
 }
 
-function GlobalSearch({ data }) {
+function GlobalSearch() {
   const router = useRouter();
   const field = useRef(null);
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const needle = query.trim().toLowerCase();
+  const lookup = useAdminResource(needle.length>=2&&focused ? "templates?limit=6&search="+encodeURIComponent(needle) : null);
   const entries = [
     ...adminNav.map(([slug, name]) => ({ title: name, note: "Halaman admin", href: adminHref(slug) })),
-    ...data.templates.map(({ id, name }) => ({ title: name, note: "Template", href: adminHref("templates", id) })),
-    ...data.orders.map(({ id }) => ({ title: id, note: "Pesanan", href: adminHref("orders", id) })),
-    ...data.customers.map(({ id, name, email }) => ({ title: name, note: email, href: adminHref("customers", id) })),
+    ...(lookup.data??[]).map(({ id, name }) => ({ title: name, note: "Template", href: adminHref("templates", id) })),
   ];
   const results = needle ? entries.filter(({ title, note }) => (title + " " + note).toLowerCase().includes(needle)).slice(0, 7) : [];
 
@@ -84,83 +82,83 @@ function GlobalSearch({ data }) {
     onFocus={() => setFocused(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
     onKeyDown={(event) => { if (event.key === "Escape") { setFocused(false); field.current.querySelector("input").blur(); } }}
     onSubmit={(event) => { event.preventDefault(); if (results[0]) { router.push(results[0].href); finish(); } }}>
-    <SearchInput label="Pencarian global admin" placeholder="Cari data, pesanan, atau pelanggan…" value={query} onChange={setQuery} />
+    <SearchInput label="Pencarian global admin" placeholder="Cari halaman atau template…" value={query} onChange={setQuery} />
     {!query && <kbd>Ctrl K</kbd>}
     {focused && needle && <div className="ta-search-results">
       {results.length ? results.map((item) => <Link href={item.href} key={item.href} onClick={finish}><strong>{item.title}</strong><small>{item.note}</small></Link>)
-        : <p role="status">Tidak ada data yang cocok.</p>}
+        : <p role="status">{lookup.loading ? "Mencari…" : lookup.error?.message ?? "Tidak ada data yang cocok."}</p>}
     </div>}
   </form>;
 }
 
-export function AdminTopbar({ active, data, dark, changeTheme, openMenu, logout }) {
-  const pending = data.settings.refundAlerts ? data.refunds.filter(({ status }) => status === "requested").length : 0;
-  const alerts = data.settings.paymentAlerts ? data.payments.filter(({ status }) => status === "failed").length : 0;
-  const expiry = data.settings.expiryAlerts ? data.invitations.filter((item) => item.status === "active" && remainingDays(item) <= 7).length : 0;
-  const cleanup = data.settings.storageAlerts ? data.cleanup.filter(({ status }) => status === "failed").length : 0;
+export function AdminTopbar({ active, profile, dark, changeTheme, openMenu, logout }) {
+  const dashboard = useAdminResource("dashboard");
+  const cleanup = dashboard.data?.failedStorageJobs ?? 0;
   const [popover, setPopover] = useState("");
   const activeName = screenTitle(active) ?? "Dashboard";
 
   return <header className="ta-topbar">
     <IconButton className="ta-mobile-toggle" aria-label="Buka navigasi" onClick={openMenu}><Menu size={23} /></IconButton>
     <nav className="ta-breadcrumb" aria-label="Breadcrumb"><Link href="/admin">Admin</Link><ChevronRight size={14} aria-hidden="true" /><span>{activeName}</span></nav>
-    <GlobalSearch data={data} />
+    <GlobalSearch />
     <div className="ta-top-actions" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setPopover(""); }}
       onKeyDown={(event) => { if (event.key === "Escape") setPopover(""); }}>
       <IconButton aria-label={dark ? "Pakai tema terang" : "Pakai tema gelap"} aria-pressed={dark} onClick={changeTheme}>{dark ? <Sun size={19} /> : <Moon size={18} />}</IconButton>
       <div className="ta-popover-wrap">
-        <IconButton aria-label="Notifikasi" aria-expanded={popover === "alerts"} onClick={() => setPopover(popover === "alerts" ? "" : "alerts")}><Bell size={19} />{!!(pending + alerts + expiry + cleanup) && <i className="ta-notice-dot" />}</IconButton>
-        {popover === "alerts" && <div className="ta-popover"><strong>Notifikasi simulasi</strong>
-          {pending > 0 && <Link href="/admin/refunds" onClick={() => setPopover("")}>{pending} refund menunggu pemeriksaan</Link>}
-          {alerts > 0 && <Link href="/admin/payments" onClick={() => setPopover("")}>{alerts} pembayaran gagal</Link>}
-          {expiry > 0 && <Link href="/admin/invitations" onClick={() => setPopover("")}>{expiry} undangan segera kedaluwarsa</Link>}
+        <IconButton aria-label="Notifikasi" aria-expanded={popover === "alerts"} onClick={() => setPopover(popover === "alerts" ? "" : "alerts")}><Bell size={19} />{cleanup > 0 && <i className="ta-notice-dot" />}</IconButton>
+        {popover === "alerts" && <div className="ta-popover"><strong>Notifikasi</strong>
           {cleanup > 0 && <Link href="/admin/storage" onClick={() => setPopover("")}>{cleanup} pembersihan gagal</Link>}
-          {!(pending + alerts + expiry + cleanup) && <p className="ta-muted">Tidak ada notifikasi aktif.</p>}
+          {!cleanup&&<p className="ta-muted">{dashboard.loading?"Memuat…":dashboard.error?.message??"Tidak ada notifikasi aktif."}</p>}
         </div>}
       </div>
       <div className="ta-popover-wrap">
         <Button variant="ghost" className="ta-profile" aria-label="Menu profil admin" aria-expanded={popover === "profile"} onClick={() => setPopover(popover === "profile" ? "" : "profile")}>
-          <span className="ta-avatar"><UserRound size={16} /></span><strong>{data.settings.admin}</strong><ChevronDown size={14} />
+          <span className="ta-avatar"><UserRound size={16} /></span><strong>{profile.name || profile.email}</strong><ChevronDown size={14} />
         </Button>
         {popover === "profile" && <div className="ta-popover">
-          <strong>{data.settings.admin}</strong><Link href="/admin/settings" onClick={() => setPopover("")}>Pengaturan profil</Link>
+          <strong>{profile.name || profile.email}</strong><Link href="/admin/settings" onClick={() => setPopover("")}>Pengaturan profil</Link>
           <Link href={userSiteUrl} onClick={() => setPopover("")}>Buka situs Temuaku</Link>
-          <button type="button" onClick={() => { setPopover(""); logout(); }}>Keluar dari demo</button>
+          <button type="button" onClick={() => { setPopover(""); logout(); }}>Keluar</button>
         </div>}
       </div>
     </div>
   </header>;
 }
 
-export function AdminShell({ children }) {
+export function AdminShell({ children, profile }) {
   const pathname = usePathname();
   const active = pathname.split("/")[2] ?? "";
   const [preferences, update] = useBrowserStorage("temuaku:admin:preferences", defaults);
-  const [session, setSession] = useBrowserStorage("temuaku:admin:session", signedIn);
   const [drawer, setDrawer] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const { data } = useAdminData();
+  const operation = useOperation();
   const openLogout = () => { setDrawer(false); setConfirm(true); };
-  const sidebar = { active, admin: data.settings.admin, logo: data.settings.logo, compact: preferences.compact, logout: openLogout,
+  const sidebar = { active, admin: profile.name || profile.email, email:profile.email, compact: preferences.compact, logout: openLogout,
     toggle: () => update((previous) => ({ ...previous, compact: !previous.compact })) };
 
   return <div className="ta-root" data-theme={preferences.dark ? "dark" : "light"} data-compact={preferences.compact}>
     <div id="ta-portals" />
     <FeedbackProvider>
-      {session.enabled ? <>
         <a className="skip-link" href="#ta-main">Lewati ke konten admin</a>
         <aside className="ta-desktop-nav"><AdminSidebar {...sidebar} /></aside>
         <div className="ta-workspace">
-          <AdminTopbar key={pathname} active={active} data={data} dark={preferences.dark} changeTheme={() => update((previous) => ({ ...previous, dark: !previous.dark }))}
+          <AdminTopbar key={pathname} active={active} profile={profile} dark={preferences.dark} changeTheme={() => update((previous) => ({ ...previous, dark: !previous.dark }))}
             openMenu={() => setDrawer(true)} logout={openLogout} />
           <main id="ta-main" className="ta-main">{children}</main>
         </div>
         <Modal open={drawer} onChange={setDrawer} title="Navigasi admin" drawer>
           <AdminSidebar {...sidebar} compact={false} close={() => setDrawer(false)} mobile />
         </Modal>
-        <ConfirmDialog open={confirm} onChange={setConfirm} title="Keluar dari sesi demo?" reasonRequired={false} action="Keluar dari demo"
-          onConfirm={() => { if (!setSession(() => ({ enabled: false }))) return "Sesi demo tidak dapat ditutup."; setConfirm(false); }} />
-      </> : <main className="ta-session"><Logo /><h1>Sesi demo sudah berakhir</h1><div><Button variant="primary" onClick={() => setSession(() => signedIn)}>Buka kembali demo</Button><ActionLink href={userSiteUrl}>Kembali ke situs</ActionLink></div></main>}
+        <Modal open={confirm} onChange={open=>{if(!operation.busy)setConfirm(open);}} title="Keluar dari sesi admin?">
+          <form className="ta-form" onSubmit={event=>{event.preventDefault(); operation.execute(async()=>{
+            await adminRequest("/api/auth/admin/logout",{method:"POST",body:{}});
+            window.location.replace("/login");
+          });}}>
+            <OperationError error={operation.error}/>
+            <div className="ta-form-actions"><Button disabled={operation.busy} onClick={()=>setConfirm(false)}>Batal</Button>
+              <Button type="submit" variant="danger" disabled={operation.busy}>Keluar</Button></div>
+          </form>
+        </Modal>
     </FeedbackProvider>
   </div>;
 }

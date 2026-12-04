@@ -14,4 +14,4 @@ Layanan memakai PostgreSQL yang sudah terkonfigurasi di `.env` admin dan pengatu
 
 ## Sambungan ke wizard
 
-Wizard browser masih memakai simulasi. Sambungkan UI setelah login admin tervalidasi dan endpoint server tersedia. Langkah berikutnya mencakup pengelolaan section dan slot gambar, sinkronisasi manifest dan bundle, preview yang terisolasi, serta publikasi yang memeriksa ulang versi. Upload langsung membutuhkan `SUPABASE_SECRET_KEY` di server.
+Wizard admin menggunakan Supabase Auth dan menyimpan draft serta sesi upload di server. Lanjutkan dari detail template atau buka kembali URL wizard yang memuat ID draft dan versi. Ikuti alur konfigurasi, validasi, dan publikasi di [Integrasi UI admin](admin-integration.md).

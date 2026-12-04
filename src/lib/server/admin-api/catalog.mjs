@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { buckets } from "../storage/config.mjs";
 import { discardUploadSession } from "../storage/session-records.mjs";
 import { ApiError } from "./http.mjs";
 import { audit, camelRow, expectRow, lockCollection, pageQuery, patchRow, publicVersion, revision, templateById } from "./db.mjs";
@@ -65,12 +66,19 @@ export function createCatalogApi({ secured, drafts, storage }) {
         (SELECT count(*)::integer FROM public.categories WHERE is_active) AS active_categories,
         (SELECT count(*)::integer FROM public.storage_jobs WHERE status='PENDING') AS pending_storage_jobs,
         (SELECT count(*)::integer FROM public.storage_jobs WHERE status='FAILED') AS failed_storage_jobs,
+        (SELECT count(*)::integer FROM public.template_versions WHERE status='FAILED') AS failed_versions,
+        (SELECT count(*)::integer FROM public.upload_sessions WHERE status='OPEN' AND expires_at<=clock_timestamp()) AS expired_upload_sessions,
         (SELECT active FROM public.featured_collection_state WHERE singleton) AS collection_active`);
-      return { ...camelRow(totals), unavailable: ["orders","payments","revenue","invitations","refunds","reports"] };
+      return { ...camelRow(totals), collectionRequired: 7, unavailable: ["orders","payments","revenue","invitations","refunds","reports"] };
     }),
 
     listTemplates: (actor, query) => secured(actor, db => pageQuery(db, query, {
-      table:"public.templates", filters:[["x.status",query.status],["x.category_id",query.categoryId]],
+      table:"public.templates",
+      columns:`x.*,(SELECT i.object_key FROM public.template_versions v JOIN public.template_images i
+        ON i.template_version_id=v.id AND i.slot=v.thumbnail_slot AND i.bucket='template-images'
+        WHERE v.template_id=x.id ORDER BY (v.id=x.current_version_id) DESC NULLS LAST,v.version DESC LIMIT 1) AS thumbnail_key`,
+      translate:({thumbnail_key,...row})=>({...camelRow(row),thumbnailUrl:thumbnail_key?storage.resolvePublicImageUrl(thumbnail_key):null}),
+      filters:[["x.status",query.status],["x.category_id",query.categoryId]],
       search:"concat_ws(' ',x.name,x.slug,x.description)",name:"lower(x.name)",
     })),
 
@@ -145,12 +153,24 @@ export function createCatalogApi({ secured, drafts, storage }) {
     updateCategory: (actor,id,input) => secured(actor,async db=>{
       const current=await expectRow(db,"public.categories",id);
       if (input.isActive===false && current.is_active) {
-        const {rows}=await db.query("SELECT id FROM public.templates WHERE category_id=$1 AND status='PUBLISHED' LIMIT 1",[id]);
-        if (rows.length) throw new ApiError(409,"CATEGORY_IN_USE","Kategori masih dipakai template terbit.");
+        const {rows:[usage]}=await db.query("SELECT count(*)::integer AS count FROM public.templates WHERE category_id=$1 AND status='PUBLISHED'",[id]);
+        if (usage.count) {
+          throw new ApiError(409,"CATEGORY_IN_USE","Kategori masih dipakai "+usage.count+" template terbit. Pindahkan template ke kategori lain sebelum menonaktifkan.");
+        }
       }
       const updated=await patchRow(db,"public.categories",id,input,categoryFields);
       await audit(db,actor,"UPDATE_CATEGORY","category",id,{before:camelRow(current),after:camelRow(updated)});
       return camelRow(updated);
+    }),
+
+    deleteCategory: (actor,id,{reason}) => secured(actor,async db=>{
+      const current=await expectRow(db,"public.categories",id);
+      const {rows:[usage]}=await db.query("SELECT count(*)::integer AS count FROM public.templates WHERE category_id=$1",[id]);
+      if (usage.count) {
+        throw new ApiError(409,"CATEGORY_IN_USE","Kategori dipakai "+usage.count+" template. Pindahkan template ke kategori lain atau nonaktifkan kategori.");
+      }
+      await db.query("DELETE FROM public.categories WHERE id=$1",[id]);
+      await audit(db,actor,"DELETE_CATEGORY","category",id,{before:camelRow(current),reason});
     }),
 
     listBundles: (actor,query) => secured(actor,db=>pageQuery(db,query,{
@@ -170,9 +190,34 @@ export function createCatalogApi({ secured, drafts, storage }) {
 
     updateBundle: (actor,id,input) => secured(actor,async db=>{
       const current=await expectRow(db,"public.bundles",id);
+      if (input.isActive===false && current.is_active) {
+        // A published template must keep at least one active bundle, otherwise it can no longer be purchased.
+        const {rows:stranded}=await db.query(
+          `SELECT t.name FROM public.templates t
+           JOIN public.template_bundles tb ON tb.template_id=t.id AND tb.bundle_id=$1 AND tb.is_active
+           WHERE t.status='PUBLISHED' AND NOT EXISTS (
+             SELECT 1 FROM public.template_bundles o JOIN public.bundles b ON b.id=o.bundle_id
+             WHERE o.template_id=t.id AND o.is_active AND b.is_active AND o.bundle_id<>$1)
+           ORDER BY t.name LIMIT 5`,[id],
+        );
+        if (stranded.length) {
+          throw new ApiError(409,"BUNDLE_REQUIRED","Paket ini satu-satunya paket aktif untuk template terbit: "+
+            stranded.map(row=>row.name).join(", ")+". Tetapkan paket lain pada template tersebut terlebih dahulu.");
+        }
+      }
       const updated=await patchRow(db,"public.bundles",id,input,bundleFields);
       await audit(db,actor,"UPDATE_BUNDLE","bundle",id,{before:bundleView(current),after:bundleView(updated)});
       return bundleView(updated);
+    }),
+
+    deleteBundle: (actor,id,{reason}) => secured(actor,async db=>{
+      const current=await expectRow(db,"public.bundles",id);
+      const {rows:[usage]}=await db.query("SELECT count(DISTINCT template_id)::integer AS count FROM public.template_bundles WHERE bundle_id=$1",[id]);
+      if (usage.count) {
+        throw new ApiError(409,"BUNDLE_IN_USE","Paket pernah dipasang pada "+usage.count+" template. Nonaktifkan paket agar harga dan riwayatnya tetap terjaga.");
+      }
+      await db.query("DELETE FROM public.bundles WHERE id=$1",[id]);
+      await audit(db,actor,"DELETE_BUNDLE","bundle",id,{before:bundleView(current),reason});
     }),
 
     assignBundles: (actor,id,{bundles}) => secured(actor,async db=>{
@@ -194,9 +239,48 @@ export function createCatalogApi({ secured, drafts, storage }) {
 
     listAudit: (actor,query) => secured(actor,db=>pageQuery(db,query,{
       table:"public.audit_logs",search:"concat_ws(' ',x.action,x.resource_type,x.resource_id,x.reason)",
-      filters:[["x.actor_id",query.actorId],["x.action",query.action],["x.resource_type",query.resourceType]],
+      filters:[["x.actor_id",query.actorId],["x.action",query.action],["x.resource_type",query.resourceType],["x.resource_id",query.resourceId]],
       name:"x.action,x.created_at DESC",
     })),
+
+    listUploadSessions: (actor,query) => secured(actor,db=>pageQuery(db,query,{
+      table:"public.upload_sessions",filters:[],search:"concat_ws(' ',x.status::text,x.id::text)",
+      columns:`x.id,x.status,x.actor_id,x.template_version_id,x.created_at,x.updated_at,x.expires_at,
+        jsonb_array_length(x.planned_objects) AS object_count,
+        (SELECT t.name FROM public.template_versions v JOIN public.templates t ON t.id=v.template_id
+         WHERE v.id=x.template_version_id) AS template_name`,
+      name:"x.created_at DESC",
+    })),
+
+    uploadSessionDetail: (actor,id) => secured(actor,async db=>{
+      const {rows:[session]}=await db.query(
+        `SELECT s.*,v.version,t.id AS template_id,t.name AS template_name FROM public.upload_sessions s
+         JOIN public.template_versions v ON v.id=s.template_version_id JOIN public.templates t ON t.id=v.template_id WHERE s.id=$1`,[id],
+      );
+      if (!session) throw new ApiError(404,"SESSION_NOT_FOUND","Sesi upload tidak ditemukan.");
+      const {rows:jobs}=await db.query(
+        `SELECT id,job_type,bucket,object_key,status,retry_count,next_attempt_at,last_error,completed_at
+         FROM public.storage_jobs WHERE upload_session_id=$1 ORDER BY created_at,id`,[id],
+      );
+      return {
+        id:session.id,status:session.status,actorId:session.actor_id,versionId:session.template_version_id,version:session.version,
+        templateId:session.template_id,templateName:session.template_name,createdAt:session.created_at,updatedAt:session.updated_at,
+        expiresAt:session.expires_at,expired:session.status==="OPEN"&&Date.parse(session.expires_at)<=Date.now(),
+        objects:session.planned_objects.map(item=>({
+          kind:item.input.kind,slot:item.input.slot??null,sectionKey:item.input.sectionKey??item.input.section?.sectionKey??null,
+          name:item.input.name??null,mimeType:item.input.mimeType,size:item.input.size??null,
+          stagingBucket:buckets.staging,stagingKey:item.stagingKey,bucket:item.bucket,key:item.key,
+          checksum:item.checksum??null,copiedFromVersion:Boolean(item.source),
+        })),
+        jobs:jobs.map(camelRow),
+      };
+    }),
+
+    configuration: actor => secured(actor,async db=>{
+      await db.query("SELECT 1");
+      return {database:true,storage:Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_SECRET_KEY),
+        auth:Boolean(process.env.SUPABASE_URL&&(process.env.SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_SECRET_KEY))};
+    }),
 
     listJobs: (actor,query) => secured(actor,db=>pageQuery(db,query,{
       table:"public.storage_jobs",search:"concat_ws(' ',x.job_type,x.bucket,x.object_key)",filters:[["x.status",query.status]],name:"x.job_type,x.created_at DESC",

@@ -28,13 +28,17 @@ async function storeVerified(db, version, item, file) {
   switch (input.kind) {
     case "section": {
       const data = input.section;
+      const attached = await db.query(
+        `UPDATE public.template_sections SET checksum=$3,updated_at=now()
+         WHERE template_version_id=$1 AND section_key=$2 AND html_key=$4 RETURNING id`,
+        [version.id, data.sectionKey, file.checksum, key],
+      );
+      if (attached.rows.length) break;
       const result = await db.query(
         `INSERT INTO public.template_sections
          (template_version_id, section_key, name, section_type, html_key, sort_order, is_required, is_enabled, checksum)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-         ON CONFLICT (template_version_id, section_key) DO UPDATE
-           SET html_key=EXCLUDED.html_key, checksum=EXCLUDED.checksum, updated_at=now()
-           WHERE template_sections.html_key = EXCLUDED.html_key
+         ON CONFLICT (template_version_id, section_key) DO NOTHING
          RETURNING id`,
         [version.id, data.sectionKey, data.name, data.sectionType, key, data.sortOrder, data.required, data.enabled, file.checksum],
       );

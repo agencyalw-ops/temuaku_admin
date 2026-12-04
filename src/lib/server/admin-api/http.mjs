@@ -93,12 +93,20 @@ function acceptRequest(actor, writing, preview) {
   return true;
 }
 
-export function adminHttp({ authorize, run }) {
+export function adminHttp({ authorize, run, cookieToken, allowedOrigin }) {
   return async function handle(request, path, preview = false) {
     const requestId = randomUUID();
     const headers = { "Cache-Control": "private, no-store", "X-Request-Id": requestId };
     try {
-      const token = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(request.headers.get("Authorization") ?? "")?.[1];
+      const authorization = request.headers.get("Authorization");
+      const cookie = !authorization && cookieToken && request.headers.has("cookie");
+      if (cookie && !["GET","HEAD","OPTIONS"].includes(request.method) &&
+        request.headers.get("Origin") !== allowedOrigin(request)) {
+        throw new ApiError(403,"ORIGIN_DENIED","Asal permintaan tidak diizinkan.");
+      }
+      const token = authorization
+        ? /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(authorization)?.[1]
+        : cookie ? await cookieToken(request) : null;
       if (!token || token.length > 8192) throw new ApiError(401, "UNAUTHENTICATED", "Sesi admin diperlukan.");
       const actor = await authorize(token);
       if (!acceptRequest(actor, request.method !== "GET", preview)) {

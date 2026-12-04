@@ -412,3 +412,53 @@
   .ta-dialog:has(.ta-print-invoice) { position: static; transform: none; width: 100%; max-height: none; overflow: visible; border: 0; box-shadow: none; }
   .ta-dialog:has(.ta-print-invoice) :is(button,.ta-form-actions) { display: none; }
 }
+
+/* API-backed admin screens */
+.ta-login { display: grid; min-height: 100dvh; place-items: center; padding: 16px; }
+.ta-login .ta-login-panel { display: grid; width: min(100%, 410px); gap: 16px; padding: clamp(18px, 5vw, 30px); }
+.ta-login h1 { font-size: 1.45rem; font-weight: 800; }
+.ta-login .ta-brand { width: fit-content; color: var(--ta-ink); }
+.ta-live-stack { display: grid; gap: 14px; min-width: 0; }
+.ta-live-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.ta-live-controls input:not([type="checkbox"]), .ta-live-controls select {
+  width: auto; max-width: 100%; min-height: 38px; padding: 6px 10px; border: 1px solid var(--ta-line);
+  border-radius: 8px; color: var(--ta-ink); background: var(--ta-field);
+}
+.ta-live-controls > input[name="search"] { flex: 1 1 175px; min-width: 0; }
+.ta-live-controls [aria-pressed="true"] { border-color: var(--ta-brand); background: var(--ta-brand-tint); }
+.ta-live-cards, .ta-live-option-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 12px; }
+.ta-live-template-card { display: grid; gap: 10px; min-width: 0; padding: 10px; }
+.ta-live-template-card > a { display: block; padding: 0; }
+.ta-live-card-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.ta-live-thumb { display: grid; min-height: 100px; aspect-ratio: 5 / 4; place-items: center; position: relative; overflow: hidden; border-radius: 8px; background: var(--ta-soft); }
+.ta-live-thumb img, .ta-gallery-card img { object-fit: cover; }
+.ta-live-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ta-live-list > li, .ta-wizard-section { min-width: 0; padding: 10px; border: 1px solid var(--ta-line); border-radius: 8px; background: var(--ta-field); }
+.ta-wizard-section { display: grid; gap: 10px; }
+.ta-wizard-section[draggable="true"] { cursor: grab; }
+.ta-live-fieldset { min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--ta-line); border-radius: 8px; }
+.ta-live-fieldset legend { padding: 0 4px; font-weight: 750; }
+.ta-live-wrap { overflow-wrap: anywhere; white-space: pre-wrap; }
+.ta-live-json { max-width: 100%; overflow: auto; padding: 10px; border-radius: 8px; background: var(--ta-soft); font-family: monospace; }
+.ta-live-banner, .ta-live-error { padding: 10px 12px; border: 1px solid var(--ta-line); border-radius: 8px; background: var(--ta-surface); }
+.ta-live-banner progress { width: min(120px, 32vw); }
+.ta-live-error { color: var(--ta-danger); overflow-wrap: anywhere; }
+.ta-live-error ul { margin-block: 8px; }
+.ta-preview-stage { display: grid; justify-items: center; padding: clamp(4px, 2vw, 14px); border-radius: 9px; background: var(--ta-soft); }
+.ta-preview-stage iframe { display: block; width: 100%; height: clamp(360px,64vh,720px); border: 1px solid var(--ta-line); border-radius: 9px; background: white; }
+.ta-preview-stage[data-device="mobile"] iframe { width: min(100%, 390px); }
+.ta-stepper[data-count="6"] { grid-template-columns: repeat(6,minmax(0,1fr)); list-style: none; padding: 0; }
+.ta-stepper button:disabled { opacity: .55; }
+.ta-file:has(input:disabled) { cursor: default; opacity: .6; }
+
+@media (max-width: 850px) {
+  .ta-stepper[data-count="6"] { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 480px) {
+  .ta-live-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ta-stepper[data-count="6"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ta-live-template-card .ta-record-actions > * { padding-inline: 7px; }
+}
+.ta-live-findings { margin: 0; padding: 8px 12px 8px 28px; border: 1px solid var(--ta-line); border-radius: 8px; background: var(--ta-surface); color: var(--ta-danger); overflow-wrap: anywhere; }
+.ta-live-findings li + li { margin-top: 4px; }
+.ta-wizard-section progress { width: min(160px, 40vw); }

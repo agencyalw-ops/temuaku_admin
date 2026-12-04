@@ -4,9 +4,9 @@ Engine admin memuat versi yang dipilih ke satu dokumen HTML. Template individual
 
 ## Preview admin
 
-`GET /api/admin/template-versions/[id]/preview` menerima access token Supabase Auth milik admin terverifikasi pada header `Authorization: Bearer …`. Tambahkan `?section=cover` untuk memilih satu section, termasuk section opsional yang sedang dinonaktifkan. Preview penuh memakai section aktif sesuai urutan database.
+`GET /api/admin/template-versions/[id]/preview` menerima sesi cookie admin atau access token Supabase Auth pada header `Authorization: Bearer …`. Tambahkan `?section=cover` untuk memilih satu section, termasuk section opsional yang sedang dinonaktifkan. Preview penuh memakai section aktif sesuai urutan database.
 
-Endpoint memverifikasi email dan profil `SUPER_ADMIN` aktif pada tiap permintaan. Batas preview adalah 30 permintaan per menit per admin per proses. Untuk deployment multi-instance, gunakan rate limit bersama. Untuk menampilkan hasil fetch di wizard, gunakan iframe `srcDoc` dengan atribut `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` tanpa `allow-same-origin`. Dokumen juga membawa CSP ketat. UI wizard saat ini menunggu integrasi login admin dan endpoint template. [Isolasi iframe](https://developer.mozilla.org/en-US/docs/Web/API/HTMLIFrameElement/srcdoc)
+Endpoint memverifikasi email dan profil `SUPER_ADMIN` aktif pada tiap permintaan. Batas preview adalah 30 permintaan per menit per admin per proses. Untuk deployment multi-instance, gunakan rate limit bersama. Untuk menampilkan hasil fetch di wizard, gunakan iframe `srcDoc` dengan atribut `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` tanpa `allow-same-origin`. Dokumen juga membawa CSP ketat. Wizard memakai iframe tersebut untuk pratinjau versi yang siap terbit. [Isolasi iframe](https://developer.mozilla.org/en-US/docs/Web/API/HTMLIFrameElement/srcdoc)
 
 ## Sumber paket dan checksum
 

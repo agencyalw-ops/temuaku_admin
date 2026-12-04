@@ -54,8 +54,17 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, engine,
       return success(data);
     }),
 
+    route("GET","template-versions/:id",async ({actor,id}) => success(await assets.inspectVersion(actor,id))),
+    route("GET","template-versions/:id/editor-state",async ({actor,id}) => success(await assets.editorState(actor,id))),
+    route("PUT","template-versions/:id/editor-state",async ({actor,id,request}) =>
+      success(await assets.saveEditorState(actor,id,await readJson(request,schemas.editorState)))),
     route("POST","template-versions/:id/upload-session",async ({actor,id,request}) =>
       created(await assets.startSession(actor,id,await readJson(request,schemas.sessionCreate)))),
+    route("GET","template-versions/:id/upload-session",async ({actor,id}) => success(await assets.currentSession(actor,id))),
+    route("DELETE","template-versions/:id/upload-session/:sessionId",async ({actor,id,sessionId}) => {
+      await assets.cancelSession(actor,id,sessionId);
+      return noContent;
+    }),
     route("POST","template-versions/:id/upload-url",async ({actor,id,request}) =>
       success(await assets.signedUpload(actor,id,await readJson(request,schemas.uploadUrl)))),
     route("GET","template-versions/:id/sections",async ({actor,id}) => success(await assets.listSections(actor,id))),
@@ -94,12 +103,23 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, engine,
       invalidateCatalog();
       return success(data);
     }),
+    route("DELETE","categories/:id",async ({actor,id,request}) => {
+      await catalog.deleteCategory(actor,id,await readJson(request,schemas.removal));
+      invalidateCatalog();
+      return noContent;
+    }),
     route("GET","bundles",async ({actor,request}) => listResult(await catalog.listBundles(actor,query(request,schemas.list)))),
     route("POST","bundles",async ({actor,request}) => created(await catalog.createBundle(actor,await readJson(request,schemas.bundleCreate)))),
     route("PATCH","bundles/:id",async ({actor,id,request}) => {
       const data=await catalog.updateBundle(actor,id,await readJson(request,schemas.bundlePatch));
       invalidateCatalog();
       return success(data);
+    }),
+
+    route("DELETE","bundles/:id",async ({actor,id,request}) => {
+      await catalog.deleteBundle(actor,id,await readJson(request,schemas.removal));
+      invalidateCatalog();
+      return noContent;
     }),
 
     route("GET","collection",async ({actor}) => success(await catalog.getCollection(actor))),
@@ -109,6 +129,9 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, engine,
       return success(data);
     }),
     route("GET","audit-logs",async ({actor,request}) => listResult(await catalog.listAudit(actor,query(request,schemas.auditList)))),
+    route("GET","settings",async ({actor}) => success(await catalog.configuration(actor))),
+    route("GET","storage/sessions",async ({actor,request}) => listResult(await catalog.listUploadSessions(actor,query(request,schemas.list)))),
+    route("GET","storage/sessions/:id",async ({actor,id}) => success(await catalog.uploadSessionDetail(actor,id))),
     route("GET","storage/jobs",async ({actor,request}) => listResult(await catalog.listJobs(actor,query(request,schemas.jobsList)))),
     route("POST","storage/jobs/:id/retry",async ({actor,id,request}) =>
       success(await catalog.retryJob(actor,id,await readJson(request,schemas.retry)))),

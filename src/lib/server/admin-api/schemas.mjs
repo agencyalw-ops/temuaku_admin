@@ -30,6 +30,7 @@ export const jobsList = list.extend({ status: jobStatus.optional() });
 export const auditList = list.extend({
   action: z.string().trim().min(1).max(80).optional(),
   actorId: uuid.optional(),
+  resourceId: uuid.optional(),
   resourceType: z.string().trim().min(1).max(80).optional(),
 });
 
@@ -79,3 +80,7 @@ export const bundles = z.object({bundles:z.array(z.object({bundleId:uuid,priceOv
   .strict().refine(({bundles})=>new Set(bundles.map(item=>item.bundleId)).size===bundles.length);
 export const collection = z.object({templateIds:collectionIds}).strict();
 export const retry = z.object({reason}).strict();
+export const removal = z.object({reason}).strict();
+export const editorState = z.object({
+  thumbnailSlot:slot.nullable().optional(), manifestText:z.string().max(60000).nullable().optional(),
+}).strict().refine(input=>Object.keys(input).length>0);

@@ -89,6 +89,10 @@ export function createSupabaseStorage(client) {
         upsert: false, contentType: verified.mimeType,
       }));
     },
+    async objectExists(bucket, key) {
+      const response = await byBucket(bucket).exists(validateObjectKey(key));
+      return response.data === false ? false : storageResult(response);
+    },
     async deleteObject(bucket, key) {
       try {
         storageResult(await byBucket(bucket).remove([validateObjectKey(key)]));

@@ -1,12 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useRef, useState } from "react";
 import { adminHref } from "@/lib/admin/config";
 import { ActionLink, IconButton } from "./ui";
 import { TemplateArt } from "./template-art";
 
-export function AdminCollectionGallery({ templates }) {
+export function AdminCollectionGallery({ templates, live = false }) {
   const total = templates.length;
   const half = Math.floor(total / 2);
   const [index, setIndex] = useState(0);
@@ -55,7 +56,7 @@ export function AdminCollectionGallery({ templates }) {
               onClick={(event) => {
                 if (event.detail === 0 || Date.now() - lastSwipe.current > 400) setIndex(position);
               }}>
-              <TemplateArt template={template} />
+              {live ? (template.thumbnailUrl ? <Image src={template.thumbnailUrl} alt="" fill unoptimized sizes="240px" /> : <strong>{template.name}</strong>) : <TemplateArt template={template} />}
             </button>
           );
         })}

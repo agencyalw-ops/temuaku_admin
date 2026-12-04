@@ -1,5 +1,7 @@
 import "server-only";
 import { revalidateTag } from "next/cache";
+import { cookieAccessToken } from "../admin-auth/session";
+import { requestOrigin } from "../admin-auth/client";
 import { engineServices } from "../templates/engine";
 import { getTemplateDraftService } from "../templates";
 import { readStorageLimits } from "../storage/config.mjs";
@@ -45,6 +47,8 @@ function api() {
 }
 
 export const handleAdmin = adminHttp({
+  cookieToken: cookieAccessToken,
+  allowedOrigin: requestOrigin,
   async authorize(token) {
     let service;
     try { service=api(); }

@@ -1,23 +1,15 @@
 "use client";
 
-import { useBrowserStorage } from "./browser-storage";
 import { adminSeed } from "./data";
 
+// PRD 07: modules without a backend keep their existing UI with read-only sample data
+// and never report a mock success. Mutations return an actionable explanation instead.
+export const simulationBlocked = "Mode simulasi: aksi ini belum terhubung ke server dan tidak menyimpan perubahan. Modul akan aktif pada fase berikutnya.";
+
+function transact() {
+  return { ok: false, message: simulationBlocked };
+}
+
 export function useAdminData() {
-  const [data, update] = useBrowserStorage("temuaku:admin:demo:v1", adminSeed);
-
-  function transact(operation) {
-    let issue = "";
-    const ok = update((latest) => {
-      try {
-        return operation(latest);
-      } catch (error) {
-        issue = error.message;
-        throw error;
-      }
-    });
-    return { ok, message: issue || (ok ? "Perubahan simulasi tersimpan." : "Perubahan tidak dapat disimpan di browser.") };
-  }
-
-  return { data, transact };
+  return { data: adminSeed, transact };
 }

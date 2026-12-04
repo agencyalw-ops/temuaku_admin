@@ -30,6 +30,8 @@ function testStorage() {
   return {
     put(bucket,key,bytes,mimeType){files.set(bucket+"/"+key,{bytes,mimeType});},
     async createSignedUploadUrl(path){return {url:origin+"/upload",token:"test",path};},
+    async objectExists(bucket,path){return Boolean(read(bucket,path));},
+    async createSignedDownloadUrl(bucket,path){return origin+"/"+bucket+"/"+path;},
     resolvePublicImageUrl(path){return origin+"/storage/v1/object/public/template-images/"+path;},
     async downloadObject(bucket,key){
       const found=read(bucket,key);
@@ -47,7 +49,8 @@ test("admin API integration on PostgreSQL", async t=>{
   const db=new PGlite();
   t.after(()=>db.close());
   for(const filename of ["shadow-auth.sql","migrations/20261204000000_admin_foundation/migration.sql",
-    "migrations/20261204010000_storage_lifecycle/migration.sql","migrations/20261204020000_template_engine_digests/migration.sql"]){
+    "migrations/20261204010000_storage_lifecycle/migration.sql","migrations/20261204020000_template_engine_digests/migration.sql",
+    "migrations/20261205000000_admin_editor_state/migration.sql"]){
     await db.exec(await readFile(new URL("../prisma/"+filename,import.meta.url),"utf8"));
   }
   for(const [actor,role] of [[admin,"SUPER_ADMIN"],[customer,"USER"]]){
@@ -67,6 +70,8 @@ test("admin API integration on PostgreSQL", async t=>{
     requireAdmin:actor=>requireStorageAdmin(db,actor)});
   let invalidated=0;
   const handler=adminHttp({
+    allowedOrigin:()=>"https://admin.test",
+    cookieToken:request=>request.headers.get("Cookie")==="temuaku-test-session=valid"?"staff.jwt.test":null,
     async authorize(token){
       if(token!=="staff.jwt.test"&&token!=="user.jwt.test"&&token!=="other.jwt.test") {
         throw new ApiError(401,"UNAUTHENTICATED","Sesi tidak valid.");
@@ -78,10 +83,12 @@ test("admin API integration on PostgreSQL", async t=>{
     run:createAdminRoutes({catalog,assets,workflow,versions:createVersionApi(deps),engine,invalidateCatalog:()=>invalidated++}),
   });
 
-  async function request(method,path,{token="staff.jwt.test",body,key,status=200,rawJson}={}){
+  async function request(method,path,{token="staff.jwt.test",body,key,status=200,rawJson,cookie,requestOrigin}={}){
     const headers={};
     if(token) headers.Authorization="Bearer "+token;
     if(key) headers["Idempotency-Key"]=key;
+    if(cookie) headers.Cookie=cookie;
+    if(requestOrigin) headers.Origin=requestOrigin;
     if(body!==undefined||rawJson!==undefined) headers["Content-Type"]="application/json";
     const req=new Request("https://admin.test/api/admin/"+path,{method,headers,body:rawJson??(body===undefined?undefined:JSON.stringify(body))});
     const response=await handler(req,new URL(req.url).pathname.slice("/api/admin/".length).split("/"));
@@ -99,6 +106,11 @@ test("admin API integration on PostgreSQL", async t=>{
   await t.test("auth, malformed requests, bounds, list metadata, and real metrics",async()=>{
     assert.equal((await request("GET","dashboard",{token:null,status:401})).error.code,"UNAUTHENTICATED");
     assert.equal((await request("GET","dashboard",{token:"user.jwt.test",status:403})).error.code,"FORBIDDEN");
+    const cookie="temuaku-test-session=valid";
+    assert.equal((await request("GET","dashboard",{token:null,cookie})).data.templates,0);
+    await request("POST","categories",{token:null,cookie,requestOrigin:"https://other.test",body:{},status:403});
+    await request("POST","categories",{token:null,cookie,requestOrigin:"https://admin.test",body:{},status:422});
+    await request("GET","dashboard",{token:"invalid.jwt.test",cookie,status:401});
     await request("GET","orders",{status:404});
     assert.equal((await request("POST","categories",{rawJson:"{broken",status:400})).error.code,"INVALID_JSON");
     await request("GET","categories?limit=101",{status:422});
@@ -137,8 +149,8 @@ test("admin API integration on PostgreSQL", async t=>{
     const jpeg=await sharp({create:{width:8,height:8,channels:3,background:"#759534"}}).jpeg().toBuffer();
     const json={schemaVersion:2,name:"Ivory",stylesheet:"style.css",
       images:{maxSlots:3,thumbnailSlot:1,slots:[{slot:1,key:"image_1",filename:"image-01.webp"}]},
-      sections:[{key:"cover",file:"sections/cover.html",order:1,required:true,enabled:true},
-        {key:"closing",file:"sections/closing.html",order:2,required:false,enabled:true}],
+      sections:[{key:"cover",file:"sections/cover.html",order:2,required:true,enabled:true},
+        {key:"closing",file:"sections/closing.html",order:1,required:false,enabled:true}],
       fields:[{key:"groom_name",type:"text",required:true}],components:[]};
     let selectedImagePath;
     for (const [info,source] of [
@@ -161,6 +173,12 @@ test("admin API integration on PostgreSQL", async t=>{
       }
       storage.put(buckets.staging,stagePath,bytes,info.mimeType);
     }
+    const resumed=(await request("GET",base+"/upload-session")).data;
+    assert.equal(resumed.id,draft.uploadSession.id);
+    assert.equal(resumed.objects.filter(item=>item.uploaded).length,5);
+    assert.match(resumed.objects.find(item=>item.slot===1).previewUrl,/^https:\/\//);
+    assert.equal(resumed.objects.find(item=>item.sectionKey==="cover").kind,"section");
+    await request("PUT",base+"/sections/reorder",{body:{sectionIds:[close.id,cover.id]}});
     await request("PUT",base+"/images/1",{status:422,body:{sessionId:draft.uploadSession.id,stagingKey:"other/object.webp"}});
     await request("PUT",base+"/images/1",{body:{sessionId:draft.uploadSession.id,stagingKey:selectedImagePath}});
     await request("PUT",base+"/config",{body:{sessionId:draft.uploadSession.id,thumbnailSlot:1,bundleIds:[bundleId]}});
@@ -168,6 +186,9 @@ test("admin API integration on PostgreSQL", async t=>{
     assert.equal(image.mimeType,"image/webp");
     assert.match(image.url,/\/template-images\//);
     assert.equal(Object.hasOwn(image,"objectKey"),false);
+    assert.deepEqual((await request("GET",base+"/sections")).data.map(row=>row.sectionKey),["closing","cover"]);
+    assert.equal((await request("GET",base+"/upload-session")).data.status,"COMPLETED");
+    assert.equal((await request("GET","templates")).data[0].thumbnailUrl,image.url);
   });
 
   await t.test("validates and publishes with revision checks and immutable replay",async()=>{
@@ -247,5 +268,56 @@ test("admin API integration on PostgreSQL", async t=>{
     const preserved=(await request("GET","templates/"+draft.template.id)).data;
     assert.equal(preserved.status,"ARCHIVED");
     assert.equal(preserved.versions.find(row=>row.id===latest).status,"PUBLISHED");
+  });
+
+  await t.test("PRD 07: editor state, version inspection, dependency checks, and session metadata",async()=>{
+    const fresh=(await request("POST","templates",{key:"draft-editor",status:201,
+      body:{name:"Sage",categoryId,description:"Draft editor"}})).data;
+    const base="template-versions/"+fresh.version.id;
+    assert.deepEqual((await request("GET",base+"/editor-state")).data,{thumbnailSlot:null,manifestText:null,updatedAt:null});
+    const before=(await request("GET","templates/"+fresh.template.id)).data.versions[0].revision;
+    await request("PUT",base+"/editor-state",{body:{thumbnailSlot:2}});
+    const saved=(await request("PUT",base+"/editor-state",{body:{manifestText:'{"fields":[]}'}})).data;
+    assert.equal(saved.thumbnailSlot,2);
+    assert.equal(saved.manifestText,'{"fields":[]}');
+    assert.equal((await request("GET","templates/"+fresh.template.id)).data.versions[0].revision,before);
+    await request("PUT",base+"/editor-state",{body:{},status:422});
+    await request("PUT",base+"/editor-state",{body:{thumbnailSlot:4},status:422});
+    await request("PUT","template-versions/"+latest+"/editor-state",{body:{thumbnailSlot:1},status:409});
+    await request("DELETE",base+"/images/2",{status:204});
+    assert.equal((await request("GET",base+"/editor-state")).data.thumbnailSlot,null);
+
+    const inspected=(await request("GET","template-versions/"+latest)).data;
+    assert.equal(inspected.status,"PUBLISHED");
+    assert.deepEqual(inspected.sections.map(row=>row.sectionKey),["closing","cover"]);
+    assert.equal(inspected.images.length,1);
+    assert.match(inspected.manifestKey,/manifest.json$/);
+
+    const session=(await request("GET","storage/sessions/"+draft.uploadSession.id)).data;
+    assert.equal(session.templateName,"Ivory");
+    assert.equal(session.objects.length,5);
+    assert.ok(session.objects.every(item=>item.kind&&item.key&&item.stagingKey&&item.mimeType));
+    await request("GET","storage/sessions/"+unknown,{status:404});
+
+    assert.equal((await request("DELETE","categories/"+categoryId,{body:{reason:"Uji"},status:409})).error.code,"CATEGORY_IN_USE");
+    await request("DELETE","categories/"+categoryId,{body:{},status:422});
+    const spare=(await request("POST","categories",{status:201,body:{name:"Sementara",slug:"sementara"}})).data;
+    await request("DELETE","categories/"+spare.id,{body:{reason:"Tidak dipakai"},status:204});
+    assert.equal((await request("GET","audit-logs?action=DELETE_CATEGORY")).data[0].reason,"Tidak dipakai");
+
+    const {rows:[published]}=await db.query("SELECT id,name FROM public.templates WHERE status='PUBLISHED' ORDER BY name LIMIT 1");
+    await request("PUT","templates/"+published.id+"/bundles",{body:{bundles:[{bundleId}]}});
+    const stranded=await request("PATCH","bundles/"+bundleId,{body:{isActive:false},status:409});
+    assert.equal(stranded.error.code,"BUNDLE_REQUIRED");
+    assert.match(stranded.error.message,new RegExp(published.name));
+    assert.equal((await request("DELETE","bundles/"+bundleId,{body:{reason:"Uji"},status:409})).error.code,"BUNDLE_IN_USE");
+    const unused=(await request("POST","bundles",{status:201,body:{name:"Trial",slug:"trial",description:"Paket uji",
+      price:"0",durationDays:1,activationWindowDays:1,maxPhotos:1,maxMusicSize:"1"}})).data;
+    await request("PATCH","bundles/"+unused.id,{body:{isActive:false}});
+    await request("DELETE","bundles/"+unused.id,{body:{reason:"Tidak dipakai"},status:204});
+
+    const dashboard=(await request("GET","dashboard")).data;
+    assert.equal(dashboard.collectionRequired,7);
+    assert.equal(typeof dashboard.failedVersions,"number");
   });
 });

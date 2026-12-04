@@ -1,0 +1,39 @@
+# Integrasi UI admin
+
+Jalankan `npm install` dan `npm run dev` dari project admin. Buka `http://localhost:3100/login` dan masuk memakai email Supabase Auth dengan profil `SUPER_ADMIN` aktif dan email terverifikasi. Pengaturan menampilkan status koneksi PostgreSQL, Storage, dan Auth.
+
+- Isi `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, dan limit Storage dari `.env.example`. Koneksi database yang memerlukan CA menggunakan `DATABASE_SSL_CA_FILE`. Rahasia dibaca server.
+- `SUPABASE_PUBLISHABLE_KEY` opsional untuk autentikasi. Jika kosong, klien Supabase Auth berjalan di server dengan kunci yang sudah diatur di `SUPABASE_SECRET_KEY`.
+- `APP_ORIGIN` opsional. Pada deployment dengan reverse proxy, isi dengan origin HTTPS panel admin agar login dan mutasi cookie cocok dengan origin browser.
+
+## Alur template
+
+1. Dari **Template**, buat draft dengan nama, kategori aktif, slug opsional, dan deskripsi.
+2. Tambahkan section, upload fragmen HTML, dan urutkan dengan menyeret item atau tombol panah. Simpan file gambar pada tiga slot yang tersedia dan pilih salah satunya sebagai thumbnail.
+3. Upload CSS global serta font WOFF2 bila dibutuhkan. Sesuaikan `fields` dan `components` pada manifest v2 atau impor JSON. Wizard menyelaraskan daftar section, urutan, dan slot gambar. Pilih paket aktif lalu simpan konfigurasi untuk memfinalisasi file.
+4. Jalankan validasi. Pratinjau dapat dibuka di mode mobile atau desktop dengan semua section atau satu section aktif. Publikasi memakai revisi hasil validasi. Jika server melaporkan konflik revisi, muat ulang lalu validasi kembali.
+5. Atur urutan **The Collection** dari **Konten** dengan memilih tujuh template terbit yang berbeda.
+
+Draft dan file yang sudah sampai ke staging tersedia saat membuka ulang URL wizard atau memilih **Lanjutkan draft** dari detail template. Pilihan thumbnail langsung disimpan ke server, dan draf manifest tersimpan otomatis sekitar satu detik setelah berhenti mengetik, sehingga keduanya pulih setelah refresh. Setelah paket aset difinalisasi, buat draft versi kosong untuk mengganti aset. Opsi salin versi mempertahankan paket aset sumber.
+
+Dashboard, template, kategori, paket, The Collection, Storage, audit, dan pengaturan memakai API. Halaman transaksi dan konten di luar The Collection bertanda simulasi selama modul bisnis terkait belum terhubung. Halaman simulasi hanya menampilkan data contoh dan tidak pernah menampilkan toast sukses palsu. Jalankan `npm run api:test`, `npm run lint`, dan `npm run build` untuk pemeriksaan lokal.
+
+
+## Catatan penyesuaian PRD 07 (v1.2)
+
+Perubahan berikut menutup selisih antara implementasi dan `07-admin-integration.md`. Terapkan migrasi baru dengan `npx prisma migrate deploy` sebelum menjalankan versi ini.
+
+| Ketentuan PRD 07 | Tambahan |
+| --- | --- |
+| Acceptance: tanpa toast sukses tiruan | `useAdminData` kini read-only dan setiap aksi simulasi (pesanan, pembayaran, undangan, refund, pelanggan, voucher, laporan, serta tab Hero/Banner/FAQ/Footer) mengembalikan pesan "Mode simulasi…" sebagai error yang dapat ditindaklanjuti. Data contoh tidak lagi diubah di localStorage. Banner simulasi menjelaskan bahwa aksi belum disimpan. |
+| `/admin/categories`: CRUD dan pemeriksaan dependensi | Endpoint dan tombol **Hapus** dengan alasan wajib. Penghapusan ditolak bila kategori dipakai template; penonaktifan ditolak dengan jumlah template terbit yang terdampak. Daftar default memakai urutan tampilan, ditambah filter status dan pilihan urutan. |
+| `/admin/bundles`: CRUD, status aktif, menjaga snapshot | Endpoint dan tombol **Hapus** dengan alasan wajib. Paket yang pernah dipasang tidak dapat dihapus agar riwayat harga tetap utuh. Paket tidak dapat dinonaktifkan bila menjadi satu-satunya paket aktif template terbit; pesan error menyebut template terkait. |
+| Draft/sesi disimpan di server dan pulih setelah refresh | Tabel baru `template_version_editor_states` (migrasi `20261205000000_admin_editor_state`) dan endpoint `/template-versions/:id/editor-state`. Pilihan thumbnail dan draf manifest tersimpan di server tanpa mengubah revisi versi. Thumbnail draf dibersihkan saat gambar slotnya dihapus atau sesi upload dibatalkan. |
+| SectionManager: progres dan validasi per section | Upload memakai `XMLHttpRequest` dengan persentase progres per file yang tampil pada baris section, kartu slot gambar, dan CSS/font. Temuan validasi muncul pada section, slot gambar, atau tahap konfigurasi terkait, lengkap dengan tombol menuju tahap yang perlu diperbaiki. Temuan validasi terakhir dipulihkan dari log audit setelah refresh. |
+| VersionManager: inspeksi versi lama dan publikasi | Tombol **Inspeksi** di detail template membuka metadata, revisi, checksum, section, gambar, font, dan manifest untuk versi apa pun melalui `GET /template-versions/:id`. Versi READY dapat diterbitkan langsung dari detail dengan konfirmasi; konflik revisi menawarkan muat ulang. |
+| `/admin/storage`: metadata objek | Tombol **Detail objek** pada sesi upload menampilkan jenis, target, MIME, ukuran, key permanen dan staging, checksum, asal salinan, serta job cleanup terkait melalui `GET /storage/sessions/:id`. |
+| `/admin`: alert operasional | Dashboard menambahkan jumlah versi gagal validasi, sesi upload kedaluwarsa, dan status "Konfigurasi belum lengkap" bila template terbit kurang dari tujuh. |
+| Collection: konfigurasi belum lengkap bila kurang dari 7 | Halaman Konten menampilkan "Konfigurasi admin belum lengkap" berdasarkan total template terbit (bukan hasil pencarian), status aktif koleksi, dan jumlah pilihan pada pratinjau. Penyimpanan tetap terkunci sampai tepat tujuh template terbit unik. |
+| Error backend yang dapat ditindaklanjuti | Field error ditampilkan dengan label yang mudah dibaca, dan error publikasi `VALIDATION_FAILED` dikelompokkan per sumber (misalnya `sections.cover`), bukan per indeks. |
+
+Verifikasi: `npm run api:test` (8 tes, termasuk skenario PRD 07), `npm run db:test`, `npm run storage:test`, `npm run template:test`, `npm run engine:test`, `npm run lint`, dan `npm run build` lulus.

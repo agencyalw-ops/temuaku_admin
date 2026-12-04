@@ -1,58 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { AdminCollectionGallery } from "./collection-gallery";
+import { LiveCollection, Simulation } from "./live/operations";
 import { adminMedia, resolveAdminMedia } from "@/lib/admin/media";
 import { byId } from "@/lib/admin/format";
-import { collectionIsValid, saveCollection, saveContent } from "@/lib/admin/service";
+import { saveContent } from "@/lib/admin/service";
 import { contentSchemas } from "@/lib/admin/validation";
 import { useAdminData } from "@/lib/admin/state";
 import { field, FileUpload, ManagedForm } from "./forms";
 import { ConfirmDialog, Modal, Tabs, useFeedback } from "./interactions";
 import { readPreview } from "./template-wizard";
-import { Artwork, Badge, Button, IconButton, PageHeader, Panel } from "./ui";
+import { Button, IconButton, PageHeader, Panel } from "./ui";
 
 const tabs = [["hero", "Hero beranda"], ["collection", "Koleksi pilihan"], ["banner", "Banner promosi"], ["faq", "FAQ"], ["footer", "Footer"]];
-
-function Collection({ data, transact }) {
-  const notify = useFeedback();
-  const [ids, setIds] = useState(data.content.collection);
-  const valid = collectionIsValid(data, ids);
-  const templates = ids.map((id) => byId(data.templates, id)).filter(Boolean);
-  const published = data.templates.filter((item) => item.status === "published");
-
-  function move(index, delta) {
-    setIds((current) => {
-      const next = [...current];
-      [next[index], next[index + delta]] = [next[index + delta], next[index]];
-      return next;
-    });
-  }
-
-  return <div className="ta-page">
-    <Panel title="Susun Tujuh Template" description="Pilih tujuh template terbit yang berbeda. Posisi pertama menjadi kartu aktif saat pratinjau dibuka."
-      actions={<Badge tone={valid ? "green" : "amber"}>{templates.length} / 7 template</Badge>}>
-      <ol className="ta-collection-list">{ids.map((id, index) => <li key={index}>
-        <span className="ta-slot">{index + 1}</span><Artwork template={byId(data.templates, id)} />
-        <label className="ta-field"><span className="sr-only">Template posisi {index + 1}</span><select value={id} onChange={(event) => setIds((current) => current.map((value, position) => position === index ? event.target.value : value))}>
-          {published.map((item) => <option key={item.id} value={item.id} disabled={item.id !== id && ids.includes(item.id)}>{item.name}</option>)}
-        </select></label>
-        <IconButton aria-label={"Naikkan posisi " + (index + 1)} disabled={!index} onClick={() => move(index, -1)}><ArrowUp size={16} /></IconButton>
-        <IconButton aria-label={"Turunkan posisi " + (index + 1)} disabled={index === ids.length - 1} onClick={() => move(index, 1)}><ArrowDown size={16} /></IconButton>
-      </li>)}</ol>
-      <div className="ta-form-actions"><Button onClick={() => setIds(data.content.collection)}>Kembalikan urutan</Button>
-        <Button variant="primary" disabled={!valid} onClick={() => {
-          const result = transact((current) => saveCollection(current, ids));
-          notify(result.message, result.ok);
-        }}>Simpan koleksi</Button></div>
-    </Panel>
-    <Panel title="Pratinjau Coverflow" description="Gunakan panah, slider, atau geser untuk berpindah di antara tujuh desain.">
-      {valid && <div className="ta-collection-preview"><AdminCollectionGallery key={ids.join("-")} templates={templates} /></div>}
-    </Panel>
-  </div>;
-}
 
 function Faq({ data, transact }) {
   const notify = useFeedback();
@@ -112,10 +74,10 @@ function ContentForm({ type, data, transact }) {
 
 export function ContentPage() {
   const { data, transact } = useAdminData();
-  const [tab, setTab] = useState("hero");
+  const [tab, setTab] = useState("collection");
   return <div className="ta-page">
-    <PageHeader title="Banner & Konten" description="Atur konten dalam pratinjau admin. Perubahan simulasi tersimpan di browser." />
+    <PageHeader title="Banner & Konten" description="Atur The Collection dan pratinjau konten lainnya." />
     <Tabs label="Bagian konten" items={tabs} value={tab} onChange={setTab} />
-    {tab === "collection" ? <Collection {...{ data, transact }} /> : tab === "faq" ? <Faq {...{ data, transact }} /> : <ContentForm key={tab} type={tab} {...{ data, transact }} />}
+    {tab === "collection" ? <LiveCollection /> : <Simulation>{tab === "faq" ? <Faq {...{ data, transact }} /> : <ContentForm key={tab} type={tab} {...{ data, transact }} />}</Simulation>}
   </div>;
 }

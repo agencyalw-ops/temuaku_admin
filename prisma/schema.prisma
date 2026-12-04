@@ -166,6 +166,7 @@ model TemplateVersion {
   thumbnail        TemplateImage?    @relation("VersionThumbnail", fields: [id, thumbnailSlot], references: [templateVersionId, slot], onDelete: NoAction, onUpdate: NoAction)
   assets           TemplateAsset[]
   uploads          UploadSession[]
+  editorState      TemplateVersionEditorState?
 
   @@unique([templateId, version])
   @@unique([templateId, id])
@@ -173,6 +174,18 @@ model TemplateVersion {
   @@index([templateId, status])
   @@index([createdBy])
   @@map("template_versions")
+  @@schema("public")
+}
+
+model TemplateVersionEditorState {
+  templateVersionId String          @id @map("template_version_id") @db.Uuid
+  thumbnailSlot     Int?            @map("thumbnail_slot") @db.SmallInt
+  manifestText      String?         @map("manifest_text")
+  updatedBy         String          @map("updated_by") @db.Uuid
+  updatedAt         DateTime        @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  version           TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Cascade)
+
+  @@map("template_version_editor_states")
   @@schema("public")
 }
 

@@ -3,7 +3,7 @@ import { queueDeletion } from "../storage/postgres.mjs";
 import { openDraftUploadSession, sessionView } from "../storage/session-records.mjs";
 import { ApiError } from "./http.mjs";
 import { setTemplateBundles } from "./catalog.mjs";
-import { audit, camelRow, draftVersion, publicVersion, revision, touchVersion, versionById } from "./db.mjs";
+import { audit, camelRow, draftVersion, publicVersion, revision, templateById, touchVersion, versionById } from "./db.mjs";
 
 const sectionFields = "id,template_version_id,section_key,name,section_type,sort_order,is_required,is_enabled,checksum,created_at,updated_at";
 const imageFields = "id,template_version_id,slot,name,bucket,object_key,mime_type,file_size::text,width,height,checksum";
@@ -34,6 +34,10 @@ async function orphan(db, versionId, bucket, key, digest) {
   if (session) await queueDeletion(db,session.id,"DELETE_ORPHAN",bucket,key);
 }
 
+function editorView(row) {
+  return { thumbnailSlot: row?.thumbnail_slot ?? null, manifestText: row?.manifest_text ?? null, updatedAt: row?.updated_at ?? null };
+}
+
 function ensureSection(required, enabled) {
   if (required && !enabled) throw new ApiError(422,"REQUIRED_SECTION","Section wajib harus tetap aktif.");
 }
@@ -45,6 +49,83 @@ export function createAssetApi({ secured, upload, storage, limits }) {
 
   return {
     finalizeSession,
+
+    currentSession: (actor,id) => secured(actor,async db=>{
+      await versionById(db,id);
+      const {rows:[session]}=await db.query(
+        `SELECT * FROM public.upload_sessions WHERE template_version_id=$1 AND actor_id=$2
+         ORDER BY created_at DESC,id DESC LIMIT 1`,[id,actor],
+      );
+      if (!session) return null;
+      const view=sessionView(session);
+      const expired=Date.parse(view.expiresAt)<=Date.now();
+      const objects=[];
+      for (const item of session.planned_objects) {
+        const {kind,slot,section,name}=item.input;
+        const uploaded=session.status==="COMPLETED" || (!expired && await storage.objectExists(buckets.staging,item.stagingKey));
+        const previewUrl=uploaded&&kind==="image"&&session.status==="OPEN"
+          ? await storage.createSignedDownloadUrl(buckets.staging,item.stagingKey,120) : null;
+        objects.push({kind,slot,sectionKey:section?.sectionKey,name,uploaded,previewUrl});
+      }
+      return {...view,expired,objects};
+    }),
+
+    async cancelSession(actor,id,sessionId) {
+      await secured(actor,async db=>{
+        const {rows}=await db.query(
+          "SELECT id FROM public.upload_sessions WHERE id=$1 AND actor_id=$2 AND template_version_id=$3",
+          [sessionId,actor,id],
+        );
+        if(!rows.length) throw new ApiError(404,"SESSION_NOT_FOUND","Sesi upload tidak ditemukan untuk versi ini.");
+      });
+      await upload.cancelUploadSession(actor,sessionId);
+      await secured(actor,db=>db.query(
+        `UPDATE public.template_version_editor_states e SET thumbnail_slot=NULL,updated_at=clock_timestamp()
+         WHERE e.template_version_id=$1 AND e.thumbnail_slot IS NOT NULL AND NOT EXISTS (
+           SELECT 1 FROM public.template_images i WHERE i.template_version_id=e.template_version_id AND i.slot=e.thumbnail_slot)`,[id],
+      ));
+    },
+
+    editorState: (actor,id) => secured(actor,async db=>{
+      await versionById(db,id);
+      const {rows:[row]}=await db.query("SELECT * FROM public.template_version_editor_states WHERE template_version_id=$1",[id]);
+      return editorView(row);
+    }),
+
+    saveEditorState: (actor,id,input) => secured(actor,async db=>{
+      // Scratch state only: it is not part of the package, so it never touches the version revision.
+      const version=await versionById(db,id);
+      const template=await templateById(db,version.template_id);
+      if (["ARCHIVED","REMOVED"].includes(template.status) || !["DRAFT","READY","FAILED"].includes(version.status)) {
+        throw new ApiError(409,"VERSION_NOT_DRAFT","Versi ini tidak dapat diedit.");
+      }
+      const {rows:[row]}=await db.query(
+        `INSERT INTO public.template_version_editor_states (template_version_id,thumbnail_slot,manifest_text,updated_by)
+         VALUES ($1,$2,$3,$4)
+         ON CONFLICT (template_version_id) DO UPDATE SET
+           thumbnail_slot=CASE WHEN $5 THEN EXCLUDED.thumbnail_slot ELSE public.template_version_editor_states.thumbnail_slot END,
+           manifest_text=CASE WHEN $6 THEN EXCLUDED.manifest_text ELSE public.template_version_editor_states.manifest_text END,
+           updated_by=EXCLUDED.updated_by,updated_at=clock_timestamp()
+         RETURNING *`,
+        [id,input.thumbnailSlot??null,input.manifestText??null,actor,input.thumbnailSlot!==undefined,input.manifestText!==undefined],
+      );
+      return editorView(row);
+    }),
+
+    inspectVersion: (actor,id) => secured(actor,async db=>{
+      const version=await versionById(db,id);
+      const {rows:sections}=await db.query("SELECT "+sectionFields+" FROM public.template_sections WHERE template_version_id=$1 ORDER BY sort_order,id",[id]);
+      const {rows:images}=await db.query("SELECT "+imageFields+" FROM public.template_images WHERE template_version_id=$1 ORDER BY slot",[id]);
+      const {rows:files}=await db.query(
+        `SELECT id,asset_type,object_key,mime_type,file_size::text,checksum,created_at FROM public.template_assets
+         WHERE template_version_id=$1 ORDER BY object_key`,[id],
+      );
+      return {
+        ...publicVersion(version),checksum:version.checksum,cssKey:version.css_key,cssChecksum:version.css_checksum,
+        manifestKey:version.manifest_key,manifestChecksum:version.manifest_checksum,
+        sections:sections.map(camelRow),images:images.map(row=>imageView(row,storage)),assets:files.map(camelRow),
+      };
+    }),
 
     startSession: (actor,id,{idempotencyKey}) => secured(actor,async db=>{
       const {rows:[previous]}=await db.query(
@@ -148,6 +229,7 @@ export function createAssetApi({ secured, upload, storage, limits }) {
       await draftVersion(db,id,{allowOpenUpload:true});
       await withoutStagedItem(db,id,item=>item.input?.kind==="image"&&item.input.slot===slot);
       await db.query("UPDATE public.template_versions SET thumbnail_slot=NULL WHERE id=$1 AND thumbnail_slot=$2",[id,slot]);
+      await db.query("UPDATE public.template_version_editor_states SET thumbnail_slot=NULL WHERE template_version_id=$1 AND thumbnail_slot=$2",[id,slot]);
       const {rows:[image]}=await db.query(
         `DELETE FROM public.template_images WHERE template_version_id=$1 AND slot=$2
          RETURNING id,bucket,object_key,checksum`,[id,slot],
@@ -179,7 +261,14 @@ export function createAssetApi({ secured, upload, storage, limits }) {
           const {rows}=await db.query("SELECT id FROM public.template_images WHERE template_version_id=$1 AND slot=$2",[id,slot]);
           if (!rows.length) throw new ApiError(422,"THUMBNAIL_NOT_FOUND","Thumbnail harus menunjuk gambar yang sudah diunggah.");
         }
-        if (bundleIds!==undefined) await setTemplateBundles(db,template.id,bundleIds.map(bundleId=>({bundleId,priceOverride:null})));
+        if (bundleIds!==undefined) {
+          const {rows: currentOffers}=await db.query(
+            "SELECT bundle_id,price_override::text FROM public.template_bundles WHERE template_id=$1 AND is_active",
+            [template.id],
+          );
+          const overrides=new Map(currentOffers.map(item=>[item.bundle_id,item.price_override]));
+          await setTemplateBundles(db,template.id,bundleIds.map(bundleId=>({bundleId,priceOverride:overrides.get(bundleId)??null})));
+        }
         const { rows: [updated] }=await db.query(
           `UPDATE public.template_versions SET thumbnail_slot=$2,updated_at=clock_timestamp(),checksum=NULL
            WHERE id=$1 RETURNING *,${revision} AS revision`,[id,slot],
