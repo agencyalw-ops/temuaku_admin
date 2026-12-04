@@ -15,7 +15,8 @@
     "storage:test": "node --test tests/storage.test.mjs",
     "template:test": "node --test tests/template-drafts.test.mjs",
     "engine:test": "node --test tests/template-engine.test.mjs",
-    "api:test": "node --test tests/admin-api.test.mjs"
+    "api:test": "node --test tests/admin-api.test.mjs",
+    "business:test": "node --test tests/business.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/playfair-display": "^5.3.0",

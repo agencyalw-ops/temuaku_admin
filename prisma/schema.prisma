@@ -79,19 +79,26 @@ enum StorageJobStatus {
 }
 
 model Profile {
-  id                String               @id @db.Uuid
-  fullName          String               @map("full_name")
+  id                String                @id @db.Uuid
+  fullName          String                @map("full_name")
   email             String
-  avatarUrl         String?              @map("avatar_url")
-  role              ProfileRole          @default(USER)
-  status            ProfileStatus        @default(ACTIVE)
-  createdAt         DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  avatarUrl         String?               @map("avatar_url")
+  role              ProfileRole           @default(USER)
+  status            ProfileStatus         @default(ACTIVE)
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   createdTemplates  Template[]
   createdVersions   TemplateVersion[]
   featuredTemplates FeaturedCollection[]
   uploadSessions    UploadSession[]
   audits            AuditLog[]
+  orders            Order[]
+  invitations       Invitation[]
+  appliedExtensions InvitationExtension[]
+  requestedRefunds  Refund[]              @relation("RefundRequester")
+  reviewedRefunds   Refund[]              @relation("RefundReviewer")
+  voucherUses       VoucherRedemption[]
+  settings          PlatformSetting[]
 
   @@map("profiles")
   @@schema("public")
@@ -142,31 +149,33 @@ model Template {
 }
 
 model TemplateVersion {
-  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  templateId       String            @map("template_id") @db.Uuid
+  id               String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  templateId       String                      @map("template_id") @db.Uuid
   version          Int
-  cssKey           String?           @map("css_key")
-  cssChecksum      String?           @map("css_checksum")
-  manifestKey      String?           @map("manifest_key")
-  manifestChecksum String?           @map("manifest_checksum")
+  cssKey           String?                     @map("css_key")
+  cssChecksum      String?                     @map("css_checksum")
+  manifestKey      String?                     @map("manifest_key")
+  manifestChecksum String?                     @map("manifest_checksum")
   manifest         Json?
-  thumbnailSlot    Int?              @map("thumbnail_slot") @db.SmallInt
+  thumbnailSlot    Int?                        @map("thumbnail_slot") @db.SmallInt
   checksum         String?
-  releaseNotes     String?           @map("release_notes")
-  status           VersionStatus     @default(DRAFT)
-  createdBy        String            @map("created_by") @db.Uuid
-  publishedAt      DateTime?         @map("published_at") @db.Timestamptz(6)
-  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  template         Template          @relation("TemplateVersions", fields: [templateId], references: [id], onDelete: Restrict)
-  currentFor       Template?         @relation("CurrentVersion")
-  author           Profile           @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  releaseNotes     String?                     @map("release_notes")
+  status           VersionStatus               @default(DRAFT)
+  createdBy        String                      @map("created_by") @db.Uuid
+  publishedAt      DateTime?                   @map("published_at") @db.Timestamptz(6)
+  createdAt        DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  template         Template                    @relation("TemplateVersions", fields: [templateId], references: [id], onDelete: Restrict)
+  currentFor       Template?                   @relation("CurrentVersion")
+  author           Profile                     @relation(fields: [createdBy], references: [id], onDelete: Restrict)
   sections         TemplateSection[]
-  images           TemplateImage[]   @relation("VersionImages")
-  thumbnail        TemplateImage?    @relation("VersionThumbnail", fields: [id, thumbnailSlot], references: [templateVersionId, slot], onDelete: NoAction, onUpdate: NoAction)
+  images           TemplateImage[]             @relation("VersionImages")
+  thumbnail        TemplateImage?              @relation("VersionThumbnail", fields: [id, thumbnailSlot], references: [templateVersionId, slot], onDelete: NoAction, onUpdate: NoAction)
   assets           TemplateAsset[]
   uploads          UploadSession[]
   editorState      TemplateVersionEditorState?
+  orders           Order[]
+  invitations      Invitation[]
 
   @@unique([templateId, version])
   @@unique([templateId, id])
@@ -268,6 +277,7 @@ model Bundle {
   createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   templates            TemplateBundle[]
+  orders               Order[]
 
   @@map("bundles")
   @@schema("public")
@@ -370,5 +380,280 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([createdAt])
   @@map("audit_logs")
+  @@schema("public")
+}
+
+// PRD 08 business operations (future phase). Triggers and lifecycle functions live in the migration SQL.
+enum OrderType {
+  PURCHASE
+  EXTENSION
+
+  @@schema("public")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  CANCELLED
+  REFUNDED
+
+  @@schema("public")
+}
+
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  FAILED
+  EXPIRED
+  CANCELLED
+  REFUNDED
+
+  @@schema("public")
+}
+
+enum InvitationStatus {
+  DRAFT
+  ACTIVE
+  EXPIRED
+  REVOKED
+  PURGED
+
+  @@schema("public")
+}
+
+enum MediaType {
+  PHOTO
+  MUSIC
+
+  @@schema("public")
+}
+
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PROCESSING
+  COMPLETED
+  FAILED
+
+  @@schema("public")
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+
+  @@schema("public")
+}
+
+enum VoucherStatus {
+  ACTIVE
+  INACTIVE
+
+  @@schema("public")
+}
+
+model Order {
+  id                       String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  merchantOrderRef         String               @unique @map("merchant_order_ref")
+  userId                   String?              @map("user_id") @db.Uuid
+  orderType                OrderType            @map("order_type")
+  templateVersionId        String               @map("template_version_id") @db.Uuid
+  bundleId                 String               @map("bundle_id") @db.Uuid
+  extendsInvitationId      String?              @map("extends_invitation_id") @db.Uuid
+  status                   OrderStatus          @default(PENDING)
+  priceSnapshot            BigInt               @map("price_snapshot")
+  discountIdr              BigInt               @default(0) @map("discount_idr")
+  amountIdr                BigInt               @map("amount_idr")
+  durationSnapshot         Int                  @map("duration_snapshot")
+  activationWindowSnapshot Int                  @map("activation_window_snapshot")
+  maxPhotosSnapshot        Int                  @map("max_photos_snapshot")
+  maxMusicSizeSnapshot     BigInt               @map("max_music_size_snapshot")
+  featuresSnapshot         Json                 @default("{}") @map("features_snapshot")
+  templateNameSnapshot     String               @map("template_name_snapshot")
+  bundleNameSnapshot       String               @map("bundle_name_snapshot")
+  paidAt                   DateTime?            @map("paid_at") @db.Timestamptz(6)
+  createdAt                DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                     Profile?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  templateVersion          TemplateVersion      @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  bundle                   Bundle               @relation(fields: [bundleId], references: [id], onDelete: Restrict)
+  extendsInvitation        Invitation?          @relation("InvitationExtensionOrders", fields: [extendsInvitationId], references: [id], onDelete: Restrict)
+  initialInvitation        Invitation?          @relation("InvitationInitialOrder")
+  payments                 Payment[]
+  refunds                  Refund[]
+  extension                InvitationExtension?
+  voucherRedemption        VoucherRedemption?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([templateVersionId])
+  @@index([bundleId])
+  @@index([extendsInvitationId])
+  @@map("orders")
+  @@schema("public")
+}
+
+model Payment {
+  id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId              String        @map("order_id") @db.Uuid
+  gateway              String        @default("MIDTRANS")
+  gatewayTransactionId String?       @map("gateway_transaction_id")
+  method               String?
+  gatewayStatus        String?       @map("gateway_status")
+  status               PaymentStatus @default(PENDING)
+  amountIdr            BigInt        @map("amount_idr")
+  verifiedAt           DateTime?     @map("verified_at") @db.Timestamptz(6)
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  order                Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([gateway, gatewayTransactionId], map: "payments_gateway_transaction_key")
+  @@index([orderId])
+  @@map("payments")
+  @@schema("public")
+}
+
+model Invitation {
+  id                 String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String?               @map("user_id") @db.Uuid
+  initialOrderId     String                @unique @map("initial_order_id") @db.Uuid
+  templateVersionId  String                @map("template_version_id") @db.Uuid
+  slug               String                @unique
+  personalization    Json                  @default("{}")
+  sectionPreferences Json                  @default("{}") @map("section_preferences")
+  status             InvitationStatus      @default(DRAFT)
+  isPublished        Boolean               @default(false) @map("is_published")
+  activationDeadline DateTime              @map("activation_deadline") @db.Timestamptz(6)
+  firstPublishedAt   DateTime?             @map("first_published_at") @db.Timestamptz(6)
+  expiredAt          DateTime?             @map("expired_at") @db.Timestamptz(6)
+  revokedAt          DateTime?             @map("revoked_at") @db.Timestamptz(6)
+  deletedAt          DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  purgeAt            DateTime?             @map("purge_at") @db.Timestamptz(6)
+  purgedAt           DateTime?             @map("purged_at") @db.Timestamptz(6)
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user               Profile?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  initialOrder       Order                 @relation("InvitationInitialOrder", fields: [initialOrderId], references: [id], onDelete: Restrict)
+  templateVersion    TemplateVersion       @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  extensionOrders    Order[]               @relation("InvitationExtensionOrders")
+  extensions         InvitationExtension[]
+  media              InvitationMedia[]
+
+  @@index([userId])
+  @@index([status, expiredAt])
+  @@index([purgeAt])
+  @@index([templateVersionId])
+  @@map("invitations")
+  @@schema("public")
+}
+
+model InvitationExtension {
+  id                String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitationId      String     @map("invitation_id") @db.Uuid
+  orderId           String     @unique @map("order_id") @db.Uuid
+  previousExpiredAt DateTime   @map("previous_expired_at") @db.Timestamptz(6)
+  newExpiredAt      DateTime   @map("new_expired_at") @db.Timestamptz(6)
+  appliedBy         String?    @map("applied_by") @db.Uuid
+  reason            String?
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  invitation        Invitation @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  order             Order      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  admin             Profile?   @relation(fields: [appliedBy], references: [id], onDelete: Restrict)
+
+  @@index([invitationId])
+  @@map("invitation_extensions")
+  @@schema("public")
+}
+
+model InvitationMedia {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitationId String     @map("invitation_id") @db.Uuid
+  bucket       String
+  objectKey    String     @map("object_key")
+  mediaType    MediaType  @map("media_type")
+  sectionKey   String?    @map("section_key")
+  mimeType     String     @map("mime_type")
+  fileSize     BigInt     @map("file_size")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+
+  @@unique([bucket, objectKey])
+  @@index([invitationId])
+  @@map("invitation_media")
+  @@schema("public")
+}
+
+model Refund {
+  id               String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId          String       @map("order_id") @db.Uuid
+  requestedAmount  BigInt       @map("requested_amount")
+  approvedAmount   BigInt?      @map("approved_amount")
+  status           RefundStatus @default(REQUESTED)
+  reason           String
+  requestedBy      String?      @map("requested_by") @db.Uuid
+  reviewedBy       String?      @map("reviewed_by") @db.Uuid
+  reviewedAt       DateTime?    @map("reviewed_at") @db.Timestamptz(6)
+  reviewReason     String?      @map("review_reason")
+  processedAt      DateTime?    @map("processed_at") @db.Timestamptz(6)
+  gatewayReference String?      @unique @map("gateway_reference")
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  order            Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  requester        Profile?     @relation("RefundRequester", fields: [requestedBy], references: [id], onDelete: SetNull)
+  reviewer         Profile?     @relation("RefundReviewer", fields: [reviewedBy], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("refunds")
+  @@schema("public")
+}
+
+model Voucher {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code           String              @unique
+  discountType   DiscountType        @map("discount_type")
+  value          BigInt
+  maxDiscountIdr BigInt?             @map("max_discount_idr")
+  minPurchaseIdr BigInt              @default(0) @map("min_purchase_idr")
+  validFrom      DateTime            @map("valid_from") @db.Timestamptz(6)
+  validUntil     DateTime            @map("valid_until") @db.Timestamptz(6)
+  usageLimit     Int?                @map("usage_limit")
+  perUserLimit   Int                 @default(1) @map("per_user_limit")
+  eligibility    Json                @default("{}")
+  status         VoucherStatus       @default(ACTIVE)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  redemptions    VoucherRedemption[]
+
+  @@map("vouchers")
+  @@schema("public")
+}
+
+model VoucherRedemption {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  voucherId String   @map("voucher_id") @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  orderId   String   @unique @map("order_id") @db.Uuid
+  amount    BigInt
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  voucher   Voucher  @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  user      Profile? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([voucherId, userId])
+  @@map("voucher_redemptions")
+  @@schema("public")
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedBy String   @map("updated_by") @db.Uuid
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  editor    Profile  @relation(fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  @@map("platform_settings")
   @@schema("public")
 }
