@@ -22,4 +22,23 @@ Publik                           ───────────────�
 
 Endpoint kesehatan: `GET /api/user/health` (tanpa login) mengembalikan `serverNow`.
 
+Frontend pelanggan berada di repo terpisah (`D:\ADATEMU\adatemu`, Next.js). Repo itu hanya berisi UI dan konfigurasi publik.
+
+## §03 Autentikasi dan profil
+
+Registrasi, verifikasi email, login email/password, Google OAuth (PKCE), dan reset password dijalankan frontend langsung dengan Supabase Auth (publishable key). Backend tidak membuat sistem auth kedua.
+
+| Fungsi | Implementasi |
+| --- | --- |
+| Validasi sesi | Setiap request: `supabase.auth.getUser(token)`. Gangguan Auth (status 0/429/5xx) dijawab `503 AUTH_UNAVAILABLE`, token tidak valid `401`. |
+| Profil | Dibuat otomatis saat panggilan pertama (`ensure_customer_profile`). Role `USER` dan status `ACTIVE` adalah default kolom, tidak pernah dari payload. Email disinkronkan dari Supabase setelah diverifikasi ulang. |
+| `GET /api/user/profile` | `id, fullName, email, emailVerified, provider, avatarUrl, status, deletionRequest`. Tidak ada token, hash, atau role. |
+| `PATCH /api/user/profile` | Hanya `fullName` (1–120, tanpa `<>`/kontrol) dan `avatarUrl` (https, host Storage proyek atau `lh3.googleusercontent.com`, atau `null`). Field lain → `422`. |
+| `POST /api/user/auth/logout` | `{scope:"local"|"global"}` mencabut refresh token Supabase. Access token berakhir sendiri; frontend langsung membuangnya. |
+| `POST /api/user/account/deletion` | `{confirm:true, reason?}` mencatat satu permintaan terbuka. Tidak ada pencabutan akses atau penghapusan otomatis sampai kebijakan §21 diputuskan. `DELETE` membatalkan. |
+| Email terverifikasi | `requireVerified(actor)` dipakai checkout/pembayaran: `403 EMAIL_NOT_VERIFIED`. |
+| Redirect aman | `safeRedirectPath(next)` hanya menerima path relatif satu situs. URL Redirect OAuth didaftarkan di Supabase Dashboard → Auth → URL Configuration. |
+
+Rate limit login/reset password berlaku di Supabase Auth (Dashboard → Auth → Rate Limits). Pesan pemulihan akun di frontend harus generik ("Jika email terdaftar, tautan telah dikirim").
+
 Uji: `npm run user:test`.

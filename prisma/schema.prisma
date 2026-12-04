@@ -99,6 +99,8 @@ model Profile {
   reviewedRefunds   Refund[]              @relation("RefundReviewer")
   voucherUses       VoucherRedemption[]
   settings          PlatformSetting[]
+  deletionRequests  AccountDeletionRequest[] @relation("DeletionRequester")
+  processedDeletions AccountDeletionRequest[] @relation("DeletionProcessor")
 
   @@map("profiles")
   @@schema("public")
@@ -667,5 +669,32 @@ model AdminRateLimit {
   hits       Int
 
   @@map("admin_rate_limits")
+  @@schema("public")
+}
+
+// User Backend PRD §03 — account deletion requests (policy TBD; no automatic destructive action).
+enum AccountDeletionStatus {
+  REQUESTED
+  CANCELLED
+  COMPLETED
+  REJECTED
+
+  @@schema("public")
+}
+
+model AccountDeletionRequest {
+  id          String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String                @map("user_id") @db.Uuid
+  status      AccountDeletionStatus @default(REQUESTED)
+  reason      String                @default("")
+  processedBy String?               @map("processed_by") @db.Uuid
+  processedAt DateTime?             @map("processed_at") @db.Timestamptz(6)
+  createdAt   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user        Profile               @relation("DeletionRequester", fields: [userId], references: [id], onDelete: Restrict)
+  processor   Profile?              @relation("DeletionProcessor", fields: [processedBy], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@map("account_deletion_requests")
   @@schema("public")
 }

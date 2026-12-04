@@ -3,6 +3,7 @@ import { storagePool, postgresTransaction } from "../storage/postgres.mjs";
 import { createSupabaseStorage, storageClient } from "../storage/supabase.mjs";
 import { requestOrigin } from "../admin-auth/client";
 import { ApiError, parseOrigins, userHttp } from "./http.mjs";
+import { createAuthenticator } from "./auth.mjs";
 import { createUserRoutes } from "./routes.mjs";
 
 let services;
@@ -14,8 +15,17 @@ export function userServices() {
     if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) throw new ApiError(503, "SERVICE_UNAVAILABLE", "Konfigurasi API belum tersedia.");
     const pool = storagePool(env);
     const supabase = storageClient(env);
-    services = { env, pool, transact: postgresTransaction(pool), supabase, storage: createSupabaseStorage(supabase),
-      origins: parseOrigins(env.USER_APP_ORIGINS) };
+    services = {
+      env, pool, transact: postgresTransaction(pool), supabase, storage: createSupabaseStorage(supabase),
+      origins: parseOrigins(env.USER_APP_ORIGINS),
+      authenticate: createAuthenticator({ authUser: token => supabase.auth.getUser(token), db: pool }),
+      signOut: async (token, scope) => {
+        const { error } = await supabase.auth.admin.signOut(token, scope);
+        if (error && error.status !== 401 && error.status !== 404) throw new ApiError(503, "AUTH_UNAVAILABLE", "Gagal keluar. Coba lagi.");
+      },
+      // Avatars may only point at this project's Storage or Google profile photos (OAuth).
+      avatarHosts: new Set([new URL(env.SUPABASE_URL).hostname, "lh3.googleusercontent.com"]),
+    };
   }
   return services;
 }
@@ -30,14 +40,20 @@ export function sharedLimiter() {
 export function createUserHandler(buildModules, label) {
   let handler;
   return (request, path) => {
-    handler ??= userHttp({
-      label,
-      routes: createUserRoutes(buildModules(userServices())),
-      allowedOrigins: () => userServices().origins,
-      sameOrigin: requestOrigin,
-      limiter: sharedLimiter(),
-      authenticate: token => userServices().authenticate(token),
-    });
+    try {
+      handler ??= userHttp({
+        label,
+        routes: createUserRoutes(buildModules(userServices())),
+        allowedOrigins: () => userServices().origins,
+        sameOrigin: requestOrigin,
+        limiter: sharedLimiter(),
+        authenticate: token => userServices().authenticate(token),
+      });
+    } catch (error) {
+      console.error(label + " unavailable", { name: error?.name, message: error?.message });
+      return Response.json({ error: { code: "SERVICE_UNAVAILABLE", message: "Layanan belum tersedia." } },
+        { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
     return handler(request, path);
   };
 }
