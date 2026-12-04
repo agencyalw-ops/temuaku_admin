@@ -7,11 +7,14 @@ import { storagePool } from "../storage/postgres.mjs";
 import { adminAuth, isAdminCookie, requestOrigin } from "./client";
 
 let pool;
+export function authPool() {
+  pool ??= storagePool(process.env);
+  return pool;
+}
 
 export async function activeAdminProfile(user) {
   if (!user?.id || !user.email_confirmed_at) return null;
-  pool ??= storagePool(process.env);
-  const { rows: [profile] } = await pool.query(
+  const { rows: [profile] } = await authPool().query(
     "SELECT id, full_name, email FROM public.profiles WHERE id=$1 AND role='SUPER_ADMIN' AND status='ACTIVE'",
     [user.id],
   );
