@@ -5,7 +5,12 @@ Jalankan `npm install` dan `npm run dev` dari project admin. Buka `http://localh
 - Isi `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, dan limit Storage dari `.env.example`. Koneksi database yang memerlukan CA menggunakan `DATABASE_SSL_CA_FILE`. Rahasia dibaca server.
 - `SUPABASE_PUBLISHABLE_KEY` opsional untuk autentikasi. Jika kosong, klien Supabase Auth berjalan di server dengan kunci yang sudah diatur di `SUPABASE_SECRET_KEY`.
 - Di Vercel atau hosting serverless lain, file `.env*` dan sertifikat lokal tidak ikut ter-deploy. Isi `DATABASE_SSL_CA` dengan isi sertifikat CA Supabase (PEM), jangan `DATABASE_SSL_CA_FILE`. Tanpa koneksi database, login berhenti dengan "Autentikasi belum tersedia" karena profil admin tidak dapat dibaca.
-- `APP_ORIGIN` opsional. Pada deployment dengan reverse proxy, isi dengan origin HTTPS panel admin agar login dan mutasi cookie cocok dengan origin browser.
+- Fungsi Vercel dijalankan di region yang sama dengan Supabase (`vercel.json`: `syd1` untuk `ap-southeast-2`). Region yang jauh membuat setiap request admin menunggu beberapa perjalanan lintas benua.
+- `APP_ORIGIN` opsional.
+
+### Cache data di browser
+
+Halaman admin memakai cache bersama di `live/request.js`. Data yang sudah dibuka ditampilkan langsung saat kembali ke halaman. Data yang berumur di bawah 2 menit dipakai tanpa request; data yang lebih lama tetap tampil lalu diperbarui di belakang layar. Request yang sama digabung menjadi satu. Setiap perubahan yang berhasil (POST/PUT/PATCH/DELETE) menandai seluruh cache usang sehingga kunjungan berikutnya mengambil data terbaru. Tombol aksi yang memuat ulang data tetap selalu meminta ke server. Router Next juga menyimpan halaman yang sudah dikunjungi selama 2 menit (`staleTimes.dynamic`). Cache hanya ada di memori halaman dan hilang saat logout atau refresh. API tetap memeriksa sesi dan role di setiap request. Pencarian global hanya mengirim request setelah pengetikan berhenti sekitar 350 ms. Pada deployment dengan reverse proxy, isi dengan origin HTTPS panel admin agar login dan mutasi cookie cocok dengan origin browser.
 
 ## Alur template
 

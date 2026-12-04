@@ -16,6 +16,12 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   cacheComponents: true,
+  experimental: {
+    // Reuse visited admin pages in the client router for 2 minutes instead of asking the server on every
+    // back/forward navigation. Pages only render the shell; data comes from the API, which still checks the
+    // session and SUPER_ADMIN role on every request. Logout reloads the page, which clears this cache.
+    staleTimes: { dynamic: 120 },
+  },
   partialPrefetching: true,
   reactCompiler: true,
   turbopack: {

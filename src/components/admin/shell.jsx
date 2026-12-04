@@ -61,7 +61,13 @@ function GlobalSearch() {
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const needle = query.trim().toLowerCase();
-  const lookup = useAdminResource(needle.length>=2&&focused ? "templates?limit=6&search="+encodeURIComponent(needle) : null);
+  // Ask the server only after typing pauses; page links are filtered locally on every keystroke.
+  const [settled, setSettled] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(needle), 350);
+    return () => window.clearTimeout(timer);
+  }, [needle]);
+  const lookup = useAdminResource(settled.length>=2&&focused ? "templates?limit=6&search="+encodeURIComponent(settled) : null);
   const entries = [
     ...adminNav.map(([slug, name]) => ({ title: name, note: "Halaman admin", href: adminHref(slug) })),
     ...(lookup.data??[]).map(({ id, name }) => ({ title: name, note: "Template", href: adminHref("templates", id) })),
