@@ -3,6 +3,8 @@ import { storagePool, postgresTransaction } from "../storage/postgres.mjs";
 import { createSupabaseStorage, storageClient } from "../storage/supabase.mjs";
 import { readStorageLimits } from "../storage/config.mjs";
 import { customerMediaLimits } from "./media.mjs";
+import { createPreviewTokens } from "./public-invitation.mjs";
+import { createHmac } from "node:crypto";
 import { requestOrigin } from "../admin-auth/client";
 import { ApiError, parseOrigins, userHttp } from "./http.mjs";
 import { createAuthenticator } from "./auth.mjs";
@@ -36,7 +38,13 @@ export function userServices() {
       // Avatars may only point at this project's Storage or Google profile photos (OAuth).
       avatarHosts: new Set([new URL(env.SUPABASE_URL).hostname, "lh3.googleusercontent.com"]),
       appUrl,
+      // Where public pages send expired links and where the "back to Temuaku" link points.
+      homeUrl: env.USER_APP_URL || env.APP_ORIGIN,
+      apiOrigin: env.APP_ORIGIN ? new URL(env.APP_ORIGIN).origin : "",
       publicUrl: slug => invitationBase + "/" + slug,
+      // Owner preview links; a dedicated USER_PREVIEW_SECRET is recommended, otherwise a key derived from the server secret.
+      previewTokens: createPreviewTokens(env.USER_PREVIEW_SECRET ||
+        createHmac("sha256", env.SUPABASE_SECRET_KEY).update("temuaku-preview-v1").digest("hex")),
       // Payments stay unavailable (503) until MIDTRANS_SERVER_KEY and MIDTRANS_ENV are configured.
       payments: createPaymentService({
         transact, gateway: payment && createMidtrans(payment),

@@ -6,6 +6,7 @@ import { createInvitationApi } from "./invitations.mjs";
 import { createEditorApi } from "./editor.mjs";
 import { createMediaApi } from "./media.mjs";
 import { createPublicationApi } from "./publication.mjs";
+import { createPreviewApi } from "./public-invitation.mjs";
 import { createOrderApi } from "./orders.mjs";
 
 // Customer API (/api/user/…). Modules are added per User Backend PRD section.
@@ -17,6 +18,7 @@ export const handleUser = createUserHandler(services => ({
   editor: createEditorApi(services),
   media: createMediaApi(services),
   publication: createPublicationApi(services),
+  preview: createPreviewApi(services),
 }), "user-api");
 
 // Payment gateway notifications (/api/webhooks/…): no user session, verified per gateway.

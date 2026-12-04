@@ -183,6 +183,27 @@ Pemulihan (`restore_invitation`): hanya sebelum purge, bukan untuk undangan yang
 
 Render publik dilakukan per permintaan (§11), jadi perubahan status langsung berlaku tanpa invalidasi cache.
 
+## §11 Render publik dan pratinjau pemilik
+
+| Rute | Aturan |
+| --- | --- |
+| `GET /{slug}` | Halaman undangan publik, dirender per permintaan dengan engine template admin dari versi yang dipin. |
+| `POST /api/user/invitations/[id]/preview-link` | Pemilik meminta tautan pratinjau `{url, expiresAt}` (HMAC, 10 menit) karena iframe tidak dapat mengirim bearer token. |
+| `GET /api/preview/[token]` | Pratinjau draf tersimpan (field wajib boleh masih kosong). Kepemilikan, status akun, dan aksi `preview` dicek ulang setiap dibuka. Hanya boleh di-iframe oleh `USER_APP_ORIGINS`. |
+
+Gerbang publik dievaluasi setiap permintaan dari baris database dan jam server (UTC):
+- Tampil hanya bila pernah terbit, `is_published`, status ACTIVE, belum lewat `expired_at`, tidak di Sampah, tidak direfund/di-purge, dan akun pemilik ACTIVE.
+- Kedaluwarsa (status EXPIRED atau `expired_at` ≤ sekarang walau job belum jalan) → `302` ke beranda (`USER_APP_URL`).
+- Semua status tersembunyi lain (tidak ada, tidak terbit, Sampah, refund, purge, akun ditangguhkan, rute terlarang) → halaman generik yang sama, `404`, tanpa detail.
+- Media pelanggan hanya dari baris `invitation_media` terverifikasi milik undangan itu, dengan signed URL ≤ 5 menit (tidak lebih lama dari sisa masa aktif). Media milik undangan lain → gagal tertutup (`503`, tanpa membocorkan id).
+- Header: `Cache-Control: private, no-store`, `X-Robots-Tag: noindex, nofollow`, CSP dengan nonce dari engine, `frame-ancestors 'none'` untuk halaman publik.
+- Batas laju 120 permintaan/menit per IP (`429`).
+- Section opsional yang disembunyikan pelanggan (`sectionPreferences[key] = false`) tidak dirender; section nonaktif template tidak pernah tampil.
+
+Kata sandi undangan belum diimplementasikan (`passwordRequired` selalu `false`). UI tidak boleh menawarkan proteksi kata sandi sampai keputusan §21 diambil.
+
+`USER_PREVIEW_SECRET` (≥ 32 karakter) disarankan; tanpa itu kunci diturunkan dari `SUPABASE_SECRET_KEY`. Tautan pratinjau hanya memberi akses ke draf milik pembuatnya dan kedaluwarsa dalam 10 menit.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.

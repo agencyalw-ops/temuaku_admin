@@ -76,6 +76,31 @@ export function createTemplateEngine({ storage, storageUrl, limits, loadVersion,
     return load(snapshot, sectionKey);
   }
 
+  // Personalized render shared by the public page and the owner's private preview. Customer media are resolved only
+  // through verified invitation_media rows and served with short-lived signed URLs.
+  async function renderPersonalized(invitation, { draft, mode, signedTtl, resolveMedia, frameAncestors = [] }) {
+    const information = await versionFor(invitation.versionId, true);
+    const context = personalize(information.manifest, invitation.values, {
+      draft, maxPhotos: invitation.maxPhotos, maxMusicBytes: invitation.maxMusicBytes,
+    });
+    const media = new Map();
+    for (const fileId of context.photoIds) {
+      media.set(fileId, await authorizedMedia({ storage, origin, resolveMedia, invitation, fileId, kind: "photos", signedTtl }));
+    }
+    const musicId = context.audioIds[0];
+    const music = musicId
+      ? await authorizedMedia({ storage, origin, resolveMedia, invitation, fileId: musicId, kind: "music", signedTtl })
+      : null;
+    const photos = new Map([...context.photos].map(([field, ids]) => [field, ids.map(id => media.get(id))]));
+    const gallery = [...new Set(information.manifest.fields
+      .filter(field => field.type === "images").flatMap(field => photos.get(field.key) ?? []))];
+    return renderDocument(information, {
+      origin, mode, frameAncestors,
+      hiddenSections: Array.isArray(invitation.hiddenSections) ? invitation.hiddenSections : [],
+      context: { ...context, photos, gallery, music },
+    });
+  }
+
   return {
     async preview(actorId, versionId, sectionKey) {
       await requireAdmin(actorId);
@@ -104,6 +129,13 @@ export function createTemplateEngine({ storage, storageUrl, limits, loadVersion,
       });
     },
 
+    // User Backend PRD §11: private owner preview of the saved draft (required fields may still be empty). The caller
+    // has already checked ownership; the document may be framed by the customer app origins only.
+    async ownerPreview(invitation, { resolveMedia, frameAncestors = [] }) {
+      if (!idSchema.safeParse(invitation?.id).success || !idSchema.safeParse(invitation.ownerId).success) throw unavailable();
+      return renderPersonalized(invitation, { draft: true, mode: "preview", signedTtl: 300, resolveMedia, frameAncestors });
+    },
+
     publicRenderer({ resolveInvitation, verifyPassword, resolveMedia, homeUrl, now = Date.now }) {
       const redirect = homepage(homeUrl);
       return async function renderInvitation({ slug, password }) {
@@ -125,31 +157,10 @@ export function createTemplateEngine({ storage, storageUrl, limits, loadVersion,
           }
         }
 
-        const information = await versionFor(invitation.versionId, true);
-        const context = personalize(information.manifest, invitation.values, {
-          maxPhotos: invitation.maxPhotos, maxMusicBytes: invitation.maxMusicBytes,
-        });
         const remaining = Math.floor((expiresAt - now()) / 1000);
         if (remaining < 1) return { kind: "redirect", location: redirect };
-        const signedTtl = Math.min(remaining, 300);
-        const media = new Map();
-        for (const fileId of context.photoIds) {
-          media.set(fileId, await authorizedMedia({ storage, origin, resolveMedia, invitation, fileId, kind: "photos", signedTtl }));
-        }
-        const musicId = context.audioIds[0];
-        const music = musicId
-          ? await authorizedMedia({ storage, origin, resolveMedia, invitation, fileId: musicId, kind: "music", signedTtl })
-          : null;
+        const document = await renderPersonalized(invitation, { draft: false, mode: "public", signedTtl: Math.min(remaining, 300), resolveMedia });
         if (expiresAt <= now()) return { kind: "redirect", location: redirect };
-
-        const photos = new Map([...context.photos].map(([field, ids]) => [field, ids.map(id => media.get(id))]));
-        const gallery = [...new Set(information.manifest.fields
-          .filter(field => field.type === "images").flatMap(field => photos.get(field.key) ?? []))];
-        const document = renderDocument(information, {
-          origin, mode: "public",
-          hiddenSections: Array.isArray(invitation.hiddenSections) ? invitation.hiddenSections : [],
-          context: { ...context, photos, gallery, music },
-        });
         return { kind: "document", ...document };
       };
     },

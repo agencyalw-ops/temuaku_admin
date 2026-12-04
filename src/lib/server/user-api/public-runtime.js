@@ -1,0 +1,44 @@
+import "server-only";
+import { engineServices } from "../templates/engine";
+import { createPreviewHandler, createPublicInvitationHandler } from "./public-invitation.mjs";
+import { sharedLimiter, userServices } from "./runtime";
+
+let handlers;
+
+function build() {
+  if (!handlers) {
+    const services = userServices();
+    const { engine } = engineServices();
+    handlers = {
+      invitation: createPublicInvitationHandler({ db: services.pool, engine, homeUrl: services.homeUrl, limiter: sharedLimiter() }),
+      preview: createPreviewHandler({
+        transact: services.transact, engine, previewTokens: services.previewTokens,
+        frameAncestors: () => services.origins, homeUrl: services.homeUrl,
+      }),
+    };
+  }
+  return handlers;
+}
+
+function unavailable(error) {
+  console.error("public invitation service unavailable", { name: error?.name, message: error?.message });
+  return new Response("Layanan belum tersedia.", { status: 503, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+}
+
+export async function handlePublicInvitation(request, slug) {
+  try {
+    build();
+  } catch (error) {
+    return unavailable(error);
+  }
+  return handlers.invitation(request, slug);
+}
+
+export async function handleOwnerPreview(token) {
+  try {
+    build();
+  } catch (error) {
+    return unavailable(error);
+  }
+  return handlers.preview(token);
+}
