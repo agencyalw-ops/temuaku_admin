@@ -13,7 +13,7 @@ const listQuery = z.strictObject({
   type: z.enum(["PURCHASE", "EXTENSION"]).optional(),
 });
 
-async function ownedOrder(db, actorId, id) {
+export async function ownedOrder(db, actorId, id) {
   if (!z.uuid().safeParse(id).success) throw new UserError("NOT_FOUND", "Pesanan tidak ditemukan.");
   const { rows: [order] } = await db.query("SELECT * FROM public.orders WHERE id=$1 AND user_id=$2", [id, actorId]);
   if (!order) throw new UserError("NOT_FOUND", "Pesanan tidak ditemukan.");

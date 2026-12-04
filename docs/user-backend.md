@@ -220,6 +220,21 @@ Aturan:
 - Undangan aktif tetap terbit. Undangan kedaluwarsa kembali ACTIVE tetapi tidak terbit sampai pemilik menerbitkan ulang; `purge_at` dikosongkan. Slug dan `first_published_at` tidak berubah. Perpanjangan bukan aktivasi pertama.
 - Bila undangan menjadi tidak eligible antara checkout dan settlement (misalnya dibuang ke Sampah), pembayaran tetap tercatat PAID, waktu tidak ditambahkan, dan log `paid extension not applied; manual review` muncul untuk ditindaklanjuti admin (terapkan manual atau kompensasi). Dana tidak pernah diabaikan diam-diam.
 
+## §13 Refund
+
+| Endpoint | Aturan |
+| --- | --- |
+| `GET /api/user/orders/[id]/refund/quote` | `{eligible, eligibleAmount, paidAmount, percentage: 80, roundingUnit, reason?, message?}`. Alasan tidak eligible: `NOT_PAID`, `REFUNDED`, `REFUND_IN_PROGRESS`, `POLICY_PENDING` (sudah terbit / order perpanjangan), `NOT_ELIGIBLE`. |
+| `POST /api/user/orders/[id]/refunds` | `{reason, idempotencyKey}`. Email harus terverifikasi. Alasan 10–1000 karakter teks biasa. Membuat refund `REQUESTED` sebesar nilai dari database. Permintaan aktif ganda → `409 INVALID_STATE` (`fields.reason = REFUND_IN_PROGRESS`); tidak eligible → `422 NOT_ELIGIBLE`. |
+| `GET /api/user/refunds` | Riwayat refund milik pengguna (paginasi `page`, `limit`). |
+| `GET /api/user/refunds/[id]` | Detail: status, nominal diminta/disetujui, alasan, catatan keputusan admin (`decisionNote`), waktu review/proses. Referensi gateway tidak ditampilkan. |
+
+Kebijakan yang dipakai (sudah diputuskan di PRD admin 08):
+- Hanya pembelian awal yang sudah dibayar terverifikasi dan belum pernah terbit: 80% dari nominal dibayar, dibulatkan ke bawah ke `refund.rounding_unit` (default Rp1.000), tanpa biaya tambahan. Nominal selalu dihitung database (`refund_eligible_amount`), bukan dari klien.
+- Refund setelah terbit dan refund perpanjangan belum diputuskan: dilaporkan `POLICY_PENDING`, tidak pernah disetujui/ditolak otomatis (§21).
+
+Alur: pelanggan mengajukan → `REQUESTED` (undangan dikunci dari terbit pertama selama refund aktif) → admin meninjau (`APPROVED`/`REJECTED` + catatan) → layanan admin memproses ke gateway (`PROCESSING`) → `COMPLETED` setelah hasil terverifikasi (order dan pembayaran `REFUNDED`, undangan `REVOKED`) atau `FAILED` untuk review manual. Hak pakai tidak dicabut hanya karena permintaan. Setelah `REJECTED`/`FAILED` pelanggan dapat mengajukan lagi. Pelanggan tidak pernah memanggil API refund gateway.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.
