@@ -3,6 +3,7 @@ import { createUserHandler } from "./runtime";
 import { createProfileApi } from "./profile.mjs";
 import { createCheckoutApi, createWebhookApi } from "./checkout.mjs";
 import { createInvitationApi } from "./invitations.mjs";
+import { createEditorApi } from "./editor.mjs";
 import { createOrderApi } from "./orders.mjs";
 
 // Customer API (/api/user/…). Modules are added per User Backend PRD section.
@@ -11,6 +12,7 @@ export const handleUser = createUserHandler(services => ({
   checkout: createCheckoutApi(services),
   orders: createOrderApi(services),
   invitations: createInvitationApi(services),
+  editor: createEditorApi(services),
 }), "user-api");
 
 // Payment gateway notifications (/api/webhooks/…): no user session, verified per gateway.

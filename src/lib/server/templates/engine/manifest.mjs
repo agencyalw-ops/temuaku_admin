@@ -58,13 +58,25 @@ export function parseManifest(input) {
   return data;
 }
 
+const coordinates = {
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+};
+// Customer editor form (User Backend PRD §08): venue + address, optional coordinates. The label shown and the Maps
+// link are always derived on the server; customers never supply a URL.
+const venue = z.object({
+  venue: z.string().trim().min(1).max(150),
+  address: z.string().trim().max(300).optional(),
+  latitude: coordinates.latitude.optional(),
+  longitude: coordinates.longitude.optional(),
+}).strict().refine(value => (value.latitude === undefined) === (value.longitude === undefined)).transform(value => ({
+  label: value.address ? value.venue + ", " + value.address : value.venue,
+  ...(value.latitude !== undefined && { latitude: value.latitude, longitude: value.longitude }),
+}));
 const location = z.union([
   z.string().trim().min(1).max(300).transform(label => ({ label })),
-  z.object({
-    label: z.string().trim().min(1).max(300),
-    latitude: z.number().min(-90).max(90),
-    longitude: z.number().min(-180).max(180),
-  }).strict(),
+  z.object({ label: z.string().trim().min(1).max(300), ...coordinates }).strict(),
+  venue,
 ]);
 
 const previewValues = Object.freeze({
@@ -72,7 +84,7 @@ const previewValues = Object.freeze({
   event_date: "2027-01-15T10:00:00+07:00", event_location: "Jakarta",
 });
 
-function fieldSchema(definition) {
+export function fieldSchema(definition) {
   switch (definition.type) {
     case "text":
     case "textarea": {
@@ -120,7 +132,9 @@ function displayValue(kind, value) {
   return value;
 }
 
-export function personalize(manifest, input, { preview = false, maxPhotos, maxMusicBytes } = {}) {
+// preview: sample values (admin/demo). draft: the owner's saved values where required fields may still be empty
+// (private preview of an unfinished draft); publication and public rendering never use draft mode.
+export function personalize(manifest, input, { preview = false, draft = false, maxPhotos, maxMusicBytes } = {}) {
   if (!preview && (!input || typeof input !== "object" || Array.isArray(input))) {
     throw new EngineError("INVALID_PERSONALIZATION", "Data undangan tidak valid.");
   }
@@ -131,7 +145,7 @@ export function personalize(manifest, input, { preview = false, maxPhotos, maxMu
   let maps = null;
   for (const definition of manifest.fields) {
     const raw = preview ? previewValue(definition) : Object.hasOwn(input, definition.key) ? input[definition.key] : undefined;
-    if (raw === undefined && (!definition.required || preview)) {
+    if (raw === undefined && (!definition.required || preview || draft)) {
       if (["image", "images"].includes(definition.type)) photos.set(definition.key, []);
       else if (definition.type === "audio") audio.set(definition.key, null);
       else text.set(definition.key, "");

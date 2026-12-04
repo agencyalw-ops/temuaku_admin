@@ -91,3 +91,24 @@ export async function purchase(db, user, { paidAt = new Date().toISOString(), te
     "SELECT * FROM public.confirm_order_payment($1,$2,'bank_transfer','settlement',$3,$4)", [orderId, "MT-" + reference, amount_idr, paidAt]);
   return { orderId, invitationId, reference, bundle, versionId: templates[template].version_id };
 }
+
+// Seeded demo versions carry a placeholder manifest; tests install a real manifest v2 on a published version.
+export async function installManifest(db, versionId, manifest) {
+  await db.query("ALTER TABLE public.template_versions DISABLE TRIGGER USER");
+  try {
+    await db.query("UPDATE public.template_versions SET manifest=$2::jsonb WHERE id=$1", [versionId, JSON.stringify(manifest)]);
+  } finally {
+    await db.query("ALTER TABLE public.template_versions ENABLE TRIGGER USER");
+  }
+}
+
+export async function attachMedia(db, { invitationId, userId, type = "PHOTO", slot = "cover", size = 1000 }) {
+  const id = crypto.randomUUID();
+  const kind = type === "PHOTO" ? "photos" : "music";
+  await db.query(
+    `INSERT INTO public.invitation_media (id, invitation_id, bucket, object_key, media_type, section_key, mime_type, file_size)
+     VALUES ($1,$2,'invitation-media',$3,$4,$5,$6,$7)`,
+    [id, invitationId, `${userId}/${invitationId}/${kind}/${id}`, type, slot, type === "PHOTO" ? "image/webp" : "audio/mpeg", size],
+  );
+  return id;
+}

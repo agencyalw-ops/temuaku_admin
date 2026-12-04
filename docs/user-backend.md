@@ -118,6 +118,25 @@ Setiap aksi (`edit`, `uploadMedia`, `preview`, `publish`, `unpublish`, `trash`, 
 
 `publicUrl` = `INVITATION_BASE_URL` (atau `APP_ORIGIN`) + `/{slug}`.
 
+## §08 Editor dan personalisasi
+
+| Endpoint | Aturan |
+| --- | --- |
+| `GET /api/user/invitations/[id]/editor` | Skema dinamis dari manifest v2 versi yang dipin: `fields` (key, type, label, required, maxLength/maxItems, mediaType), `sections` (urutan kanonik, required, visible), `components`, `templateImages` (slot template, read-only), `limits` dan pemakaian foto/musik, `values`, `media`, `derived` (`eventDateIso`, `mapsUrl` dari server), dan `completeness` (siap terbit + isu per field). |
+| `PATCH /api/user/invitations/[id]/content` | `{revision, personalization?, sectionPreferences?}` mengganti objek secara utuh. Revision basi → `409 STALE_REVISION` tanpa menimpa apa pun. Respons berisi `revision` baru dan status editor. |
+| `POST /api/user/invitations/[id]/reset` | `{revision, confirm:true}` mengosongkan isian dan menampilkan semua section opsional. Media tetap terlampir (bisa dihapus lewat §09); tidak ada penghapusan Storage di sini. |
+
+Validasi (memakai `fieldSchema` engine yang sama dengan renderer):
+- Key yang tidak ada di manifest ditolak, termasuk slot template `image_1..3` dan field turunan `event_date_iso`/`maps_url`.
+- Teks tanpa markup HTML (`<tag`) dan karakter kontrol; field `text` satu baris.
+- `date` ISO, `datetime` ISO dengan offset.
+- `location` = `{venue, address?, latitude?, longitude?}`. Label dan tautan Google Maps disusun server; URL dari pelanggan ditolak.
+- Field media hanya menerima id media terverifikasi milik undangan ini dengan tipe yang sesuai. URL tidak diterima.
+- Section wajib tidak dapat disembunyikan; section yang dinonaktifkan template tidak dikenal.
+- Draf boleh belum lengkap. Kelengkapan untuk terbit (field wajib, media wajib, lokasi, batas paket) diperiksa di §10.
+
+Edit diizinkan untuk DRAFT, ACTIVE, dan EXPIRED (selama masa retensi). Undangan di Sampah, yang direfund, atau yang di-purge terkunci. Mengedit tidak mengubah `first_published_at`/`expired_at`. Slug, versi, CSS, pemilik, dan status keuangan tidak dapat diubah dari editor.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.
