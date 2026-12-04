@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createCatalogApi, createCatalogQueries } from "../../src/lib/server/user-api/catalog.mjs";
+import { appOrigin, createDatabase, createTestApi, one } from "./setup.mjs";
+import { storageOrigin, templateFixture } from "./engine-fixture.mjs";
+
+test("§05 public catalog and demo preview", async t => {
+  const db = await createDatabase();
+  t.after(() => db.close());
+  const fixture = templateFixture();
+  const { rows: published } = await db.query("SELECT slug, version_id FROM public.published_catalog ORDER BY slug");
+  for (const row of published) fixture.register(row.version_id);
+  const call = createTestApi(db, () => ({
+    catalog: createCatalogApi({
+      queries: createCatalogQueries({ db, storageOrigin }),
+      demo: (versionId, options) => fixture.engine.demo(versionId, options),
+      frameAncestors: () => new Set([appOrigin]),
+    }),
+  }));
+  const get = (path, status = 200) => call("GET", path, { token: null, status });
+  const { rows: [draft] } = await db.query("SELECT slug FROM public.templates WHERE status <> 'PUBLISHED' LIMIT 1");
+
+  await t.test("lists only published templates without private data", async () => {
+    const { json } = await get("templates?limit=50");
+    assert.equal(json.meta.total, published.length);
+    assert.ok(json.data.length > 0);
+    const slugs = json.data.map(item => item.slug);
+    assert.ok(draft && !slugs.includes(draft.slug));
+    const text = JSON.stringify(json);
+    assert.doesNotMatch(text, /template-files|css_key|manifest_key|object_key|user_id|email/);
+    for (const item of json.data) {
+      assert.deepEqual(Object.keys(item).sort(), ["category", "description", "id", "name", "publishedAt", "slug", "startingPrice", "thumbnailUrl"]);
+      assert.ok(item.thumbnailUrl === null || item.thumbnailUrl.startsWith(storageOrigin + "/storage/v1/object/public/template-images/"));
+      assert.equal(typeof item.startingPrice, "string");
+    }
+  });
+
+  await t.test("search, category filter, bounded sort and pagination", async () => {
+    const first = published[0].slug;
+    const { name } = await one(db, "SELECT name FROM public.templates WHERE slug=$1", [first]);
+    assert.ok((await get("templates?search=" + encodeURIComponent(name.slice(0, 5)))).json.data.some(item => item.slug === first));
+    const { category_slug } = await one(db, "SELECT category_slug FROM public.published_catalog WHERE slug=$1", [first]);
+    const filtered = (await get("templates?limit=50&category=" + category_slug)).json.data;
+    assert.ok(filtered.length > 0 && filtered.every(item => item.category.slug === category_slug));
+    const asc = (await get("templates?limit=50&sort=price_asc")).json.data.map(item => Number(item.startingPrice));
+    assert.deepEqual(asc, [...asc].sort((a, b) => a - b));
+    const paged = await get("templates?limit=2&page=2");
+    assert.equal(paged.json.data.length, Math.min(2, Math.max(0, published.length - 2)));
+    assert.deepEqual(paged.json.meta, { page: 2, limit: 2, total: published.length });
+    for (const bad of ["templates?limit=51", "templates?sort=random", "templates?page=0", "templates?category=Bad Slug", "templates?unknown=1"]) {
+      assert.equal((await call("GET", bad, { token: null })).status, 422, bad);
+    }
+  });
+
+  await t.test("detail shows active bundle pricing; drafts and unknown slugs are 404", async () => {
+    const { json } = await get("templates/" + published[0].slug);
+    assert.equal(json.data.version.id, published[0].version_id);
+    assert.ok(json.data.bundles.length > 0);
+    const basic = json.data.bundles.find(bundle => bundle.slug === "basic");
+    assert.equal(basic.price, "99000");
+    assert.equal(basic.maxPhotos, 4);
+    assert.ok(json.data.sections.every(section => typeof section.required === "boolean"));
+    await get("templates/does-not-exist", 404);
+    await get("templates/" + draft.slug, 404);
+    await get("templates/BAD%20SLUG", 404);
+    await db.query("UPDATE public.bundles SET is_active=false WHERE slug='basic'");
+    assert.equal((await get("templates/" + published[0].slug)).json.data.bundles.some(bundle => bundle.slug === "basic"), false);
+    await db.query("UPDATE public.bundles SET is_active=true WHERE slug='basic'");
+  });
+
+  await t.test("categories and bundles", async () => {
+    const categories = (await get("categories")).json.data;
+    assert.ok(categories.length > 0);
+    assert.equal(categories.reduce((sum, row) => sum + row.templateCount, 0), published.length);
+    const bundles = (await get("bundles")).json.data;
+    assert.ok(bundles.some(bundle => bundle.slug === "basic" && bundle.price === "99000"));
+  });
+
+  await t.test("collection returns the curated seven in order, or an explicit unavailable state", async () => {
+    const { json } = await get("collection");
+    assert.equal(json.data.available, true);
+    assert.equal(json.data.items.length, 7);
+    assert.deepEqual(json.data.items.map(item => item.position), [1, 2, 3, 4, 5, 6, 7]);
+    assert.equal(new Set(json.data.items.map(item => item.id)).size, 7);
+    const empty = await createDatabase({ seed: false });
+    try {
+      const queries = createCatalogQueries({ db: empty, storageOrigin });
+      assert.deepEqual(await queries.collection(), { available: false, items: [] });
+    } finally {
+      await empty.close();
+    }
+  });
+
+  await t.test("demo preview renders sample data, escapes demo names and creates nothing", async () => {
+    const before = await one(db, "SELECT count(*)::int AS n FROM public.invitations");
+    const demo = await call("GET", "templates/" + published[0].slug + "/preview?groom_name=" + encodeURIComponent("<b>Arka</b>"), { token: null, status: 200 });
+    assert.match(demo.json, /&lt;b&gt;Arka&lt;\/b&gt; &amp; Anindya/);
+    assert.doesNotMatch(demo.json, /<b>Arka/);
+    assert.doesNotMatch(demo.json, /Secret disabled section/);
+    assert.match(demo.headers.get("Content-Security-Policy"), new RegExp("frame-ancestors 'self' " + appOrigin));
+    assert.equal(demo.headers.get("X-Robots-Tag"), "noindex, nofollow");
+    assert.equal((await one(db, "SELECT count(*)::int AS n FROM public.invitations")).n, before.n);
+    await get("templates/" + draft.slug + "/preview", 404);
+  });
+
+  await t.test("CORS: allowed frontend origin only", async () => {
+    const allowed = await call("GET", "categories", { token: null, headers: { Origin: appOrigin } });
+    assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), appOrigin);
+    assert.equal((await call("GET", "categories", { token: null, headers: { Origin: "https://evil.example" } })).status, 403);
+  });
+});

@@ -87,6 +87,23 @@ export function createTemplateEngine({ storage, storageUrl, limits, loadVersion,
       });
     },
 
+    // User Backend PRD §05: public demo of a published version with sample data. No invitation is created. Optional
+    // demo text (e.g. the couple names) is ephemeral, limited to the manifest text fields, and escaped by the renderer.
+    async demo(versionId, { values = {}, frameAncestors = [] } = {}) {
+      const information = await versionFor(versionId, true);
+      const sample = personalize(information.manifest, {}, { preview: true });
+      for (const definition of information.manifest.fields) {
+        const value = values[definition.key];
+        if (definition.type !== "text" || typeof value !== "string") continue;
+        const text = value.trim().slice(0, Math.min(definition.maxLength ?? 80, 80));
+        if (text) sample.text.set(definition.key, text);
+      }
+      return renderDocument(information, {
+        hiddenSections: [], origin, mode: "demo", frameAncestors,
+        context: { ...sample, gallery: [...information.imageUrls.values()], music: null },
+      });
+    },
+
     publicRenderer({ resolveInvitation, verifyPassword, resolveMedia, homeUrl, now = Date.now }) {
       const redirect = homepage(homeUrl);
       return async function renderInvitation({ slug, password }) {

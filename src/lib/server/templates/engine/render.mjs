@@ -160,8 +160,10 @@ function escape(value) {
   })[character]);
 }
 
-export function renderDocument(input, { sectionKey, hiddenSections, context, origin, mode }) {
-  const isPreview = mode === "preview";
+// frameAncestors: extra origins allowed to embed preview/demo documents (the customer frontend on another origin).
+export function renderDocument(input, { sectionKey, hiddenSections, context, origin, mode, frameAncestors = [] }) {
+  const isPreview = mode === "preview" || mode === "demo";
+  const embedders = ["'self'", ...frameAncestors.filter(value => /^https?:\/\/[a-z0-9.-]+(?::[0-9]+)?$/i.test(value))].join(" ");
   const hidden = new Set(hiddenSections);
   const sections = sectionKey
     ? input.sections.filter(section => section.key === sectionKey)
@@ -196,7 +198,7 @@ export function renderDocument(input, { sectionKey, hiddenSections, context, ori
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "private, no-store",
       "Content-Security-Policy": csp + "; sandbox " + previewSandbox +
-        (isPreview ? "; frame-ancestors 'self'" : "; frame-ancestors 'none'"),
+        (isPreview ? "; frame-ancestors " + embedders : "; frame-ancestors 'none'"),
       "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "noindex, nofollow",

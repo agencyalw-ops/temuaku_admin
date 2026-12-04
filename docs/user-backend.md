@@ -60,6 +60,21 @@ Skema admin v1.2 dipakai ulang dan diperluas lewat migrasi SQL `20261211000000_u
 
 Fulfilment (`confirm_order_payment`) tidak lagi membuat slug sementara. Aturan "publikasi pertama wajib punya slug" ditambahkan bersama fungsi publikasi di §10.
 
-Rollback: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
+## §05 Katalog publik dan preview demo
+
+Endpoint tanpa login di `/api/catalog/*` (CORS mengikuti `USER_APP_ORIGINS`). Route lama `GET /api/catalog?featured=` tetap ada untuk kompatibilitas.
+
+| Endpoint | Isi |
+| --- | --- |
+| `GET /api/catalog/templates` | `page` (≥1), `limit` (1–50, default 12), `search` (≤100), `category` (slug), `sort` = `newest`/`oldest`/`name`/`price_asc`/`price_desc`. Item: `id, slug, name, description, category{slug,name}, thumbnailUrl, startingPrice, publishedAt`. |
+| `GET /api/catalog/templates/[slug]` | Ditambah `version{id,number}`, `images[]` (slot template, URL publik), `sections[]` (key, required), `components[]`, `bundles[]` aktif dengan harga efektif (`price_override` atau harga bundle). |
+| `GET /api/catalog/templates/[slug]/preview` | HTML demo dari versi terbit dengan data contoh. Parameter opsional berupa nilai field teks manifest (mis. `?groom_name=Arka`), maksimal 80 karakter dan di-escape. Tidak membuat undangan. Bisa di-iframe dari origin frontend (`frame-ancestors`), sandbox, `noindex`. Batas 30/menit per IP. |
+| `GET /api/catalog/categories` | Kategori aktif dan jumlah template terbit. |
+| `GET /api/catalog/collection` | `{available, items}`. Tujuh item kurasi admin sesuai `position`, tanpa ditambah atau dideduplikasi. Sebelum Collection diaktifkan: `{available:false, items:[]}`. |
+| `GET /api/catalog/bundles` | Bundle aktif (harga dasar). |
+
+Yang tidak pernah dikirim: object key file privat (HTML/CSS/manifest), template draft, data pelanggan, signed URL. Hasil query dicache di server (`"use cache"`, tag `published-catalog`, profil `minutes`) dan di-invalidate oleh API admin saat publish/archive/remove, perubahan bundle, dan Collection. Checkout (§06) selalu menghitung ulang harga dari database, bukan dari cache.
+
+Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.
