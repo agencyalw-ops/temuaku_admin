@@ -1,6 +1,6 @@
 import { buckets } from "./config.mjs";
 import { StorageError } from "./objects.mjs";
-import { discardUploadSession } from "./sessions.mjs";
+import { discardUploadSession } from "./session-records.mjs";
 import { checksum } from "./verify.mjs";
 
 async function refersToObject(db, job) {

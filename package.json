@@ -12,7 +12,8 @@
     "db:test": "node --test tests/database.test.mjs",
     "storage:setup": "node scripts/storage-setup.mjs",
     "storage:cleanup": "node scripts/storage-cleanup.mjs",
-    "storage:test": "node --test tests/storage.test.mjs"
+    "storage:test": "node --test tests/storage.test.mjs",
+    "template:test": "node --test tests/template-drafts.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/playfair-display": "^5.3.0",
