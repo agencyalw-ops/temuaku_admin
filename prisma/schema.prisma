@@ -79,28 +79,29 @@ enum StorageJobStatus {
 }
 
 model Profile {
-  id                String                @id @db.Uuid
-  fullName          String                @map("full_name")
-  email             String
-  avatarUrl         String?               @map("avatar_url")
-  role              ProfileRole           @default(USER)
-  status            ProfileStatus         @default(ACTIVE)
-  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  createdTemplates  Template[]
-  createdVersions   TemplateVersion[]
-  featuredTemplates FeaturedCollection[]
-  uploadSessions    UploadSession[]
-  audits            AuditLog[]
-  orders            Order[]
-  invitations       Invitation[]
-  appliedExtensions InvitationExtension[]
-  requestedRefunds  Refund[]              @relation("RefundRequester")
-  reviewedRefunds   Refund[]              @relation("RefundReviewer")
-  voucherUses       VoucherRedemption[]
-  settings          PlatformSetting[]
-  deletionRequests  AccountDeletionRequest[] @relation("DeletionRequester")
+  id                 String                   @id @db.Uuid
+  fullName           String                   @map("full_name")
+  email              String
+  avatarUrl          String?                  @map("avatar_url")
+  role               ProfileRole              @default(USER)
+  status             ProfileStatus            @default(ACTIVE)
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdTemplates   Template[]
+  createdVersions    TemplateVersion[]
+  featuredTemplates  FeaturedCollection[]
+  uploadSessions     UploadSession[]
+  audits             AuditLog[]
+  orders             Order[]
+  invitations        Invitation[]
+  appliedExtensions  InvitationExtension[]
+  requestedRefunds   Refund[]                 @relation("RefundRequester")
+  reviewedRefunds    Refund[]                 @relation("RefundReviewer")
+  voucherUses        VoucherRedemption[]
+  settings           PlatformSetting[]
+  deletionRequests   AccountDeletionRequest[] @relation("DeletionRequester")
   processedDeletions AccountDeletionRequest[] @relation("DeletionProcessor")
+  mediaUploads       CustomerMediaUpload[]
 
   @@map("profiles")
   @@schema("public")
@@ -488,6 +489,9 @@ model Order {
   refunds                  Refund[]
   extension                InvitationExtension?
   voucherRedemption        VoucherRedemption?
+  paymentAttempts          PaymentAttempt[]
+  paymentEvents            PaymentEvent[]
+  entitlementEvents        EntitlementEvent[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -523,7 +527,8 @@ model Invitation {
   userId              String?               @map("user_id") @db.Uuid
   initialOrderId      String                @unique @map("initial_order_id") @db.Uuid
   templateVersionId   String                @map("template_version_id") @db.Uuid
-  slug                String                @unique
+  slug                String?               @unique
+  revision            Int                   @default(0)
   personalization     Json                  @default("{}")
   sectionPreferences  Json                  @default("{}") @map("section_preferences")
   status              InvitationStatus      @default(DRAFT)
@@ -544,8 +549,12 @@ model Invitation {
   extensionOrders     Order[]               @relation("InvitationExtensionOrders")
   extensions          InvitationExtension[]
   media               InvitationMedia[]
+  entitlementEvents   EntitlementEvent[]
+  mediaUploads        CustomerMediaUpload[]
 
   @@index([userId])
+  @@index([userId, status])
+  @@index([userId, createdAt])
   @@index([status, expiredAt])
   @@index([purgeAt])
   @@index([templateVersionId])
@@ -580,6 +589,7 @@ model InvitationMedia {
   sectionKey   String?    @map("section_key")
   mimeType     String     @map("mime_type")
   fileSize     BigInt     @map("file_size")
+  checksum     String?
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Restrict)
 
@@ -696,5 +706,112 @@ model AccountDeletionRequest {
 
   @@index([status, createdAt])
   @@map("account_deletion_requests")
+  @@schema("public")
+}
+
+// User Backend PRD §04 — customer backend tables (raw SQL migration 20261212000000_user_backend_schema).
+// Partial unique indexes and trigger rules (one open attempt per order, quota reservations, append-only events)
+// live in the migration; Prisma only documents the columns.
+model EntitlementEvent {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitationId String     @map("invitation_id") @db.Uuid
+  orderId      String?    @map("order_id") @db.Uuid
+  eventType    String     @map("event_type")
+  details      Json       @default("{}")
+  occurredAt   DateTime   @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  order        Order?     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([invitationId, occurredAt])
+  @@index([orderId])
+  @@map("entitlement_events")
+  @@schema("public")
+}
+
+model PaymentAttempt {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId              String    @map("order_id") @db.Uuid
+  attemptNumber        Int       @map("attempt_number")
+  attemptRef           String    @unique @map("attempt_ref")
+  gateway              String    @default("MIDTRANS")
+  status               String    @default("CREATING")
+  gatewayStatus        String?   @map("gateway_status")
+  gatewayTransactionId String?   @map("gateway_transaction_id")
+  snapToken            String?   @map("snap_token")
+  redirectUrl          String?   @map("redirect_url")
+  amountIdr            BigInt    @map("amount_idr")
+  expiresAt            DateTime  @map("expires_at") @db.Timestamptz(6)
+  lastCheckedAt        DateTime? @map("last_checked_at") @db.Timestamptz(6)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  order                Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, attemptNumber], map: "payment_attempts_order_number_key")
+  @@index([status, updatedAt])
+  @@map("payment_attempts")
+  @@schema("public")
+}
+
+model PaymentEvent {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  gateway          String    @default("MIDTRANS")
+  eventKey         String    @map("event_key")
+  orderId          String?   @map("order_id") @db.Uuid
+  attemptRef       String?   @map("attempt_ref")
+  gatewayStatus    String?   @map("gateway_status")
+  payloadRedacted  Json      @map("payload_redacted")
+  processingStatus String    @default("RECEIVED") @map("processing_status")
+  attempts         Int       @default(0)
+  lastError        String?   @map("last_error")
+  receivedAt       DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  processedAt      DateTime? @map("processed_at") @db.Timestamptz(6)
+  order            Order?    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([gateway, eventKey], map: "payment_events_gateway_event_key")
+  @@index([orderId])
+  @@index([processingStatus, receivedAt])
+  @@map("payment_events")
+  @@schema("public")
+}
+
+model IdempotencyKey {
+  actorScope  String   @map("actor_scope")
+  operation   String
+  key         String
+  requestHash String   @map("request_hash")
+  status      String   @default("COMPLETED")
+  resourceId  String?  @map("resource_id") @db.Uuid
+  response    Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(6)
+
+  @@id([actorScope, operation, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+  @@schema("public")
+}
+
+model CustomerMediaUpload {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invitationId   String     @map("invitation_id") @db.Uuid
+  userId         String     @map("user_id") @db.Uuid
+  slotKey        String     @map("slot_key")
+  mediaType      MediaType  @map("media_type")
+  mimeType       String     @map("mime_type")
+  declaredSize   BigInt     @map("declared_size")
+  stagingKey     String     @map("staging_key")
+  objectKey      String     @unique @map("object_key")
+  replaceMediaId String?    @map("replace_media_id") @db.Uuid
+  mediaId        String?    @map("media_id") @db.Uuid
+  status         String     @default("PENDING")
+  expiresAt      DateTime   @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  invitation     Invitation @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  user           Profile    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([invitationId, status])
+  @@index([status, expiresAt])
+  @@map("customer_media_uploads")
   @@schema("public")
 }

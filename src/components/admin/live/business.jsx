@@ -118,7 +118,7 @@ export function LiveOrderDetail({ id }) {
         ["Harga",formatMoney(order.price)],["Diskon",formatMoney(order.discount)+(order.voucherCode?" · "+order.voucherCode:"")],
         ["Total dibayar",formatMoney(order.amount)],["Dibuat",formatDate(order.createdAt)],["Lunas",formatDate(order.paidAt)],
         ["Batas refund 80%",order.type==="PURCHASE"?formatMoney(order.refundEligibleAmount):"Tidak dapat direfund"],
-        ["Undangan",order.invitation?<ActionLink variant="ghost" href={adminHref("invitations",order.invitation.id)}>{order.invitation.slug}</ActionLink>:"—"],
+        ["Undangan",order.invitation?<ActionLink variant="ghost" href={adminHref("invitations",order.invitation.id)}>{order.invitation.slug??"Belum terbit"}</ActionLink>:"—"],
         ["Perpanjangan",order.extension?formatDate(order.extension.previousExpiredAt)+" → "+formatDate(order.extension.newExpiredAt)
           +(order.extension.manual?" (manual)":""):order.type==="EXTENSION"?"Belum diterapkan":"—"],
       ]}/></Panel>
@@ -150,7 +150,7 @@ export function LiveInvitations() {
   const list=useList("invitations");
   return <ListPage title="Undangan" description="Status hak pakai undangan. Isi personalisasi pelanggan tidak ditampilkan di panel admin."
     list={list} placeholder="Cari slug atau email" empty="Belum ada undangan" columns={[
-      {label:"Undangan",render:row=><ActionLink variant="ghost" href={adminHref("invitations",row.id)}>{row.slug}</ActionLink>},
+      {label:"Undangan",render:row=><ActionLink variant="ghost" href={adminHref("invitations",row.id)}>{row.slug??"Belum terbit"}</ActionLink>},
       {label:"Pelanggan",render:row=>row.customerEmail??"—"},
       {label:"Template · paket",render:row=>(row.templateName??"—")+" · "+(row.bundleName??"—")},
       {label:"Status",render:row=><span className="ta-record-actions"><State states={invitationStates} value={row.status}/>
@@ -170,7 +170,7 @@ export function LiveInvitationDetail({ id }) {
   const [extending,setExtending]=useState(false);
   const notify=useFeedback();
   const row=resource.data;
-  return <DetailPage title={row?"Undangan "+row.slug:"Undangan"} back="/admin/invitations" resource={resource}
+  return <DetailPage title={row?"Undangan "+(row.slug??"belum terbit"):"Undangan"} back="/admin/invitations" resource={resource}
     actions={row?.canExtendActivation&&<Button variant="primary" onClick={()=>setExtending(true)}>Perpanjang batas aktivasi</Button>}>
     {invitation=><>
       <Panel title="Status" actions={<State states={invitationStates} value={invitation.status}/>}><KeyValues items={[

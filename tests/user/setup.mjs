@@ -63,3 +63,30 @@ export function createTestApi(db, modules) {
     return { status: response.status, json, headers: response.headers, response };
   };
 }
+
+export const one = async (db, sql, params) => (await db.query(sql, params)).rows[0];
+
+export async function ensureProfile(db, id) {
+  const email = { [alice]: "alice@temuaku.test", [bob]: "bob@temuaku.test", [admin]: "admin@temuaku.test" }[id];
+  await db.query("SELECT public.ensure_customer_profile($1,$2,$3)", [id, email, email.split("@")[0]]);
+}
+
+export async function catalogItems(db) {
+  const { id: bundle } = await one(db, "SELECT id FROM public.bundles WHERE slug='basic'");
+  const { rows } = await db.query("SELECT id, slug, version_id FROM public.featured_catalog ORDER BY position");
+  return { bundle, templates: rows };
+}
+
+let references = 0;
+// Paid purchase through the shared lifecycle functions (what a verified Midtrans settlement does).
+export async function purchase(db, user, { paidAt = new Date().toISOString(), template = 0 } = {}) {
+  await ensureProfile(db, user);
+  const { bundle, templates } = await catalogItems(db);
+  const reference = "TST-" + (++references).toString().padStart(4, "0") + "-" + user.slice(0, 4);
+  const { id: orderId } = await one(db, "SELECT public.create_order($1,'PURCHASE',$2,$3,$4) AS id",
+    [user, reference, templates[template].version_id, bundle]);
+  const { amount_idr } = await one(db, "SELECT amount_idr FROM public.orders WHERE id=$1", [orderId]);
+  const { invitation_id: invitationId } = await one(db,
+    "SELECT * FROM public.confirm_order_payment($1,$2,'bank_transfer','settlement',$3,$4)", [orderId, "MT-" + reference, amount_idr, paidAt]);
+  return { orderId, invitationId, reference, bundle, versionId: templates[template].version_id };
+}

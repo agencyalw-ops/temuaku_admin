@@ -41,4 +41,25 @@ Registrasi, verifikasi email, login email/password, Google OAuth (PKCE), dan res
 
 Rate limit login/reset password berlaku di Supabase Auth (Dashboard → Auth → Rate Limits). Pesan pemulihan akun di frontend harus generik ("Jika email terdaftar, tautan telah dikirim").
 
+## §04 Database
+
+Skema admin v1.2 dipakai ulang dan diperluas lewat migrasi SQL `20261211000000_user_accounts` dan `20261212000000_user_backend_schema`. Tidak ada model duplikat. Nama di PRD dipetakan ke skema yang sudah ada: `order_type PURCHASE/EXTENSION` = INITIAL/EXTENSION, `invitation_extensions` = penerapan perpanjangan unik per order.
+
+| Perubahan | Aturan |
+| --- | --- |
+| `invitations.slug` nullable | Kosong sampai publikasi pertama memesan slug dari nama pasangan. Setelah terisi tidak dapat diubah atau dikosongkan (trigger). Baris undangan tidak pernah dihapus (purge mempertahankan baris), sehingga slug lama tidak bisa diambil alih. |
+| `invitations.revision` | Token optimistic concurrency. Trigger menaikkannya pada setiap UPDATE (editor, admin, atau job), jadi klien yang basi mendapat `409 STALE_REVISION`. Nilai dari statement diabaikan. |
+| `entitlement_events` | Log lifecycle append-only yang ditulis trigger: FULFILLED, FIRST_PUBLISHED, PUBLISHED, UNPUBLISHED, EXPIRED, ACTIVATION_EXPIRED, DEADLINE_EXTENDED, REOPENED, EXTENDED, REACTIVATED, TRASHED, RESTORED, REVOKED, PURGED. Unik `(order_id, event_type)` untuk FULFILLED/EXTENDED. |
+| `payment_attempts` | Satu sesi Snap per percobaan. `attempt_ref` = referensi order + `-n` dipakai sebagai `order_id` Midtrans. Hanya satu percobaan terbuka (CREATING/AMBIGUOUS/OPEN) per order. |
+| `payment_events` | Notifikasi gateway yang sudah diredaksi. Unik `(gateway, event_key)` untuk replay. |
+| `idempotency_keys` | PK `(actor_scope, operation, key)` dan hash SHA-256 payload. Key yang sama dengan payload berbeda menghasilkan `409`. |
+| `customer_media_uploads` | Reservasi kuota foto/musik. Reservasi PENDING yang belum kedaluwarsa ikut dihitung terhadap `max_photos_snapshot` di bawah kunci baris undangan, sehingga upload bersamaan tidak bisa melewati batas. Penggantian (`replace_media_id`) tidak memakai kuota tambahan. |
+| `invitation_media.checksum` | SHA-256 objek terverifikasi. |
+| Indeks | `invitations(user_id,status)`, `invitations(user_id,created_at)`, `refunds(order_id,status)`, `refunds(requested_by,created_at)`, ditambah indeks admin yang sudah ada. |
+| Keamanan | Semua tabel baru: RLS aktif, akses `anon`/`authenticated` dicabut. Hanya server yang menulis. |
+
+Fulfilment (`confirm_order_payment`) tidak lagi membuat slug sementara. Aturan "publikasi pertama wajib punya slug" ditambahkan bersama fungsi publikasi di §10.
+
+Rollback: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
+
 Uji: `npm run user:test`.
