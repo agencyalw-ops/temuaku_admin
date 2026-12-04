@@ -158,6 +158,31 @@ Verifikasi:
 
 Penggantian menukar referensi secara atomik (baris lama dihapus, field personalisasi menunjuk id baru, `revision` naik). Objek lama, objek staging (`DELETE_CUSTOMER_STAGE`), dan objek final yang gagal dilampirkan dihapus oleh job `storage_jobs` yang aman diulang; `DELETE_INVITATION_MEDIA` hanya menghapus objek yang tidak lagi dirujuk. Worker untuk `DELETE_CUSTOMER_STAGE` dan reservasi kedaluwarsa ditambahkan di §16.
 
+## §10 Publikasi, slug, dan siklus hak pakai
+
+| Endpoint | Aturan |
+| --- | --- |
+| `POST /api/user/invitations/[id]/publish` | `{revision, idempotencyKey?}` (atau header `Idempotency-Key`). Email harus terverifikasi. Revision harus terbaru (`409 STALE_REVISION`). Konten harus lengkap (`422 INVALID_CONTENT` + isu per field dari `publicationIssues`). Respons: tampilan undangan (`state`, `slug`, `publicUrl`, `expiredAt`, `revision`). |
+| `POST /api/user/invitations/[id]/unpublish` | Menyembunyikan tautan publik. Timer tidak berhenti. |
+| `POST /api/user/invitations/[id]/trash` | `{confirm:true}`. Akses publik dicabut langsung. |
+| `POST /api/user/invitations/[id]/restore` | Kembali dari Sampah sebelum purge, dengan expiry asli dan selalu tidak terbit. |
+
+Aturan aksi yang tidak diizinkan → `409 INVALID_STATE` dengan `fields.action` = alasan (`ALREADY_PUBLISHED`, `TRASHED`, `DEADLINE_PASSED`, `EXPIRED`, `REFUND_IN_PROGRESS`, `NOT_PUBLISHED`, …). Fungsi database memeriksa ulang aturan yang sama di bawah lock baris undangan, lalu order (`FOR SHARE`).
+
+Terbit pertama (`publish_invitation(target, owner, at, slug_base)`):
+- Syarat: pemilik, order masih PAID, batas aktivasi belum lewat, tidak ada refund berjalan, isian lengkap.
+- Slug dibuat dari nama pasangan (`groom_name`, `bride_name`; aksen dilipat ke ASCII): `Arka & Nara` → `arka-nara`. Database menormalkan ulang (maks. 60 karakter dasar), menolak rute aplikasi (`is_reserved_slug`, daftar sama dengan `slug.mjs`), dan memakai sufiks acak 5 heksa saat bentrok (`arka-nara-3f9a1`). Unique index menjamin satu pemilik per slug; percobaan diulang dengan aman saat balapan.
+- Slug permanen sejak dipesan dan tidak pernah dipakai ulang (baris yang di-purge tetap menyimpannya sebagai tombstone), sehingga tautan lama tidak bisa diambil alih. Tidak ada kustomisasi slug manual.
+- `first_published_at` diisi sekali; `expired_at = first_published_at + duration_snapshot` hari; status ACTIVE. Event `FIRST_PUBLISHED` dicatat sekali walau ada permintaan paralel.
+- Terbit ulang memakai slug dan expiry yang sama. Undangan kedaluwarsa hanya hidup lagi lewat perpanjangan (§12).
+- Constraint `invitations_published_slug_check`: undangan yang pernah/ sedang terbit selalu punya slug.
+
+Sampah (`trash_invitation`): `deleted_at` diisi, tidak terbit, `purge_at` = tenggat terpanjang (30 hari setelah dibuang; untuk konten yang masih punya masa aktif juga 30 hari setelah `expired_at`). Ini mengikuti kebijakan "retensi terpanjang menang" dari PRD admin 08 yang dipakai `purge_invitation`. PRD user §10 mengusulkan tenggat lebih awal; perbedaan ini dicatat di §21.
+
+Pemulihan (`restore_invitation`): hanya sebelum purge, bukan untuk undangan yang direfund. Expiry asli tetap. Status kembali tidak terbit; `purge_at` dihitung ulang dari expiry bila sudah EXPIRED, kosong bila masih aktif.
+
+Render publik dilakukan per permintaan (§11), jadi perubahan status langsung berlaku tanpa invalidasi cache.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.

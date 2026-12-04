@@ -18,7 +18,7 @@ const migrations = [
   "migrations/20261207000000_business_policies/migration.sql",
   "migrations/20261208000000_voucher_checkout/migration.sql",
   "migrations/20261209000000_admin_operations/migration.sql",
-  "migrations/20261210000000_security_hardening/migration.sql", "migrations/20261211000000_user_accounts/migration.sql", "migrations/20261212000000_user_backend_schema/migration.sql",
+  "migrations/20261210000000_security_hardening/migration.sql", "migrations/20261211000000_user_accounts/migration.sql", "migrations/20261212000000_user_backend_schema/migration.sql", "migrations/20261213000000_user_publication/migration.sql",
 ];
 const day = 24 * 60 * 60 * 1000;
 const at = (base, days) => new Date(Date.parse(base) + days * day).toISOString();
