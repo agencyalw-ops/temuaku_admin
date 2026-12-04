@@ -20,6 +20,8 @@ export function userServices() {
     const transact = postgresTransaction(pool);
     const payment = midtransConfig(env);
     const appUrl = env.USER_APP_URL ? new URL(env.USER_APP_URL).origin : null;
+    // Public invitations are served by this backend at /{slug}; INVITATION_BASE_URL may point at the customer domain.
+    const invitationBase = env.INVITATION_BASE_URL || env.APP_ORIGIN ? new URL(env.INVITATION_BASE_URL || env.APP_ORIGIN).origin : "";
     services = {
       env, pool, transact, supabase, storage: createSupabaseStorage(supabase),
       origins: parseOrigins(env.USER_APP_ORIGINS),
@@ -31,6 +33,7 @@ export function userServices() {
       // Avatars may only point at this project's Storage or Google profile photos (OAuth).
       avatarHosts: new Set([new URL(env.SUPABASE_URL).hostname, "lh3.googleusercontent.com"]),
       appUrl,
+      publicUrl: slug => invitationBase + "/" + slug,
       // Payments stay unavailable (503) until MIDTRANS_SERVER_KEY and MIDTRANS_ENV are configured.
       payments: createPaymentService({
         transact, gateway: payment && createMidtrans(payment),

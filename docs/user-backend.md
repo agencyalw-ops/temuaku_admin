@@ -101,6 +101,23 @@ Penerapan status gateway (`applyStatus`, dipakai webhook, refresh, dan job):
 
 Konfigurasi: `MIDTRANS_ENV` (`sandbox`/`production`) dan `MIDTRANS_SERVER_KEY` (prefix `SB-Mid-server-` untuk sandbox). Key yang tidak cocok dengan environment ditolak saat start. Tanpa key, endpoint pembayaran menjawab `503`. `MIDTRANS_CLIENT_KEY` hanya untuk frontend (Snap.js). `USER_APP_URL` dipakai sebagai URL finish Snap (`/dashboard?order=…`). Biaya gateway sudah termasuk dalam harga tampil dan tidak dihitung di backend.
 
+## §07 Dashboard dan riwayat
+
+| Endpoint | Isi |
+| --- | --- |
+| `GET /api/user/dashboard` | `serverNow`, `timezone: "Asia/Jakarta"`, profil ringkas, `counts` per status turunan, daftar undangan (kecuali PURGED), order PENDING, dan 5 order terbaru. |
+| `GET /api/user/orders` | Paginasi (`page`, `limit` ≤ 50, `status`, `type`). Label memakai snapshot order, sehingga tetap terbaca walau template dihapus. |
+| `GET /api/user/orders/[id]` | Ketentuan snapshot; pembayaran terverifikasi dan percobaan terakhir (tanpa token); refund; undangan terkait; hasil perpanjangan; `invoiceAvailable`. |
+| `GET /api/user/orders/[id]/invoice` | Hanya order PAID/REFUNDED dengan pembayaran terverifikasi. Nomor = referensi merchant. Subtotal, diskon, dan total dari snapshot. Tidak ada baris pajak yang dikarang. |
+| `GET /api/user/invitations` | Paginasi dan `filter` = `draft`/`active`/`expired`/`trashed`/`refunded`/`purged`. |
+| `GET /api/user/invitations/[id]` | Status mentah dan `state` turunan, `countdown`, `publicUrl` (hanya saat terbit), batas dan pemakaian foto, `revision`, dan `actions`. |
+
+`state` turunan dihitung dari jam UTC server pada setiap request: DRAFT, PUBLISHED, UNPUBLISHED, EXPIRED, ACTIVATION_EXPIRED, TRASHED, REFUNDED, PURGED. Undangan yang lewat `expired_at` tampil EXPIRED walau job belum berjalan. Countdown draf mengikuti `activationDeadline` (`kind: ACTIVATION`); countdown aktif dimulai saat publikasi pertama (`kind: ACTIVE`).
+
+Setiap aksi (`edit`, `uploadMedia`, `preview`, `publish`, `unpublish`, `trash`, `restore`, `extend`, `refund`) berbentuk `{allowed, reason?, message?}`, sehingga UI bisa menampilkan alasan tombol nonaktif: `TEMPLATE_REMOVED`, `DEADLINE_PASSED`, `REFUND_IN_PROGRESS`, `EXPIRED`, `TRASHED`, `NOT_PUBLISHED`, `EXTENSION_UNAVAILABLE`, `NOT_ELIGIBLE`, `ALREADY_PUBLISHED`, `NOT_RETAINED`, `MEDIA_LOCKED`. Fungsi database tetap memeriksa ulang setiap aturan di bawah lock.
+
+`publicUrl` = `INVITATION_BASE_URL` (atau `APP_ORIGIN`) + `/{slug}`.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.
