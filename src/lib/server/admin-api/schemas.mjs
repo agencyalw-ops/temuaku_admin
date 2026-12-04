@@ -54,6 +54,7 @@ export const sectionCreate = z.object({
 }).strict();
 export const sectionPatch = z.object({name,type:enumSection,required:z.boolean(),enabled:z.boolean()}).partial().strict()
   .refine(input=>Object.keys(input).length>0);
+export const templateImport = z.object({ html: z.string().min(1).max(1024 * 1024) }).strict();
 export const reorder = z.object({sectionIds:permutation}).strict();
 export const attach = z.object({sessionId:uuid,stagingKey:z.string().max(512).optional()}).strict();
 export const config = z.object({

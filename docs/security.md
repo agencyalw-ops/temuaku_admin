@@ -57,6 +57,7 @@ API admin juga mengirim `Cache-Control: private, no-store`.
 | CSS | Diparse dengan css-tree, bukan regex. `@import`, fungsi gambar, `url()` selain font lokal `assets/*.woff2`, dan penutup `</style>` ditolak. |
 | Preview | Iframe `srcdoc` dengan `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` tanpa `allow-same-origin`. Origin-nya opaque, tidak dapat membaca cookie atau memanggil API admin. CSP nonce dari engine. |
 | Escaping | Teks dan atribut di-escape sesuai konteks saat render. UI admin tidak memakai HTML mentah. |
+| Impor satu file | Konverter memakai allowlist yang sama (diekspor dari `verify.mjs`), menghapus konten berbahaya, lalu memeriksa setiap hasil dengan `validateHtml`/`validateCss`. Endpoint hanya membaca, dan file hasil tetap diverifikasi ulang saat finalisasi. Pratinjau cepat memakai iframe `sandbox=""` tanpa skrip, dengan CSP yang hanya mengizinkan CSS inline dan gambar `data:`. |
 
 ## Di luar repo admin
 

@@ -5,12 +5,12 @@ import { ident, parse as parseCss, walk } from "css-tree";
 import { StorageError } from "./objects.mjs";
 
 const decoder = new TextDecoder("utf-8", { fatal: true });
-const tags = new Set(("section article aside header footer main nav div span h1 h2 h3 h4 h5 h6 p br hr strong em small b i u mark blockquote figure figcaption img ul ol li dl dt dd time a button").split(" "));
-const attributes = new Set(("id class title lang dir role tabindex hidden alt width height loading decoding datetime type data-section data-component data-action").split(" "));
-const cssRules = new Set(["media", "supports", "keyframes", "-webkit-keyframes", "font-face", "layer", "container", "starting-style"]);
-const cssImageFunctions = new Set(["image", "image-set", "-webkit-image-set", "src", "paint", "element", "cross-fade", "-webkit-cross-fade"]);
-const mediaPlaceholder = /^\{\{[a-z][a-z0-9_]*\}\}$/;
-const fontPath = /^assets\/[a-z0-9]+(?:-[a-z0-9]+)*\.woff2$/;
+export const htmlTags = new Set(("section article aside header footer main nav div span h1 h2 h3 h4 h5 h6 p br hr strong em small b i u mark blockquote figure figcaption img ul ol li dl dt dd time a button").split(" "));
+export const htmlAttributes = new Set(("id class title lang dir role tabindex hidden alt width height loading decoding datetime type data-section data-component data-action").split(" "));
+export const cssRules = new Set(["media", "supports", "keyframes", "-webkit-keyframes", "font-face", "layer", "container", "starting-style"]);
+export const cssImageFunctions = new Set(["image", "image-set", "-webkit-image-set", "src", "paint", "element", "cross-fade", "-webkit-cross-fade"]);
+export const mediaPlaceholder = /^\{\{[a-z][a-z0-9_]*\}\}$/;
+export const fontPath = /^assets\/[a-z0-9]+(?:-[a-z0-9]+)*\.woff2$/;
 
 export function checksum(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
@@ -25,15 +25,15 @@ export function validateHtml(text) {
   let hasContent = false;
   parser.on("doctype", () => invalid("File section harus berupa fragmen HTML."));
   parser.on("endTag", ({ tagName }) => {
-    if (!tags.has(tagName)) invalid("Tag HTML tidak diizinkan.");
+    if (!htmlTags.has(tagName)) invalid("Tag HTML tidak diizinkan.");
   });
   parser.on("startTag", ({ tagName, attrs }) => {
     hasContent = true;
-    if (!tags.has(tagName)) invalid("Tag HTML tidak diizinkan.");
+    if (!htmlTags.has(tagName)) invalid("Tag HTML tidak diizinkan.");
     for (const { name, value } of attrs) {
       if (name === "src" && tagName === "img" && mediaPlaceholder.test(value)) continue;
       if (name === "href" && tagName === "a" && (/^#[a-zA-Z0-9_-]*$/.test(value) || value === "{{maps_url}}")) continue;
-      if (attributes.has(name) || /^aria-[a-z][a-z-]*$/.test(name)) continue;
+      if (htmlAttributes.has(name) || /^aria-[a-z][a-z-]*$/.test(name)) continue;
       invalid("Atribut atau URL HTML tidak diizinkan.");
     }
   });

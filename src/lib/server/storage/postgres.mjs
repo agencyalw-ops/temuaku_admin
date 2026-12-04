@@ -1,4 +1,5 @@
 import pg from "pg";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { StorageError, uuid } from "./objects.mjs";
 
@@ -6,7 +7,19 @@ export function storagePool(env) {
   const source = env.DATABASE_URL || env.DIRECT_URL;
   if (!source) throw new Error("DATABASE_URL atau DIRECT_URL diperlukan untuk Storage.");
   const url = new URL(source);
+  // Serverless hosts (Vercel) do not ship gitignored files, so the CA can also be given as PEM text.
+  // Env UIs often store newlines as "\n"; both forms are accepted.
+  const pem = env.DATABASE_SSL_CA?.replace(/\\n/g, "\n").trim();
+  if (pem) {
+    if (!pem.includes("-----BEGIN CERTIFICATE-----")) throw new Error("DATABASE_SSL_CA harus berisi sertifikat PEM.");
+    // Connection-string SSL parameters would override the ssl object below.
+    for (const key of ["sslmode", "sslrootcert", "sslcert", "sslkey"]) url.searchParams.delete(key);
+    return new pg.Pool({ connectionString: url.href, connectionTimeoutMillis: 15000, ssl: { ca: pem, rejectUnauthorized: true } });
+  }
   if (env.DATABASE_SSL_CA_FILE) {
+    if (!existsSync(resolve(env.DATABASE_SSL_CA_FILE))) {
+      throw new Error("DATABASE_SSL_CA_FILE tidak ditemukan. Di hosting tanpa file lokal, isi DATABASE_SSL_CA dengan isi sertifikat.");
+    }
     url.searchParams.set("sslmode", "verify-full");
     url.searchParams.set("sslrootcert", resolve(env.DATABASE_SSL_CA_FILE));
   }

@@ -26,6 +26,7 @@ function NewDraft({ categories, advance }) {
   const key=useRef(null);
   const notify=useFeedback();
   return <Panel title="Informasi Template">
+    <p className="ta-muted">Punya satu file HTML berisi markup dan CSS? Buat draft dulu, lalu impor filenya di tahap Section.</p>
     <ResourceState resource={categories}>
       {categories.data?.some(row=>row.isActive)?<MetadataForm categories={categories.data} submitLabel="Buat Draft dan Lanjut" submit={async input=>{
         const fieldKey=JSON.stringify(input);
@@ -147,7 +148,7 @@ function DraftEditor({ template, version, resource, categories, requested }) {
   }
 
   const context={op,session,fileLocked:committed||finalized,waitingSession:uploadSession.loading||!!uploadSession.error,
-    change,ensureSession,upload,reloadAssets,progress:fileProgress,findings};
+    change,ensureSession,upload,reloadAssets,progress:fileProgress,findings,manifestText,editManifest,versionId:version.id};
   if (!editable) return <Empty title="Versi hanya dapat dibaca"><ActionLink href={"/admin/templates/"+template.id}>Lihat versi template</ActionLink></Empty>;
 
   return <>

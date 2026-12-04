@@ -2,6 +2,7 @@ import { buckets } from "../storage/config.mjs";
 import { queueDeletion } from "../storage/postgres.mjs";
 import { openDraftUploadSession, sessionView } from "../storage/session-records.mjs";
 import { ApiError } from "./http.mjs";
+import { importLimits, importTemplateHtml } from "../templates/import.mjs";
 import { setTemplateBundles } from "./catalog.mjs";
 import { audit, camelRow, draftVersion, publicVersion, revision, templateById, touchVersion, versionById } from "./db.mjs";
 
@@ -110,6 +111,21 @@ export function createAssetApi({ secured, upload, storage, limits }) {
         [id,input.thumbnailSlot??null,input.manifestText??null,actor,input.thumbnailSlot!==undefined,input.manifestText!==undefined],
       );
       return editorView(row);
+    }),
+
+    // Read-only: converts one HTML file into a staging plan. The wizard applies it through the normal upload flow,
+    // so every piece is still verified again at finalization.
+    importHtml: (actor,id,{html}) => secured(actor,async db=>{
+      const version=await versionById(db,id);
+      const template=await templateById(db,version.template_id);
+      if (["ARCHIVED","REMOVED"].includes(template.status) || !["DRAFT","READY","FAILED"].includes(version.status)) {
+        throw new ApiError(409,"VERSION_NOT_DRAFT","Versi ini tidak dapat diedit.");
+      }
+      if (version.manifest) {
+        throw new ApiError(409,"ASSETS_FINALIZED","Paket aset versi ini sudah difinalisasi. Buat versi kosong baru untuk mengimpor file.");
+      }
+      if (Buffer.byteLength(html)>importLimits.maxBytes) throw new ApiError(422,"FILE_TOO_LARGE","File HTML melewati batas 1 MB.");
+      return importTemplateHtml(html,{maxSections:limits.maxSections});
     }),
 
     inspectVersion: (actor,id) => secured(actor,async db=>{

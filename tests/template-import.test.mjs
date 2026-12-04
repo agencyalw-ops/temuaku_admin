@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { importTemplateHtml } from "../src/lib/server/templates/import.mjs";
+import { validateCss, validateHtml } from "../src/lib/server/storage/verify.mjs";
+
+function valid(html, options) {
+  const result = importTemplateHtml(html, options);
+  assert.equal(result.valid, true, result.issues.join("; "));
+  for (const section of result.sections) validateHtml(section.html);
+  validateCss(result.css);
+  return result;
+}
+
+test("a file that follows the standard is split, kept, and only lightly adjusted", () => {
+  const result = valid(`<style>.senja-section{padding:2rem}</style>
+    <section data-section="cover" class="senja-section"><img src="{{image_1}}" alt="Sampul"><h1>{{groom_name}} &amp; {{bride_name}}</h1></section>
+    <section data-section="gallery" class="senja-section"><h2>Momen</h2><div data-component="gallery"></div></section>
+    <section data-section="closing" class="senja-section"><div data-component="music_player"></div>
+      <div data-component="countdown"></div><a class="senja-button" href="{{maps_url}}" target="_blank" rel="noopener noreferrer">Peta</a></section>`);
+  assert.deepEqual(result.sections.map(row => [row.key, row.type]), [["cover", "COVER"], ["gallery", "GALLERY"], ["closing", "CLOSING"]]);
+  assert.equal(result.sections[1].name, "Momen");
+  assert.deepEqual(result.images, [{ slot: 1, source: null, alt: "Sampul", uses: 1, existing: true }]);
+  assert.deepEqual(result.components, ["countdown", "gallery", "music_player", "google_maps"]);
+  assert.deepEqual(result.fields.map(row => [row.key, row.type]),
+    [["groom_name", "text"], ["bride_name", "text"], ["event_location", "location"], ["event_date", "datetime"]]);
+  assert.equal(result.css, ".senja-section{padding:2rem}");
+  assert.deepEqual(result.changes, ["Atribut tidak didukung dihapus: target, rel."]);
+});
+
+test("images without a URL are mapped to free slots; reused sources share one slot", () => {
+  const result = valid(`<section><img src="{{image_2}}" alt="a"><img alt="b"><img src="hero.jpg" alt="c"><img src="hero.jpg">
+    <img src="{{bride_photo}}" alt="Foto"></section>`);
+  assert.deepEqual(result.images.map(row => [row.slot, row.source, row.uses, row.existing]),
+    [[1, null, 1, false], [2, null, 1, true], [3, "hero.jpg", 2, false]]);
+  assert.match(result.sections[0].html, /<img alt="b" src="\{\{image_1\}\}">/);
+  assert.deepEqual(result.fields, [{ key: "bride_photo", type: "image", label: "Bride Photo", required: false }]);
+  const crowded = importTemplateHtml("<section>" + "abcd".split("").map(name => `<img src="${name}.png">`).join("") + "</section>");
+  assert.equal(crowded.valid, false);
+});
+
+test("a body without section markers stays one section, wrappers included", () => {
+  const result = valid(`<!doctype html><html><head><title>Satu</title></head><body><div class="wrap"><h1>Halo</h1><p>Isi</p></div></body></html>`);
+  assert.equal(result.title, "Satu");
+  assert.equal(result.sections.length, 1);
+  assert.match(result.sections[0].html, /^<div class="wrap" data-section="section-1">/);
+  assert.ok(result.changes.some(text => text.includes("CSS")));
+});
+
+test("stray blocks outside sections become their own sections and keys are unique", () => {
+  const result = valid(`<nav><a href="#cover">Atas</a></nav><main class="wrapper"><section id="cover">A</section><section id="cover">B</section></main>
+    <footer>Terima kasih</footer>`);
+  assert.deepEqual(result.sections.map(row => row.key), ["nav", "cover", "cover-2", "footer"]);
+  assert.ok(result.changes.some(text => text.includes("<main.wrapper>")));
+  const limited = importTemplateHtml("<section>a</section><section>b</section><section>c</section>", { maxSections: 2 });
+  assert.equal(limited.valid, false);
+  assert.match(limited.issues[0], /melebihi batas 2/);
+});
+
+test("unsafe or unsupported content is removed before it can reach Storage", () => {
+  const result = valid(`<style>@import url(https://evil.example/x.css); .a{color:red;background-image:url(https://evil.example/x.png)}
+    @font-face{font-family:x;src:url(https://evil.example/x.woff2)} @font-face{font-family:y;src:url(assets/lora.woff2)} .b{color:}</style>
+    <section onclick="steal()"><a href="javascript:alert(1)">x</a><a href="https://wa.me/62">RSVP</a><iframe src="https://evil.example"></iframe>
+    <svg onload="alert(1)"></svg><form action="/x"><input name="p"><label>Nama</label></form><img src="data:image/png;base64,AAAA" srcset="x 2x">
+    <p style="color:blue;background:url(https://evil.example/y.png)">teks</p><script>alert(1)</script><!-- catatan --></section>`);
+  const html = result.sections[0].html;
+  assert.doesNotMatch(html, /onclick|javascript:|wa\.me|iframe|svg|form|input|script|srcset|data:|catatan|evil/);
+  assert.match(html, /<a href="#">x<\/a>/);
+  assert.match(html, /Nama/);
+  assert.match(html, /class="tpl-inline-1"/);
+  assert.doesNotMatch(result.css, /evil|@import/);
+  assert.match(result.css, /src:url\(assets\/lora\.woff2\)/);
+  assert.match(result.css, /\.tpl-inline-1\{color:blue!important\}/);
+});
+
+test("problems that cannot be fixed safely are reported instead of guessed", () => {
+  const cases = {
+    unknownComponent: [`<section><div data-component="slider"></div></section>`, /slider/],
+    componentTag: [`<section><p data-component="gallery"></p></section>`, /<p>/],
+    badPlaceholder: [`<section>{{Nama Pria}}</section>`, /tidak valid/],
+    mapsInText: [`<section>{{maps_url}}</section>`, /href/],
+    placeholderInClass: [`<section class="{{theme}}">x</section>`, /atribut class/],
+    // A <style> element always ends at the first </style>; a style attribute can still carry it into the CSS.
+    closingStyle: [`<section style="--x:&quot;&lt;/style&gt;&quot;">x</section>`, /<\/style>/],
+    empty: [`<html><body>   </body></html>`, /tidak memiliki konten/],
+    nothing: [``, /kosong/],
+  };
+  for (const [name, [html, pattern]] of Object.entries(cases)) {
+    const result = importTemplateHtml(html);
+    assert.equal(result.valid, false, name);
+    assert.match(result.issues.join("\n"), pattern, name);
+  }
+});

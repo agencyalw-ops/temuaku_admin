@@ -433,4 +433,61 @@ test("admin API integration on PostgreSQL", async t=>{
     assert.equal(BigInt(metrics.revenue)>=BigInt(detail.amount)*2n,true);
     await request("GET","refunds",{token:"user.jwt.test",status:403});
   });
+
+  await t.test("single-file import: one HTML+CSS file becomes a valid, previewable draft once images are added",async sub=>{
+    sub.mock.timers.enable({apis:["Date"],now:Date.now()+183_000});
+    const created=(await request("POST","templates",{key:"import-1",body:{name:"Senja",categoryId,description:"Impor satu file"},status:201})).data;
+    const base="template-versions/"+created.version.id;
+    const sessionId=created.uploadSession.id;
+    const html=`<!doctype html><html><head><title>Senja</title><style>.senja{padding:2rem;background:url(bg.jpg)} .senja h1{color:#734}</style></head><body>
+      <section data-section="cover" class="senja"><img alt="Sampul"><h1>{{groom_name}} &amp; {{bride_name}}</h1>
+        <button data-action="open-invitation" onclick="steal()">Buka</button></section>
+      <section data-section="location" class="senja"><p>{{venue_name}}</p><a href="https://maps.app.goo.gl/abc" target="_blank">Peta</a>
+        <script>alert(1)</script></section></body></html>`;
+    await request("POST",base+"/import-html",{body:{html:""},status:422});
+    const plan=(await request("POST",base+"/import-html",{body:{html}})).data;
+    assert.equal(plan.valid,true,plan.issues.join("; "));
+    assert.deepEqual(plan.sections.map(row=>[row.key,row.type]),[["cover","COVER"],["location","LOCATION"]]);
+    assert.deepEqual(plan.images.map(row=>row.slot),[1]);
+    assert.deepEqual(plan.components,["opening","google_maps"]);
+    assert.deepEqual(plan.fields.map(row=>row.key),["groom_name","bride_name","venue_name","event_location"]);
+    assert.doesNotMatch(plan.sections.map(row=>row.html).join(""),/script|onclick|maps\.app/);
+    assert.doesNotMatch(plan.css,/url\(/);
+    const crowded="<section>"+["a","b","c","d"].map(name=>"<img src=\""+name+".jpg\" alt=\"\">").join("")+"</section>";
+    const rejected=(await request("POST",base+"/import-html",{body:{html:crowded}})).data;
+    assert.equal(rejected.valid,false);
+    assert.match(rejected.issues[0],/lebih dari 3 gambar/);
+
+    // Apply the plan exactly like the wizard: sections, staged files, manifest, then the image for slot 1.
+    for (const row of plan.sections) {
+      await request("POST",base+"/sections",{status:201,body:{sectionKey:row.key,name:row.name,type:row.type,required:row.required,enabled:row.enabled}});
+    }
+    const manifest={schemaVersion:2,name:"Senja",version:"1",stylesheet:"style.css",fields:plan.fields,components:plan.components,
+      sections:plan.sections.map((row,index)=>({key:row.key,file:"sections/"+row.key+".html",order:index+1,required:false,enabled:true})),
+      images:{maxSlots:3,thumbnailSlot:1,slots:[{slot:1,key:"image_1",filename:"image-01.webp"}]}};
+    const jpeg=await sharp({create:{width:8,height:8,channels:3,background:"#c08552"}}).jpeg().toBuffer();
+    let imagePath;
+    for (const [info,source] of [
+      ...plan.sections.map(row=>[{kind:"section",sectionKey:row.key,mimeType:"text/html"},row.html]),
+      [{kind:"css",mimeType:"text/css"},plan.css],
+      [{kind:"manifest",mimeType:"application/json"},JSON.stringify(manifest)],
+      [{kind:"image",slot:1,mimeType:"image/jpeg"},jpeg],
+    ]) {
+      const bytes=Buffer.from(source);
+      const signed=await request("POST",base+"/upload-url",{body:{sessionId,...info,size:bytes.length,replace:true}});
+      storage.put(buckets.staging,signed.data.path,bytes,info.mimeType);
+      if (info.kind==="image") imagePath=signed.data.path;
+    }
+    await request("PUT",base+"/images/1",{body:{sessionId,stagingKey:imagePath}});
+    await request("PUT",base+"/config",{body:{sessionId,thumbnailSlot:1,bundleIds:[bundleId]}});
+    const validated=(await request("POST",base+"/validate")).data;
+    assert.deepEqual(validated.findings,[]);
+    const preview=await request("GET",base+"/preview");
+    assert.match(preview,/Aditya/);
+    assert.match(preview,/template-images/);
+    assert.match(preview,/google\.com\/maps/);
+    assert.doesNotMatch(preview,/steal\(\)|alert\(1\)/);
+    assert.equal((await request("POST",base+"/import-html",{body:{html},status:409})).error.code,"ASSETS_FINALIZED");
+    await request("POST",base+"/import-html",{token:"user.jwt.test",body:{html},status:403});
+  });
 });

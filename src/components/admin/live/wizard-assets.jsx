@@ -8,6 +8,7 @@ import { Modal, useFeedback } from "../interactions";
 import { ActionLink, Badge, Button, Empty } from "../ui";
 import { adminRequest } from "./request";
 import { OperationError, inputSlug, inputText, uploadFile } from "./common";
+import { ImportPanel, useImportedSlots } from "./wizard-import";
 
 const types=["COVER","COUPLE","EVENT","COUNTDOWN","GALLERY","LOCATION","STORY","CLOSING","CUSTOM"];
 const slots=[1,2,3];
@@ -45,7 +46,9 @@ export function SectionsStep({ base, sections, context, next }) {
 
   return <div className="ta-live-stack">
     <Findings items={context.findings.filter(entry=>entry.resource==="sections"&&!entry.item)}/>
-    {!context.fileLocked&&<div><Button onClick={()=>setEditing({})} disabled={context.op.busy}>Tambah section</Button></div>}
+    <ImportPanel base={base} versionId={context.versionId} sections={sections} context={context} next={next}/>
+    {!context.fileLocked&&<div className="ta-live-controls"><Button onClick={()=>setEditing({})} disabled={context.op.busy}>Tambah section</Button>
+      <span className="ta-muted">atau susun section satu per satu.</span></div>}
     {!sections.length&&<Empty title="Belum ada section"/>}
     <ol className="ta-live-list">
       {sections.map((row,index)=>{
@@ -110,8 +113,15 @@ function mimeFor(file) {
 
 export function ImagesStep({ images, thumbnail, select, base, context, next }) {
   const notify=useFeedback();
+  const imported=useImportedSlots(context.versionId);
+  const needed=(imported?.slots??[]).filter(item=>!assetImage(images,context.session,item.slot));
   return <div className="ta-live-stack">
     <Findings items={findingsFor(context,["images"])}/>
+    {!!imported?.slots?.length&&<p className={needed.length?"ta-live-banner":"ta-muted"} role="status">
+      {needed.length?"HTML hasil impor "+imported.file+" memakai "+needed.map(item=>"slot "+item.slot+(item.alt?" ("+item.alt+")":"")).join(", ")+
+        ". Upload gambarnya agar template dapat divalidasi dan dipratinjau."
+        :"Semua slot gambar yang dipakai HTML hasil impor sudah terisi."}
+    </p>}
     <fieldset className="ta-live-fieldset"><legend>Pilih thumbnail katalog</legend>
       <div className="ta-live-cards">
         {slots.map(slot=>{
@@ -120,6 +130,7 @@ export function ImagesStep({ images, thumbnail, select, base, context, next }) {
           const placeholder="{{image_"+slot+"}}";
           return <article key={slot} className="ta-wizard-section">
             <div className="ta-live-controls"><strong>Slot {slot}</strong><Badge tone={image?"green":"gray"}>{image?"Terisi":"Kosong"}</Badge>
+              {imported?.slots?.some(item=>item.slot===slot)&&<Badge tone={image?"teal":"amber"}>Dipakai HTML</Badge>}
               {thumbnail===slot&&<Badge tone="teal">Thumbnail</Badge>}</div>
             <FileProgress progress={context.progress?.kind==="image"&&context.progress.slot===slot?context.progress:null} label={"slot "+slot}/>
             <div className="ta-live-thumb">
@@ -146,6 +157,8 @@ export function ImagesStep({ images, thumbnail, select, base, context, next }) {
     <div className="ta-form-actions"><Button variant="primary" disabled={context.op.busy||!assetImage(images,context.session,thumbnail)} onClick={next}>Lanjut ke Konfigurasi</Button></div>
   </div>;
 }
+
+const htmlInManifest="Isi manifest berupa HTML, bukan JSON. Untuk file HTML+CSS, pakai \"Impor dari 1 file HTML\" di tahap Section; manifest akan dibuat otomatis.";
 
 function makeManifest(custom,{template,version,sections,images,thumbnail,session}) {
   return {
@@ -180,6 +193,7 @@ export function ConfigStep({ template, version, sections, images, thumbnail, con
     const manifest=(()=>{
       if(saved||context.session?.status==="FINALIZING") return null;
       try {
+        if (text.trimStart().startsWith("<")) throw new Error(htmlInManifest);
         const custom=JSON.parse(text);
         if (!custom||typeof custom!=="object"||Array.isArray(custom)) throw new Error("Manifest harus berupa objek JSON.");
         const merged=makeManifest(custom,{template,version,sections,images,thumbnail,session:context.session});
@@ -214,7 +228,10 @@ export function ConfigStep({ template, version, sections, images, thumbnail, con
         <FileUpload label="Upload Font WOFF2" accept=".woff2,font/woff2" disabled={pending||!fontKey.success}
           onChange={([file])=>context.upload(file,{kind:"font",name:fontKey.data,mimeType:"font/woff2"},"Font "+fontKey.data)}/></div>
       <FileUpload label="Impor manifest v2" accept=".json,application/json" disabled={pending}
-        onChange={([file])=>file.text().then(editManifest,()=>setManifestIssue("File manifest tidak dapat dibaca."))}/>
+        onChange={([file])=>file.text().then(content=>{
+          if (/.html?$/i.test(file.name)||content.trimStart().startsWith("<")) { setManifestIssue(htmlInManifest); return; }
+          setManifestIssue(""); editManifest(content);
+        },()=>setManifestIssue("File manifest tidak dapat dibaca."))}/>
     </>}
     <label className="ta-field"><span>Manifest JSON v2</span>
       <textarea className="ta-live-json" rows={12} value={text} readOnly={context.fileLocked} onChange={event=>editManifest(event.target.value)}/>

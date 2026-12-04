@@ -25,8 +25,7 @@ export function jsonData(data, meta) {
   return meta ? { data, meta } : { data };
 }
 
-export async function readJson(request, schema, { optional = false } = {}) {
-  const limit = 128 * 1024;
+export async function readJson(request, schema, { optional = false, limit = 128 * 1024 } = {}) {
   if (Number(request.headers.get("content-length")) > limit) {
     throw new ApiError(400, "BODY_TOO_LARGE", "Ukuran JSON melewati batas.");
   }

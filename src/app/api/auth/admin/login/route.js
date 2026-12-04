@@ -39,6 +39,8 @@ export async function POST(request) {
     return response;
   } catch(error) {
     if (error instanceof ZodError || error instanceof ApiError) return problem(400,"INVALID_INPUT","Periksa email dan kata sandi.");
+    // Only the error type and a short message reach the server log (no credentials or request body).
+    console.error("admin login unavailable",{name:error?.name,code:error?.code,message:String(error?.message??"").slice(0,200)});
     return problem(503,"AUTH_UNAVAILABLE","Autentikasi belum tersedia. Coba kembali.");
   }
 }

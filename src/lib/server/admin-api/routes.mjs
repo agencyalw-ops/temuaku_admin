@@ -67,6 +67,8 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, voucher
     }),
     route("POST","template-versions/:id/upload-url",async ({actor,id,request}) =>
       success(await assets.signedUpload(actor,id,await readJson(request,schemas.uploadUrl)))),
+    route("POST","template-versions/:id/import-html",async ({actor,id,request}) =>
+      success(await assets.importHtml(actor,id,await readJson(request,schemas.templateImport,{limit:3*1024*1024})))),
     route("GET","template-versions/:id/sections",async ({actor,id}) => success(await assets.listSections(actor,id))),
     route("POST","template-versions/:id/sections",async ({actor,id,request}) =>
       created(await assets.createSection(actor,id,await readJson(request,schemas.sectionCreate)))),
