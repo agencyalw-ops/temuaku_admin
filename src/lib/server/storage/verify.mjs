@@ -82,10 +82,14 @@ export async function verifyObject(storage, item, limits) {
           info.width > limits.maxImageWidth || info.height > limits.maxImageHeight) {
         invalid("Format atau dimensi gambar tidak valid.");
       }
-      const converted = await image.autoOrient().webp().toBuffer({ resolveWithObject: true });
-      bytes = converted.data;
-      mimeType = "image/webp";
-      metadata = { width: converted.info.width, height: converted.info.height };
+      if (input.mimeType === "image/webp" && item.source?.checksum === checksum(bytes)) {
+        metadata = { width: info.width, height: info.height };
+      } else {
+        const converted = await image.autoOrient().webp().toBuffer({ resolveWithObject: true });
+        bytes = converted.data;
+        mimeType = "image/webp";
+        metadata = { width: converted.info.width, height: converted.info.height };
+      }
       if (metadata.width > limits.maxImageWidth || metadata.height > limits.maxImageHeight) {
         invalid("Dimensi gambar setelah orientasi melewati batas.");
       }

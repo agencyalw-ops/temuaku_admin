@@ -1,0 +1,134 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { ApiError, jsonData, readJson } from "./http.mjs";
+import * as schemas from "./schemas.mjs";
+
+const imageSlot = z.string().regex(/^[1-3]$/).transform(Number);
+const requestKey = z.string().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/);
+
+function query(request, schema) {
+  return schema.parse(Object.fromEntries(new URL(request.url).searchParams));
+}
+
+const success = value => ({ body: jsonData(value) });
+const created = value => ({ status: 201, body: jsonData(value) });
+const listResult = body => ({ body });
+const noContent = { status: 204 };
+
+function route(method, pattern, handler) {
+  return { method, parts:pattern.split("/"), handler };
+}
+
+export function createAdminRoutes({ catalog, assets, workflow, versions, engine, invalidateCatalog = () => {} }) {
+  const routes = [
+    route("GET","dashboard",async ({actor}) => success(await catalog.dashboard(actor))),
+    route("GET","templates",async ({actor,request}) => listResult(await catalog.listTemplates(actor,query(request,schemas.templateList)))),
+    route("POST","templates",async ({actor,request}) => {
+      const data=await readJson(request,schemas.draftCreate);
+      const header=request.headers.get("Idempotency-Key");
+      if(header&&data.idempotencyKey&&header!==data.idempotencyKey) throw new ApiError(422,"INVALID_REQUEST_KEY","Idempotency key tidak cocok.");
+      const key=requestKey.parse(header??data.idempotencyKey??randomUUID());
+      return created(await catalog.createTemplate(actor,data,key));
+    }),
+    route("GET","templates/:id",async ({actor,id}) => success(await catalog.templateDetail(actor,id))),
+    route("PATCH","templates/:id",async ({actor,id,request}) => {
+      const data=await catalog.updateTemplate(actor,id,await readJson(request,schemas.draftUpdate));
+      invalidateCatalog();
+      return success(data);
+    }),
+    route("GET","templates/:id/versions",async ({actor,id,request}) => listResult(await catalog.listVersions(actor,id,query(request,schemas.versionsList)))),
+    route("POST","templates/:id/versions",async ({actor,id,request}) => created(await versions.createVersion(actor,id,await readJson(request,schemas.newVersion)))),
+    route("POST","templates/:id/archive",async ({actor,id,request}) => {
+      const data=await catalog.retireTemplate(actor,id,await readJson(request,schemas.retire),"archive");
+      invalidateCatalog();
+      return success(data);
+    }),
+    route("POST","templates/:id/remove",async ({actor,id,request}) => {
+      const data=await catalog.retireTemplate(actor,id,await readJson(request,schemas.retire),"remove");
+      invalidateCatalog();
+      return success(data);
+    }),
+    route("PUT","templates/:id/bundles",async ({actor,id,request}) => {
+      const data=await catalog.assignBundles(actor,id,await readJson(request,schemas.bundles));
+      invalidateCatalog();
+      return success(data);
+    }),
+
+    route("POST","template-versions/:id/upload-session",async ({actor,id,request}) =>
+      created(await assets.startSession(actor,id,await readJson(request,schemas.sessionCreate)))),
+    route("POST","template-versions/:id/upload-url",async ({actor,id,request}) =>
+      success(await assets.signedUpload(actor,id,await readJson(request,schemas.uploadUrl)))),
+    route("GET","template-versions/:id/sections",async ({actor,id}) => success(await assets.listSections(actor,id))),
+    route("POST","template-versions/:id/sections",async ({actor,id,request}) =>
+      created(await assets.createSection(actor,id,await readJson(request,schemas.sectionCreate)))),
+    route("PATCH","template-versions/:id/sections/:sectionId",async ({actor,id,sectionId,request}) =>
+      success(await assets.updateSection(actor,id,sectionId,await readJson(request,schemas.sectionPatch)))),
+    route("DELETE","template-versions/:id/sections/:sectionId",async ({actor,id,sectionId}) => {
+      await assets.deleteSection(actor,id,sectionId);
+      return noContent;
+    }),
+    route("PUT","template-versions/:id/sections/reorder",async ({actor,id,request}) =>
+      success(await assets.orderSections(actor,id,await readJson(request,schemas.reorder)))),
+    route("GET","template-versions/:id/images",async ({actor,id}) => success(await assets.images(actor,id))),
+    route("PUT","template-versions/:id/images/:slot",async ({actor,id,slot,request}) =>
+      success(await assets.attachImage(actor,id,slot,await readJson(request,schemas.attach)))),
+    route("DELETE","template-versions/:id/images/:slot",async ({actor,id,slot}) => {
+      await assets.deleteImage(actor,id,slot);
+      return noContent;
+    }),
+    route("PUT","template-versions/:id/config",async ({actor,id,request}) =>
+      success(await assets.updateConfig(actor,id,await readJson(request,schemas.config)))),
+    route("POST","template-versions/:id/validate",async ({actor,id,request}) =>
+      success(await workflow.validate(actor,id,await readJson(request,schemas.validate,{optional:true})))),
+    route("GET","template-versions/:id/preview",({actor,id,request}) => engine.preview(actor,id,query(request,schemas.getSection).section)),
+    route("POST","template-versions/:id/publish",async ({actor,id,request}) => {
+      const data=await workflow.publish(actor,id,await readJson(request,schemas.publish));
+      invalidateCatalog();
+      return success(data);
+    }),
+
+    route("GET","categories",async ({actor,request}) => listResult(await catalog.listCategories(actor,query(request,schemas.categoryList)))),
+    route("POST","categories",async ({actor,request}) => created(await catalog.createCategory(actor,await readJson(request,schemas.categoryCreate)))),
+    route("PATCH","categories/:id",async ({actor,id,request}) => {
+      const data=await catalog.updateCategory(actor,id,await readJson(request,schemas.categoryPatch));
+      invalidateCatalog();
+      return success(data);
+    }),
+    route("GET","bundles",async ({actor,request}) => listResult(await catalog.listBundles(actor,query(request,schemas.list)))),
+    route("POST","bundles",async ({actor,request}) => created(await catalog.createBundle(actor,await readJson(request,schemas.bundleCreate)))),
+    route("PATCH","bundles/:id",async ({actor,id,request}) => {
+      const data=await catalog.updateBundle(actor,id,await readJson(request,schemas.bundlePatch));
+      invalidateCatalog();
+      return success(data);
+    }),
+
+    route("GET","collection",async ({actor}) => success(await catalog.getCollection(actor))),
+    route("PUT","collection",async ({actor,request}) => {
+      const data=await catalog.updateCollection(actor,await readJson(request,schemas.collection));
+      invalidateCatalog();
+      return success(data);
+    }),
+    route("GET","audit-logs",async ({actor,request}) => listResult(await catalog.listAudit(actor,query(request,schemas.auditList)))),
+    route("GET","storage/jobs",async ({actor,request}) => listResult(await catalog.listJobs(actor,query(request,schemas.jobsList)))),
+    route("POST","storage/jobs/:id/retry",async ({actor,id,request}) =>
+      success(await catalog.retryJob(actor,id,await readJson(request,schemas.retry)))),
+  ];
+
+  return async function dispatch({request,actor,path}) {
+    let matchedPath=false;
+    for (const registered of routes) {
+      if (registered.parts.length!==path.length||
+        !registered.parts.every((part,index)=>part.startsWith(":")||part===path[index])) continue;
+      matchedPath=true;
+      if (request.method!==registered.method) continue;
+      const params={};
+      for (const [index,part] of registered.parts.entries()) if (part.startsWith(":")) {
+        const name=part.slice(1);
+        params[name]=(name==="slot"?imageSlot:schemas.uuid).parse(path[index]);
+      }
+      return registered.handler({request,actor,...params});
+    }
+    if (matchedPath) throw new ApiError(405,"METHOD_NOT_ALLOWED","Metode ini tidak tersedia untuk endpoint.");
+    throw new ApiError(404,"NOT_FOUND","Endpoint tidak ditemukan.");
+  };
+}

@@ -13,6 +13,16 @@ function requireEditable(session, version, state) {
   }
 }
 
+function requireSessionBinding(session,version,binding) {
+  if (binding.versionId && binding.versionId !== version.id) {
+    throw new StorageError("SESSION_NOT_FOUND","Sesi upload tidak ditemukan untuk versi ini.");
+  }
+  if (binding.slot !== undefined && !session.planned_objects.some(item=>item.input.kind==="image"&&item.input.slot===binding.slot&&
+      (binding.stagingKey===undefined||item.stagingKey===binding.stagingKey))) {
+    throw new StorageError("SLOT_NOT_PLANNED","Slot gambar belum direncanakan dalam sesi ini.");
+  }
+}
+
 async function storeVerified(db, version, item, file) {
   const { input, key, bucket } = item;
   switch (input.kind) {
@@ -71,17 +81,31 @@ export function createUploadService({ transact, storage, limits }) {
       });
     },
 
-    createSignedUploadUrl(actorId, sessionId, rawInput) {
+    createSignedUploadUrl(actorId, sessionId, rawInput, binding = {}) {
       return transact(async db => {
         await requireStorageAdmin(db, actorId);
-        const input = parseUpload(rawInput, limits);
         const { session, version } = await lockUpload(db, sessionId, actorId);
+        if (binding.versionId && binding.versionId !== version.id) throw new StorageError("SESSION_NOT_FOUND", "Sesi upload tidak ditemukan untuk versi ini.");
+        let metadata = rawInput;
+        if (binding.sectionKey !== undefined) {
+          const {rows:[section]}=await db.query(
+            `SELECT section_key,name,section_type,sort_order,is_required,is_enabled
+             FROM public.template_sections WHERE template_version_id=$1 AND section_key=$2`,[version.id,binding.sectionKey],
+          );
+          if (!section) throw new StorageError("SECTION_NOT_FOUND", "Tambahkan section sebelum upload HTML.");
+          metadata = {...rawInput,section:{sectionKey:section.section_key,name:section.name,sectionType:section.section_type,
+            sortOrder:section.sort_order,required:section.is_required,enabled:section.is_enabled}};
+        }
+        const input = parseUpload(metadata, limits);
         requireEditable(session, version, "OPEN");
+        if (session.planned_objects.some(item=>item.source)) {
+          throw new StorageError("CLONE_IN_PROGRESS", "Sesi ini dikhususkan untuk penyalinan.");
+        }
         const proposed = planObject(session, version, input);
         const plan = session.planned_objects;
         const existing = plan.find(item => item.bucket === proposed.bucket && item.key === proposed.key);
         const retained = plan.filter(item => item !== existing);
-        const actual = existing && isDeepStrictEqual(existing.input, input) ? { ...existing, input } : proposed;
+        const actual = !binding.replace && existing && isDeepStrictEqual(existing.input, input) ? { ...existing, input } : proposed;
         const next = [...retained, actual];
         if (next.filter(item => item.input.kind === "section").length > limits.maxSections ||
             next.filter(item => item.input.kind === "font").length > limits.maxFonts) {
@@ -106,11 +130,12 @@ export function createUploadService({ transact, storage, limits }) {
       });
     },
 
-    async finalizeUploadSession(actorId, sessionId) {
+    async finalizeUploadSession(actorId, sessionId, binding = {}) {
       // Persist verified intent before the first copy so a rolled-back transaction is recoverable.
       await transact(async db => {
         await requireStorageAdmin(db, actorId);
         const { session, version } = await lockUpload(db, sessionId, actorId);
+        requireSessionBinding(session,version,binding);
         if (session.status === "COMPLETED") return;
         requireEditable(session, version, session.status === "FINALIZING" ? "FINALIZING" : "OPEN");
         if (session.status === "FINALIZING") return;
@@ -132,6 +157,7 @@ export function createUploadService({ transact, storage, limits }) {
       return transact(async db => {
         await requireStorageAdmin(db, actorId);
         const { session, version } = await lockUpload(db, sessionId, actorId);
+        requireSessionBinding(session,version,binding);
         if (session.status === "COMPLETED") return sessionView(session);
         requireEditable(session, version, "FINALIZING");
         for (const item of session.planned_objects) {

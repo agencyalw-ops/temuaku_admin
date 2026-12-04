@@ -116,17 +116,18 @@ export function createTemplateDraftService({ transact, sessionMinutes }) {
       });
     },
 
-    updateDraftMetadata(actorId, templateId, rawMetadata) {
+    updateDraftMetadata(actorId, templateId, rawMetadata, { partial = false, allowPublished = false } = {}) {
       return transact(async db => {
         await requireStorageAdmin(db, actorId);
         const identifier = z.uuid().safeParse(templateId);
         if (!identifier.success) throw new TemplateDraftError("TEMPLATE_NOT_FOUND", "Template tidak ditemukan.");
-        const metadata = parseMetadata(rawMetadata);
         await db.query("SELECT singleton FROM public.featured_collection_state WHERE singleton FOR UPDATE");
         const current = await selectTemplate(db, identifier.data, true);
-        if (current.status !== "DRAFT") {
+        if (current.status !== "DRAFT" && !(allowPublished && current.status === "PUBLISHED")) {
           throw new TemplateDraftError("TEMPLATE_NOT_DRAFT", "Metadata ini hanya bisa diubah saat template masih draft.");
         }
+        const previous = { name:current.name, slug:current.slug, categoryId:current.category_id, description:current.description };
+        const metadata = parseMetadata(partial ? { ...previous, ...rawMetadata } : rawMetadata);
         if (current.category_id !== metadata.categoryId) await requireActiveCategory(db, metadata.categoryId);
         if (current.name === metadata.name && current.slug === metadata.slug &&
             current.description === metadata.description && current.category_id === metadata.categoryId) {
