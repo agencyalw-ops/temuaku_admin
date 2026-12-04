@@ -1,6 +1,8 @@
 import "server-only";
 import { storagePool, postgresTransaction } from "../storage/postgres.mjs";
 import { createSupabaseStorage, storageClient } from "../storage/supabase.mjs";
+import { readStorageLimits } from "../storage/config.mjs";
+import { customerMediaLimits } from "./media.mjs";
 import { requestOrigin } from "../admin-auth/client";
 import { ApiError, parseOrigins, userHttp } from "./http.mjs";
 import { createAuthenticator } from "./auth.mjs";
@@ -24,6 +26,7 @@ export function userServices() {
     const invitationBase = env.INVITATION_BASE_URL || env.APP_ORIGIN ? new URL(env.INVITATION_BASE_URL || env.APP_ORIGIN).origin : "";
     services = {
       env, pool, transact, supabase, storage: createSupabaseStorage(supabase),
+      mediaLimits: customerMediaLimits(readStorageLimits(env)),
       origins: parseOrigins(env.USER_APP_ORIGINS),
       authenticate: createAuthenticator({ authUser: token => supabase.auth.getUser(token), db: pool }),
       signOut: async (token, scope) => {

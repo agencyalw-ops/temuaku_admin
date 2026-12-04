@@ -45,6 +45,14 @@ export function createSupabaseStorage(client) {
       const reply = storageResult(await byBucket(buckets.staging).createSignedUploadUrl(validateObjectKey(key), { upsert: false }));
       return { url: reply.signedUrl, token: reply.token, path: reply.path };
     },
+    // Customer uploads (User Backend PRD §09) land under customer/{uploadId}/ in the private media bucket; only
+    // verified, re-encoded bytes are later written to the final invitation key.
+    async createSignedMediaUploadUrl(key) {
+      const path = validateObjectKey(key);
+      if (!path.startsWith("customer/")) throw new StorageError("INVALID_KEY", "Object key upload pelanggan tidak valid.");
+      const reply = storageResult(await byBucket(buckets.media).createSignedUploadUrl(path, { upsert: false }));
+      return { url: reply.signedUrl, token: reply.token, path: reply.path };
+    },
     async downloadObject(bucket, key, maxBytes) {
       const path = validateObjectKey(key);
       const provider = byBucket(bucket);

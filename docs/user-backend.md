@@ -137,6 +137,27 @@ Validasi (memakai `fieldSchema` engine yang sama dengan renderer):
 
 Edit diizinkan untuk DRAFT, ACTIVE, dan EXPIRED (selama masa retensi). Undangan di Sampah, yang direfund, atau yang di-purge terkunci. Mengedit tidak mengubah `first_published_at`/`expired_at`. Slug, versi, CSS, pemilik, dan status keuangan tidak dapat diubah dari editor.
 
+## §09 Media pelanggan (Supabase Storage)
+
+Bucket privat `invitation-media`. Browser mengunggah langsung ke Storage dengan signed upload URL; server tidak pernah menerima byte file lewat API, tetapi memverifikasi file sebelum dilampirkan.
+
+| Endpoint | Aturan |
+| --- | --- |
+| `POST /api/user/invitations/[id]/media/upload-session` | `{slotKey, mimeType, size, replaceMediaId?}`. Cek pemilik, undangan DRAFT/ACTIVE dan tidak di Sampah, slot ada di manifest dengan tipe yang cocok (`image`/`images` → foto, `audio` → musik), ukuran ≤ batas. Membuat reservasi `customer_media_uploads` (menghitung kuota) lalu mengembalikan `{sessionId, bucket, path, uploadUrl, token, expiresAt, maxBytes}`. Path selalu `customer/{sessionId}/source` buatan server. |
+| `POST /api/user/invitations/[id]/media/complete` | `{sessionId}`. Unduh file staging (≤ batas), verifikasi isi asli, tulis create-only ke `{userId}/{invitationId}/photos|music/{fileId}`, lalu dalam satu transaksi lampirkan `invitation_media` (id = fileId, checksum SHA-256) dan tandai sesi COMPLETED. Idempoten. Respons `{media, revision}`. |
+| `DELETE /api/user/invitations/[id]/media/uploads/[sessionId]` | Membatalkan reservasi yang masih PENDING dan membebaskan kuotanya. |
+| `DELETE /api/user/invitations/[id]/media/[mediaId]` | Melepas media, menghapus referensinya dari semua field personalisasi, menjadwalkan penghapusan objek. Respons `{id, revision}`. |
+| `GET /api/user/invitations/[id]/media` | Daftar media milik undangan dengan signed URL 5 menit untuk thumbnail editor. URL tidak disimpan. |
+
+Verifikasi:
+- Foto: JPG/PNG/WebP asli (dibaca dengan sharp, bukan dari ekstensi/MIME), satu frame, ≤ 50 MP. Selalu di-encode ulang ke WebP (sisi terpanjang ≤ 2560 px, orientasi kamera diterapkan). Metadata EXIF/GPS tidak ikut tersimpan. SVG, GIF, HTML, dan file lain ditolak.
+- Musik: MP3/M4A/OGG berdasarkan signature byte, satu file per undangan, ≤ `max_music_size_snapshot` paket.
+- Byte yang diunggah melebihi ukuran yang diumumkan → ditolak. File gagal → sesi FAILED, objek staging dijadwalkan dihapus.
+- Batas foto paket dihitung dari media terlampir + reservasi PENDING yang belum kedaluwarsa (trigger `guard_customer_media_upload`, dikunci di baris undangan), jadi upload paralel tidak bisa melewati batas. Penggantian (`replaceMediaId`) tidak memakai kuota tambahan.
+- Batas foto per file: `min(STORAGE_MAX_MEDIA_BYTES, 15 MB)`. Masa berlaku sesi: `min(STORAGE_UPLOAD_SESSION_MINUTES, 60)` menit.
+
+Penggantian menukar referensi secara atomik (baris lama dihapus, field personalisasi menunjuk id baru, `revision` naik). Objek lama, objek staging (`DELETE_CUSTOMER_STAGE`), dan objek final yang gagal dilampirkan dihapus oleh job `storage_jobs` yang aman diulang; `DELETE_INVITATION_MEDIA` hanya menghapus objek yang tidak lagi dirujuk. Worker untuk `DELETE_CUSTOMER_STAGE` dan reservasi kedaluwarsa ditambahkan di §16.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.
