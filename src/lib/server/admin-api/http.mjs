@@ -93,7 +93,18 @@ function acceptRequest(actor, writing, preview) {
   return true;
 }
 
-export function adminHttp({ authorize, run, cookieToken, allowedOrigin }) {
+// limiter(key, limit) may share counters across instances; it falls back to this process' window when unavailable.
+async function acceptShared(limiter, actor, writing, preview) {
+  if (!limiter) return acceptRequest(actor, writing, preview);
+  const group = preview ? "preview" : writing ? "mutation" : "read";
+  try {
+    return await limiter(actor + ":" + group, preview ? 30 : writing ? 60 : 120);
+  } catch {
+    return acceptRequest(actor, writing, preview);
+  }
+}
+
+export function adminHttp({ authorize, run, cookieToken, allowedOrigin, limiter }) {
   return async function handle(request, path, preview = false) {
     const requestId = randomUUID();
     const headers = { "Cache-Control": "private, no-store", "X-Request-Id": requestId };
@@ -109,7 +120,7 @@ export function adminHttp({ authorize, run, cookieToken, allowedOrigin }) {
         : cookie ? await cookieToken(request) : null;
       if (!token || token.length > 8192) throw new ApiError(401, "UNAUTHENTICATED", "Sesi admin diperlukan.");
       const actor = await authorize(token);
-      if (!acceptRequest(actor, request.method !== "GET", preview)) {
+      if (!await acceptShared(limiter, actor, request.method !== "GET", preview)) {
         headers["Retry-After"] = "60";
         throw new ApiError(429, "RATE_LIMITED", "Terlalu banyak permintaan. Coba lagi nanti.");
       }

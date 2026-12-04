@@ -19,9 +19,9 @@ function route(method, pattern, handler) {
   return { method, parts:pattern.split("/"), handler };
 }
 
-export function createAdminRoutes({ catalog, assets, workflow, versions, engine, invalidateCatalog = () => {} }) {
+export function createAdminRoutes({ catalog, assets, workflow, versions, vouchers, business, engine, invalidateCatalog = () => {} }) {
   const routes = [
-    route("GET","dashboard",async ({actor}) => success(await catalog.dashboard(actor))),
+    route("GET","dashboard",async ({actor}) => success({...await catalog.dashboard(actor),business:await business.metrics(actor)})),
     route("GET","templates",async ({actor,request}) => listResult(await catalog.listTemplates(actor,query(request,schemas.templateList)))),
     route("POST","templates",async ({actor,request}) => {
       const data=await readJson(request,schemas.draftCreate);
@@ -119,6 +119,29 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, engine,
     route("DELETE","bundles/:id",async ({actor,id,request}) => {
       await catalog.deleteBundle(actor,id,await readJson(request,schemas.removal));
       invalidateCatalog();
+      return noContent;
+    }),
+
+    route("GET","orders",async ({actor,request}) => listResult(await business.listOrders(actor,query(request,schemas.orderList)))),
+    route("GET","orders/:id",async ({actor,id}) => success(await business.orderDetail(actor,id))),
+    route("POST","orders/:id/apply-extension",async ({actor,id,request}) =>
+      success(await business.applyExtension(actor,id,await readJson(request,schemas.retry)))),
+    route("GET","payments",async ({actor,request}) => listResult(await business.listPayments(actor,query(request,schemas.paymentList)))),
+    route("GET","invitations",async ({actor,request}) => listResult(await business.listInvitations(actor,query(request,schemas.invitationList)))),
+    route("GET","invitations/:id",async ({actor,id}) => success(await business.invitationDetail(actor,id))),
+    route("POST","invitations/:id/activation-deadline",async ({actor,id,request}) =>
+      success(await business.extendActivation(actor,id,await readJson(request,schemas.activationDeadline)))),
+    route("GET","refunds",async ({actor,request}) => listResult(await business.listRefunds(actor,query(request,schemas.refundList)))),
+    route("GET","refunds/:id",async ({actor,id}) => success(await business.refundDetail(actor,id))),
+    route("POST","refunds/:id/review",async ({actor,id,request}) =>
+      success(await business.reviewRefund(actor,id,await readJson(request,schemas.refundReview)))),
+
+    route("GET","vouchers",async ({actor,request}) => listResult(await vouchers.listVouchers(actor,query(request,schemas.voucherList)))),
+    route("POST","vouchers",async ({actor,request}) => created(await vouchers.createVoucher(actor,await readJson(request,schemas.voucherCreate)))),
+    route("GET","vouchers/:id",async ({actor,id}) => success(await vouchers.voucherDetail(actor,id))),
+    route("PATCH","vouchers/:id",async ({actor,id,request}) => success(await vouchers.updateVoucher(actor,id,await readJson(request,schemas.voucherPatch)))),
+    route("DELETE","vouchers/:id",async ({actor,id,request}) => {
+      await vouchers.deleteVoucher(actor,id,await readJson(request,schemas.removal));
       return noContent;
     }),
 

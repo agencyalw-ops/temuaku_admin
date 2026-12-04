@@ -16,7 +16,8 @@
     "template:test": "node --test tests/template-drafts.test.mjs",
     "engine:test": "node --test tests/template-engine.test.mjs",
     "api:test": "node --test tests/admin-api.test.mjs",
-    "business:test": "node --test tests/business.test.mjs"
+    "business:test": "node --test tests/business.test.mjs",
+    "jobs:run": "node scripts/business-jobs.mjs"
   },
   "dependencies": {
     "@fontsource-variable/playfair-display": "^5.3.0",

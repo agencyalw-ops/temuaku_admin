@@ -4,13 +4,13 @@ API fase ini mengikuti `06-api.md`. Rute admin menerima access token Supabase Au
 
 Response JSON memakai `{data}`, dan list menambahkan `meta: {page, limit, total}`. Error memakai `{error: {code, message, fields?}}`. Server mengirim `X-Request-Id` dan `Cache-Control: private, no-store`. List menerima `page`, `limit` (maksimum 100), `search`, `sort` (`newest`, `oldest`, `name`) serta filter sesuai resource. Harga dan ukuran besar dikirim sebagai string desimal.
 
-Rate limit proses berlaku untuk admin terverifikasi. Batasnya 120 pembacaan, 60 mutasi, dan 30 pratinjau per menit. Deployment multi-instance memerlukan rate limiter bersama. Klien API dapat mengirim bearer token secara eksplisit. Mutasi yang memakai cookie harus berasal dari origin aplikasi.
+Rate limit berlaku untuk admin terverifikasi. Batasnya 120 pembacaan, 60 mutasi, dan 30 pratinjau per menit. Penghitung disimpan di PostgreSQL (`admin_rate_hit`), sehingga batas tetap berlaku bila aplikasi berjalan di beberapa server. Bila database tidak dapat dihubungi, server memakai penghitung lokal. Klien API dapat mengirim bearer token secara eksplisit. Mutasi yang memakai cookie harus berasal dari origin aplikasi.
 
 ## Rute admin
 
 | Method | Path setelah `/api/admin` | Kontrak |
 | --- | --- | --- |
-| GET | `/dashboard` | Total profil, template, kategori dan job nyata, plus alert `failedVersions`, `expiredUploadSessions`, dan `collectionRequired`. Metrik fase berikutnya ditandai belum tersedia. |
+| GET | `/dashboard` | Total profil, template, kategori dan job nyata, plus alert `failedVersions`, `expiredUploadSessions`, dan `collectionRequired`. `business` memuat `revenue` (total pesanan lunas), `paidOrders`, `pendingOrders`, `activeInvitations`, `awaitingActivation`, `pendingRefunds`, dan `pendingExtensions`. `unavailable` berisi modul yang belum tersambung. |
 | GET/POST | `/templates` | Filter status/kategori, dan buat draft dengan `name`, `categoryId`, `description`, `slug?`. Request key boleh lewat header `Idempotency-Key`. |
 | GET/PATCH | `/templates/:id` | Detail dan perubahan metadata sebagian. |
 | GET/POST | `/templates/:id/versions` | Daftar versi, buat versi baru dengan `version`, `baseVersionId?`, dan `releaseNotes?`. Salin ulang memakai nomor versi dan sumber yang sama. |
@@ -32,6 +32,16 @@ Rate limit proses berlaku untuk admin terverifikasi. Batasnya 120 pembacaan, 60 
 | DELETE | `/categories/:id` | `reason` wajib. Ditolak `409 CATEGORY_IN_USE` bila masih dipakai template apa pun. |
 | GET/POST/PATCH | `/bundles`, `/bundles/:id` | Daftar, buat dan ubah harga serta konfigurasi paket. Menonaktifkan paket satu-satunya milik template terbit ditolak `409 BUNDLE_REQUIRED`. |
 | DELETE | `/bundles/:id` | `reason` wajib. Ditolak `409 BUNDLE_IN_USE` bila paket pernah dipasang pada template; nonaktifkan untuk menjaga riwayat harga. |
+| GET | `/orders`, `/orders/:id` | Filter `status` dan `type` (`PURCHASE`/`EXTENSION`), cari nomor pesanan, template, atau email. Detail memuat pembayaran, refund, undangan, voucher, batas refund 80%, dan `extensionPending` untuk perpanjangan lunas yang belum diterapkan. |
+| POST | `/orders/:id/apply-extension` | `reason` wajib. Menerapkan perpanjangan lunas secara manual setelah kendala undangan selesai. |
+| GET | `/payments` | Filter `status`. Read-only. |
+| GET | `/invitations`, `/invitations/:id` | Filter `status`. Detail memuat pesanan terkait, riwayat perpanjangan, dan jumlah media. Isi personalisasi pelanggan tidak dikirim. |
+| POST | `/invitations/:id/activation-deadline` | `deadline` (ISO 8601) dan `reason`. Hanya untuk undangan yang belum pernah terbit. Batas baru harus setelah sekarang dan setelah batas lama (`422 INVALID_DEADLINE`). |
+| GET | `/refunds`, `/refunds/:id` | Filter `status`. |
+| POST | `/refunds/:id/review` | `approve`, `reason`, dan `amount?` (default nominal yang diminta, maksimal nominal itu). Ditolak `409 REFUND_REVIEWED` bila sudah ditinjau dan `409 REFUND_NOT_ALLOWED` bila undangan sudah pernah terbit. |
+| GET/POST | `/vouchers` | Daftar voucher dengan `used` (penukaran yang menghabiskan kuota) dan `state` (`ACTIVE`, `SCHEDULED`, `EXPIRED`, `EXHAUSTED`, `INACTIVE`). Filter `state`, cari kode atau deskripsi. POST menerima `code` (3–40 karakter `A-Z0-9_-`, otomatis kapital), `discountType` (`PERCENT`/`FIXED`), `value`, `maxDiscount?`, `minPurchase?`, `validFrom`, `validUntil` (ISO 8601 dengan zona waktu), `usageLimit?`, `perUserLimit?`, `description?`, `isActive?`, dan `eligibility?` (`bundleIds`, `templateIds`, `orderTypes`). Kode ganda ditolak `409 VOUCHER_CODE_TAKEN`. Ketentuan yang tidak masuk akal ditolak `422 INVALID_VOUCHER` dengan `fields`. |
+| GET/PATCH | `/vouchers/:id` | Detail beserta 50 penukaran terbaru (pesanan, pelanggan, harga, diskon, nominal dibayar). Perubahan nilai hanya berlaku untuk pesanan baru. Kode voucher yang sudah dipakai tidak dapat diganti (`409 VOUCHER_REDEEMED`). |
+| DELETE | `/vouchers/:id` | `reason` wajib. Ditolak `409 VOUCHER_REDEEMED` bila voucher pernah dipakai; nonaktifkan untuk menjaga riwayat. |
 | PUT | `/templates/:id/bundles` | `bundles: [{bundleId,priceOverride?}]` mengganti penetapan paket aktif. |
 | GET/PUT | `/collection` | Baca status dan urutan. PUT menerima tepat tujuh ID template terbit unik. |
 | GET | `/audit-logs` | Read-only. Filter `action`, `actorId`, dan `resourceType`. |
@@ -42,7 +52,7 @@ Rate limit proses berlaku untuk admin terverifikasi. Batasnya 120 pembacaan, 60 
 
 URL upload terikat ke sesi. Perubahan desain yang masih di staging dilakukan di sesi draft, dan finalisasi melakukan copy tanpa menimpa objek permanen. Untuk mengganti paket yang sudah tersalin ke key permanen, buat versi baru dan gunakan sesi baru. Pengiriman ulang publish dengan idempotency key dan revisi yang sama mengembalikan hasil sebelumnya.
 
-`GET /api/catalog` bersifat publik. Response hanya memuat metadata terbit, harga awal bila ada paket aktif, dan URL thumbnail publik. `GET /api/catalog?featured=true` memuat urutan koleksi. Modul undangan, pembayaran, transaksi, refund, pelanggan, dan laporan masih mengikuti fase bisnis.
+`GET /api/catalog` bersifat publik. Response hanya memuat metadata terbit, harga awal bila ada paket aktif, dan URL thumbnail publik. `GET /api/catalog?featured=true` memuat urutan koleksi. Halaman Pesanan, Pembayaran, Undangan, Refund, dan Voucher di panel admin sudah memakai API ini. Pelanggan dan Laporan masih mode simulasi.
 
 ## Verifikasi
 

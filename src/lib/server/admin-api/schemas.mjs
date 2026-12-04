@@ -84,3 +84,33 @@ export const removal = z.object({reason}).strict();
 export const editorState = z.object({
   thumbnailSlot:slot.nullable().optional(), manifestText:z.string().max(60000).nullable().optional(),
 }).strict().refine(input=>Object.keys(input).length>0);
+
+const voucherCode = z.string().trim().toUpperCase().pipe(z.string().regex(/^[A-Z0-9_-]{3,40}$/));
+const instant = z.iso.datetime({offset:true});
+const eligibility = z.object({
+  bundleIds:z.array(uuid).max(50).optional(),
+  templateIds:z.array(uuid).max(200).optional(),
+  orderTypes:z.array(z.enum(["PURCHASE","EXTENSION"])).min(1).max(2).optional(),
+}).strict();
+const voucherFields = z.object({
+  code:voucherCode, description, discountType:z.enum(["PERCENT","FIXED"]), value:decimal, maxDiscount:decimal.nullable(),
+  minPurchase:decimal, validFrom:instant, validUntil:instant, usageLimit:positive.nullable(), perUserLimit:positive,
+  eligibility, isActive:z.boolean(),
+}).strict();
+export const voucherCreate = voucherFields.extend({
+  description:description.default(""), maxDiscount:decimal.nullable().default(null), minPurchase:decimal.default("0"),
+  usageLimit:positive.nullable().default(null), perUserLimit:positive.default(1), eligibility:eligibility.default({}),
+  isActive:z.boolean().default(true),
+});
+export const voucherPatch = voucherFields.partial().refine(input=>Object.keys(input).length>0);
+export const voucherList = list.extend({ state:z.enum(["ACTIVE","SCHEDULED","EXPIRED","EXHAUSTED","INACTIVE"]).optional() });
+
+export const orderList = list.extend({
+  status:z.enum(["PENDING","PAID","FAILED","EXPIRED","CANCELLED","REFUNDED"]).optional(), type:z.enum(["PURCHASE","EXTENSION"]).optional(),
+});
+export const paymentList = list.extend({ status:z.enum(["PENDING","VERIFIED","FAILED","EXPIRED","CANCELLED","REFUNDED"]).optional() });
+export const invitationList = list.extend({ status:z.enum(["DRAFT","ACTIVE","EXPIRED","REVOKED","PURGED"]).optional() });
+export const refundList = list.extend({ status:z.enum(["REQUESTED","APPROVED","REJECTED","PROCESSING","COMPLETED","FAILED"]).optional() });
+export const activationDeadline = z.object({ deadline:instant, reason }).strict();
+export const refundReview = z.object({ approve:z.boolean(), amount:decimal.optional(), reason }).strict()
+  .refine(input=>input.approve||input.amount===undefined,{path:["amount"]});

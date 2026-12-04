@@ -517,30 +517,31 @@ model Payment {
 }
 
 model Invitation {
-  id                 String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId             String?               @map("user_id") @db.Uuid
-  initialOrderId     String                @unique @map("initial_order_id") @db.Uuid
-  templateVersionId  String                @map("template_version_id") @db.Uuid
-  slug               String                @unique
-  personalization    Json                  @default("{}")
-  sectionPreferences Json                  @default("{}") @map("section_preferences")
-  status             InvitationStatus      @default(DRAFT)
-  isPublished        Boolean               @default(false) @map("is_published")
-  activationDeadline DateTime              @map("activation_deadline") @db.Timestamptz(6)
-  firstPublishedAt   DateTime?             @map("first_published_at") @db.Timestamptz(6)
-  expiredAt          DateTime?             @map("expired_at") @db.Timestamptz(6)
-  revokedAt          DateTime?             @map("revoked_at") @db.Timestamptz(6)
-  deletedAt          DateTime?             @map("deleted_at") @db.Timestamptz(6)
-  purgeAt            DateTime?             @map("purge_at") @db.Timestamptz(6)
-  purgedAt           DateTime?             @map("purged_at") @db.Timestamptz(6)
-  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  user               Profile?              @relation(fields: [userId], references: [id], onDelete: SetNull)
-  initialOrder       Order                 @relation("InvitationInitialOrder", fields: [initialOrderId], references: [id], onDelete: Restrict)
-  templateVersion    TemplateVersion       @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
-  extensionOrders    Order[]               @relation("InvitationExtensionOrders")
-  extensions         InvitationExtension[]
-  media              InvitationMedia[]
+  id                  String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId              String?               @map("user_id") @db.Uuid
+  initialOrderId      String                @unique @map("initial_order_id") @db.Uuid
+  templateVersionId   String                @map("template_version_id") @db.Uuid
+  slug                String                @unique
+  personalization     Json                  @default("{}")
+  sectionPreferences  Json                  @default("{}") @map("section_preferences")
+  status              InvitationStatus      @default(DRAFT)
+  isPublished         Boolean               @default(false) @map("is_published")
+  activationDeadline  DateTime              @map("activation_deadline") @db.Timestamptz(6)
+  activationExpiredAt DateTime?             @map("activation_expired_at") @db.Timestamptz(6)
+  firstPublishedAt    DateTime?             @map("first_published_at") @db.Timestamptz(6)
+  expiredAt           DateTime?             @map("expired_at") @db.Timestamptz(6)
+  revokedAt           DateTime?             @map("revoked_at") @db.Timestamptz(6)
+  deletedAt           DateTime?             @map("deleted_at") @db.Timestamptz(6)
+  purgeAt             DateTime?             @map("purge_at") @db.Timestamptz(6)
+  purgedAt            DateTime?             @map("purged_at") @db.Timestamptz(6)
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user                Profile?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  initialOrder        Order                 @relation("InvitationInitialOrder", fields: [initialOrderId], references: [id], onDelete: Restrict)
+  templateVersion     TemplateVersion       @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+  extensionOrders     Order[]               @relation("InvitationExtensionOrders")
+  extensions          InvitationExtension[]
+  media               InvitationMedia[]
 
   @@index([userId])
   @@index([status, expiredAt])
@@ -613,6 +614,7 @@ model Refund {
 model Voucher {
   id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   code           String              @unique
+  description    String              @default("")
   discountType   DiscountType        @map("discount_type")
   value          BigInt
   maxDiscountIdr BigInt?             @map("max_discount_idr")
@@ -655,5 +657,15 @@ model PlatformSetting {
   editor    Profile  @relation(fields: [updatedBy], references: [id], onDelete: Restrict)
 
   @@map("platform_settings")
+  @@schema("public")
+}
+
+/// Admin API rate-limit windows shared by every server instance (see admin_rate_hit).
+model AdminRateLimit {
+  bucket     String   @id
+  windowEnds DateTime @map("window_ends") @db.Timestamptz(6)
+  hits       Int
+
+  @@map("admin_rate_limits")
   @@schema("public")
 }

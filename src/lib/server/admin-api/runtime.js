@@ -14,6 +14,8 @@ import { createAssetApi } from "./assets.mjs";
 import { createCatalogApi } from "./catalog.mjs";
 import { createPackageInspector, createWorkflowApi } from "./workflow.mjs";
 import { createVersionApi } from "./versions.mjs";
+import { createVoucherApi } from "./vouchers.mjs";
+import { createBusinessApi } from "./business.mjs";
 import { createAdminRoutes } from "./routes.mjs";
 
 let services;
@@ -38,7 +40,7 @@ function api() {
       pool,
       auth:client.auth,
       run:createAdminRoutes({
-        catalog,assets,workflow,versions,engine:engineServices().engine,
+        catalog,assets,workflow,versions,vouchers:createVoucherApi({secured}),business:createBusinessApi({secured}),engine:engineServices().engine,
         invalidateCatalog:()=>revalidateTag("published-catalog","max"),
       }),
     };
@@ -65,4 +67,8 @@ export const handleAdmin = adminHttp({
     return data.user.id;
   },
   run: input => api().run(input),
+  async limiter(key, limit) {
+    const { rows: [result] } = await api().pool.query("SELECT public.admin_rate_hit($1,$2,60) AS allowed", [key, limit]);
+    return result.allowed;
+  },
 });

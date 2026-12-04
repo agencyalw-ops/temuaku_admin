@@ -1,0 +1,263 @@
+"use client";
+import { useState } from "react";
+import { z } from "zod";
+import { adminHref } from "@/lib/admin/config";
+import { ManagedForm, field } from "../forms";
+import { Modal, useFeedback } from "../interactions";
+import { ActionLink, Badge, Button, KeyValues, PageHeader, Panel } from "../ui";
+import { adminRequest, useAdminResource } from "./request";
+import {
+  DataTable, Pager, ReasonDialog, ResourceState, formatDate, formatMoney, inputDecimal, inputWib, wibInput,
+} from "./common";
+import { SearchBar, useList } from "./products";
+
+const orderStates = { PENDING:["Menunggu bayar","amber"], PAID:["Lunas","green"], FAILED:["Gagal","red"], EXPIRED:["Kedaluwarsa","gray"],
+  CANCELLED:["Dibatalkan","gray"], REFUNDED:["Dikembalikan","teal"] };
+const paymentStates = { PENDING:["Menunggu","amber"], VERIFIED:["Terverifikasi","green"], FAILED:["Gagal","red"], EXPIRED:["Kedaluwarsa","gray"],
+  CANCELLED:["Dibatalkan","gray"], REFUNDED:["Dikembalikan","teal"] };
+const invitationStates = { DRAFT:["Menunggu aktivasi","gray"], ACTIVE:["Aktif","green"], EXPIRED:["Kedaluwarsa","amber"],
+  REVOKED:["Dicabut (refund)","red"], PURGED:["Data dihapus","gray"] };
+const refundStates = { REQUESTED:["Diminta","amber"], APPROVED:["Disetujui","teal"], REJECTED:["Ditolak","red"],
+  PROCESSING:["Diproses gateway","teal"], COMPLETED:["Selesai","green"], FAILED:["Gagal","red"] };
+const orderTypes = { PURCHASE:"Pembelian", EXTENSION:"Perpanjangan" };
+
+function State({ states, value }) {
+  const [label,tone]=states[value]??[value,"gray"];
+  return <Badge tone={tone}>{label}</Badge>;
+}
+
+function StatusFilter({ states, list, label }) {
+  return <select aria-label={label} value={list.filters.status??""} onChange={event=>list.filter({status:event.target.value})}>
+    <option value="">Semua status</option>{Object.entries(states).map(([key,[text]])=><option key={key} value={key}>{text}</option>)}
+  </select>;
+}
+
+function SortFilter({ list, name }) {
+  return <select aria-label="Urutan" value={list.filters.sort??"newest"} onChange={event=>list.filter({sort:event.target.value})}>
+    <option value="newest">Terbaru</option><option value="oldest">Terlama</option><option value="name">{name}</option>
+  </select>;
+}
+
+function ListPage({ title, description, list, placeholder, empty, columns, children }) {
+  return <div className="ta-page">
+    <PageHeader title={title} description={description}/>
+    <Panel title={"Daftar "+title.toLowerCase()}>
+      <div className="ta-live-stack">
+        <SearchBar onSearch={search=>list.filter({search})} placeholder={placeholder}>{children}</SearchBar>
+        <ResourceState resource={list.resource} empty={empty}>
+          <DataTable columns={columns} rows={list.resource.data??[]}/>
+          <Pager meta={list.resource.meta} onPage={list.page}/>
+        </ResourceState>
+      </div>
+    </Panel>
+  </div>;
+}
+
+const total = row => row.discount && row.discount!=="0"
+  ? <span>{formatMoney(row.amount)} <small className="ta-muted">(diskon {formatMoney(row.discount)}{row.voucherCode?" · "+row.voucherCode:""})</small></span>
+  : formatMoney(row.amount);
+
+export function LiveOrders() {
+  const list=useList("orders");
+  return <ListPage title="Pesanan" description="Pesanan nyata dari checkout. Harga, diskon, dan paket adalah snapshot saat pesanan dibuat."
+    list={list} placeholder="Cari nomor pesanan, template, atau email" empty="Belum ada pesanan" columns={[
+      {label:"Pesanan",render:row=><ActionLink variant="ghost" href={adminHref("orders",row.id)}>{row.reference}</ActionLink>},
+      {label:"Pelanggan",render:row=>row.customerEmail??"—"},
+      {label:"Template · paket",render:row=>row.templateName+" · "+row.bundleName},
+      {label:"Jenis",render:row=>orderTypes[row.type]},
+      {label:"Total",render:total},
+      {label:"Status",render:row=><State states={orderStates} value={row.status}/>},
+      {label:"Dibuat",render:row=>formatDate(row.createdAt)},
+    ]}>
+    <StatusFilter states={orderStates} list={list} label="Status pesanan"/>
+    <select aria-label="Jenis pesanan" value={list.filters.type??""} onChange={event=>list.filter({type:event.target.value})}>
+      <option value="">Semua jenis</option><option value="PURCHASE">Pembelian</option><option value="EXTENSION">Perpanjangan</option>
+    </select>
+    <SortFilter list={list} name="Nomor pesanan"/>
+  </ListPage>;
+}
+
+const paymentColumns = [
+  {label:"Transaksi",render:row=>row.transactionId??"—"},
+  {label:"Metode",render:row=>row.method??"—"},
+  {label:"Status gateway",render:row=>row.gatewayStatus??"—"},
+  {label:"Status",render:row=><State states={paymentStates} value={row.status}/>},
+  {label:"Nominal",render:row=>formatMoney(row.amount)},
+  {label:"Diverifikasi",render:row=>formatDate(row.verifiedAt)},
+];
+
+const refundColumns = [
+  {label:"Pesanan",render:row=><ActionLink variant="ghost" href={adminHref("refunds",row.id)}>{row.orderRef}</ActionLink>},
+  {label:"Pelanggan",render:row=>row.customerEmail??"—"},
+  {label:"Dibayar",render:row=>formatMoney(row.paidAmount)},
+  {label:"Diminta",render:row=>formatMoney(row.requestedAmount)},
+  {label:"Disetujui",render:row=>formatMoney(row.approvedAmount)},
+  {label:"Status",render:row=><State states={refundStates} value={row.status}/>},
+  {label:"Diajukan",render:row=>formatDate(row.createdAt)},
+];
+
+function DetailPage({ title, back, resource, actions, children }) {
+  return <div className="ta-page">
+    <PageHeader title={title}><ActionLink href={back}>Kembali</ActionLink>{actions}</PageHeader>
+    <ResourceState resource={resource}>{resource.data&&children(resource.data)}</ResourceState>
+  </div>;
+}
+
+export function LiveOrderDetail({ id }) {
+  const resource=useAdminResource("orders/"+encodeURIComponent(id));
+  const [applying,setApplying]=useState(false);
+  const notify=useFeedback();
+  const row=resource.data;
+  return <DetailPage title={row?"Pesanan "+row.reference:"Pesanan"} back="/admin/orders" resource={resource}
+    actions={row?.extensionPending&&<Button variant="primary" onClick={()=>setApplying(true)}>Terapkan perpanjangan</Button>}>
+    {order=><>
+      {order.extensionPending&&<p className="ta-live-banner" role="status"><Badge tone="amber">Perlu tindakan</Badge> Perpanjangan sudah dibayar tetapi belum
+        diterapkan, biasanya karena undangan sedang tidak memenuhi syarat saat pembayaran masuk. Terapkan setelah kendalanya selesai.</p>}
+      <Panel title="Ringkasan" actions={<State states={orderStates} value={order.status}/>}><KeyValues items={[
+        ["Jenis",orderTypes[order.type]],["Pelanggan",order.customerEmail],["Template",order.templateName],["Paket",order.bundleName],
+        ["Harga",formatMoney(order.price)],["Diskon",formatMoney(order.discount)+(order.voucherCode?" · "+order.voucherCode:"")],
+        ["Total dibayar",formatMoney(order.amount)],["Dibuat",formatDate(order.createdAt)],["Lunas",formatDate(order.paidAt)],
+        ["Batas refund 80%",order.type==="PURCHASE"?formatMoney(order.refundEligibleAmount):"Tidak dapat direfund"],
+        ["Undangan",order.invitation?<ActionLink variant="ghost" href={adminHref("invitations",order.invitation.id)}>{order.invitation.slug}</ActionLink>:"—"],
+        ["Perpanjangan",order.extension?formatDate(order.extension.previousExpiredAt)+" → "+formatDate(order.extension.newExpiredAt)
+          +(order.extension.manual?" (manual)":""):order.type==="EXTENSION"?"Belum diterapkan":"—"],
+      ]}/></Panel>
+      <Panel title="Pembayaran">{order.payments.length?<DataTable rows={order.payments} columns={paymentColumns}/>:<p className="ta-muted">Belum ada pembayaran.</p>}</Panel>
+      <Panel title="Refund">{order.refunds.length?<DataTable rows={order.refunds} columns={refundColumns}/>:<p className="ta-muted">Tidak ada permintaan refund.</p>}</Panel>
+    </>}
+    {applying&&<ReasonDialog title="Terapkan perpanjangan?" action="Terapkan" close={()=>setApplying(false)} confirm={async reason=>{
+      await adminRequest("orders/"+row.id+"/apply-extension",{method:"POST",body:{reason}});
+      notify("Perpanjangan diterapkan.");
+      setApplying(false);
+      resource.reload();
+    }}><p>Masa aktif undangan bertambah sesuai durasi paket awal, dihitung dari tanggal berakhir atau dari sekarang bila undangan sudah kedaluwarsa.</p></ReasonDialog>}
+  </DetailPage>;
+}
+
+export function LivePayments() {
+  const list=useList("payments");
+  return <ListPage title="Pembayaran" description="Catatan pembayaran dari gateway. Hanya pembayaran yang lolos verifikasi server yang berstatus Terverifikasi."
+    list={list} placeholder="Cari ID transaksi, metode, atau pesanan" empty="Belum ada pembayaran" columns={[
+      {label:"Pesanan",render:row=><ActionLink variant="ghost" href={adminHref("orders",row.orderId)}>{row.orderRef}</ActionLink>},
+      {label:"Pelanggan",render:row=>row.customerEmail??"—"},...paymentColumns,
+    ]}>
+    <StatusFilter states={paymentStates} list={list} label="Status pembayaran"/>
+    <SortFilter list={list} name="ID transaksi"/>
+  </ListPage>;
+}
+
+export function LiveInvitations() {
+  const list=useList("invitations");
+  return <ListPage title="Undangan" description="Status hak pakai undangan. Isi personalisasi pelanggan tidak ditampilkan di panel admin."
+    list={list} placeholder="Cari slug atau email" empty="Belum ada undangan" columns={[
+      {label:"Undangan",render:row=><ActionLink variant="ghost" href={adminHref("invitations",row.id)}>{row.slug}</ActionLink>},
+      {label:"Pelanggan",render:row=>row.customerEmail??"—"},
+      {label:"Template · paket",render:row=>(row.templateName??"—")+" · "+(row.bundleName??"—")},
+      {label:"Status",render:row=><span className="ta-record-actions"><State states={invitationStates} value={row.status}/>
+        {row.isPublished&&<Badge tone="green">Terbit</Badge>}{row.deletedAt&&<Badge tone="red">Trash</Badge>}</span>},
+      {label:"Batas aktivasi / berakhir",render:row=>row.firstPublishedAt?"Berakhir "+formatDate(row.expiredAt):"Aktivasi "+formatDate(row.activationDeadline)},
+      {label:"Jadwal hapus",render:row=>formatDate(row.purgeAt)},
+    ]}>
+    <StatusFilter states={invitationStates} list={list} label="Status undangan"/>
+    <SortFilter list={list} name="Slug"/>
+  </ListPage>;
+}
+
+const deadlineSchema=z.object({deadline:inputWib,reason:z.string().trim().min(1,"Isi alasan.").max(500)});
+
+export function LiveInvitationDetail({ id }) {
+  const resource=useAdminResource("invitations/"+encodeURIComponent(id));
+  const [extending,setExtending]=useState(false);
+  const notify=useFeedback();
+  const row=resource.data;
+  return <DetailPage title={row?"Undangan "+row.slug:"Undangan"} back="/admin/invitations" resource={resource}
+    actions={row?.canExtendActivation&&<Button variant="primary" onClick={()=>setExtending(true)}>Perpanjang batas aktivasi</Button>}>
+    {invitation=><>
+      <Panel title="Status" actions={<State states={invitationStates} value={invitation.status}/>}><KeyValues items={[
+        ["Pelanggan",invitation.customerEmail],["Template",invitation.templateName],["Paket",invitation.bundleName],
+        ["Terbit sekarang",invitation.isPublished?"Ya":"Tidak"],["Batas aktivasi",formatDate(invitation.activationDeadline)],
+        ["Aktivasi kedaluwarsa",formatDate(invitation.activationExpiredAt)],["Pertama terbit",formatDate(invitation.firstPublishedAt)],
+        ["Berakhir",formatDate(invitation.expiredAt)],["Dicabut",formatDate(invitation.revokedAt)],["Masuk Trash",formatDate(invitation.deletedAt)],
+        ["Jadwal hapus data",formatDate(invitation.purgeAt)],["Data dihapus",formatDate(invitation.purgedAt)],
+        ["Media",invitation.media.photos+" foto · "+invitation.media.music+" musik"],
+      ]}/></Panel>
+      <Panel title="Pesanan terkait"><DataTable rows={invitation.orders} columns={[
+        {label:"Pesanan",render:item=><ActionLink variant="ghost" href={adminHref("orders",item.id)}>{item.reference}</ActionLink>},
+        {label:"Jenis",render:item=>orderTypes[item.type]},{label:"Total",render:total},
+        {label:"Status",render:item=><State states={orderStates} value={item.status}/>},{label:"Dibuat",render:item=>formatDate(item.createdAt)},
+      ]}/></Panel>
+      <Panel title="Riwayat perpanjangan">{invitation.extensions.length?<DataTable rows={invitation.extensions.map(item=>({...item,id:item.orderId}))} columns={[
+        {label:"Sebelum",render:item=>formatDate(item.previousExpiredAt)},{label:"Sesudah",render:item=>formatDate(item.newExpiredAt)},
+        {label:"Cara",render:item=>item.manual?"Manual · "+(item.adminEmail??"admin"):"Otomatis setelah bayar"},
+        {label:"Alasan",render:item=>item.reason??"—"},{label:"Waktu",render:item=>formatDate(item.appliedAt)},
+      ]}/>:<p className="ta-muted">Belum ada perpanjangan.</p>}</Panel>
+    </>}
+    {extending&&row&&<Modal open={true} onChange={open=>{if(!open)setExtending(false);}} title="Perpanjang batas aktivasi"
+      description={"Batas saat ini "+formatDate(row.activationDeadline)+". Undangan kembali menunggu aktivasi dan jadwal hapus dibatalkan."}>
+      <ManagedForm fields={[field("deadline","Batas aktivasi baru (WIB)","datetime"),field("reason","Alasan","textarea",{wide:true})]}
+        schema={deadlineSchema} defaults={{deadline:wibInput(row.activationDeadline),reason:""}} cancel={()=>setExtending(false)}
+        submitLabel="Perpanjang" submit={async input=>{
+          await adminRequest("invitations/"+row.id+"/activation-deadline",{method:"POST",body:input});
+          notify("Batas aktivasi diperpanjang.");
+          setExtending(false);
+          resource.reload();
+        }}/>
+    </Modal>}
+  </DetailPage>;
+}
+
+export function LiveRefunds() {
+  const list=useList("refunds",{status:"REQUESTED"});
+  return <ListPage title="Refund" description="Refund maksimal 80% dari nominal dibayar, dibulatkan ke bawah. Undangan yang sudah pernah terbit dan pesanan perpanjangan tidak dapat direfund."
+    list={list} placeholder="Cari pesanan, alasan, atau email" empty="Tidak ada refund dengan filter ini" columns={refundColumns}>
+    <StatusFilter states={refundStates} list={list} label="Status refund"/>
+    <SortFilter list={list} name="Nomor pesanan"/>
+  </ListPage>;
+}
+
+function ApproveRefund({ refund, close, onDone }) {
+  const notify=useFeedback();
+  const schema=z.object({amount:inputDecimal.refine(value=>BigInt(value)>0n&&BigInt(value)<=BigInt(refund.requestedAmount),
+    "Maksimal "+formatMoney(refund.requestedAmount)+"."),reason:z.string().trim().min(1,"Isi alasan.").max(500)});
+  return <Modal open={true} onChange={open=>{if(!open)close();}} title={"Setujui refund "+refund.orderRef+"?"}
+    description="Setelah disetujui, refund diproses lewat gateway pembayaran. Undangan dicabut ketika refund selesai.">
+    <ManagedForm fields={[field("amount","Nominal disetujui (Rp)",undefined,{note:"Maksimal nominal yang diminta: "+formatMoney(refund.requestedAmount)+"."}),
+      field("reason","Alasan","textarea",{wide:true})]} schema={schema} defaults={{amount:refund.requestedAmount,reason:""}} cancel={close}
+      submitLabel="Setujui" submit={async input=>{
+        await adminRequest("refunds/"+refund.id+"/review",{method:"POST",body:{approve:true,...input}});
+        notify("Refund disetujui.");
+        close();
+        onDone();
+      }}/>
+  </Modal>;
+}
+
+export function LiveRefundDetail({ id }) {
+  const resource=useAdminResource("refunds/"+encodeURIComponent(id));
+  const [mode,setMode]=useState(null);
+  const notify=useFeedback();
+  const row=resource.data;
+  const open=row?.status==="REQUESTED";
+  return <DetailPage title={row?"Refund "+row.orderRef:"Refund"} back="/admin/refunds" resource={resource}
+    actions={open&&<><Button variant="primary" disabled={row.invitationPublished} onClick={()=>setMode("approve")}>Setujui</Button>
+      <Button variant="danger" onClick={()=>setMode("reject")}>Tolak</Button></>}>
+    {refund=><>
+      {open&&refund.invitationPublished&&<p className="ta-live-banner" role="status"><Badge tone="red">Tidak dapat disetujui</Badge> Undangan sudah
+        pernah terbit setelah permintaan dibuat. Tolak permintaan ini dengan alasan.</p>}
+      <Panel title="Permintaan" actions={<State states={refundStates} value={refund.status}/>}><KeyValues items={[
+        ["Pesanan",<ActionLink key="order" variant="ghost" href={adminHref("orders",refund.orderId)}>{refund.orderRef}</ActionLink>],
+        ["Pelanggan",refund.customerEmail],["Template",refund.templateName],["Dibayar",formatMoney(refund.paidAmount)],
+        ["Diminta",formatMoney(refund.requestedAmount)],["Alasan pelanggan",refund.reason],["Diajukan",formatDate(refund.createdAt)],
+        ["Disetujui",formatMoney(refund.approvedAmount)],["Ditinjau oleh",refund.reviewerEmail],["Ditinjau",formatDate(refund.reviewedAt)],
+        ["Catatan admin",refund.reviewReason],["Referensi gateway",refund.gatewayReference],["Selesai",formatDate(refund.processedAt)],
+      ]}/></Panel>
+    </>}
+    {mode==="approve"&&row&&<ApproveRefund refund={row} close={()=>setMode(null)} onDone={resource.reload}/>}
+    {mode==="reject"&&row&&<ReasonDialog title={"Tolak refund "+row.orderRef+"?"} action="Tolak refund" close={()=>setMode(null)} confirm={async reason=>{
+      await adminRequest("refunds/"+row.id+"/review",{method:"POST",body:{approve:false,reason}});
+      notify("Refund ditolak.");
+      setMode(null);
+      resource.reload();
+    }}><p>Alasan penolakan tercatat di log audit.</p></ReasonDialog>}
+  </DetailPage>;
+}

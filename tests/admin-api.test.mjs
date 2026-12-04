@@ -6,6 +6,8 @@ import sharp from "sharp";
 import { ApiError, adminHttp } from "../src/lib/server/admin-api/http.mjs";
 import { secureDatabase } from "../src/lib/server/admin-api/db.mjs";
 import { createAdminRoutes } from "../src/lib/server/admin-api/routes.mjs";
+import { createVoucherApi } from "../src/lib/server/admin-api/vouchers.mjs";
+import { createBusinessApi } from "../src/lib/server/admin-api/business.mjs";
 import { createAssetApi } from "../src/lib/server/admin-api/assets.mjs";
 import { createCatalogApi } from "../src/lib/server/admin-api/catalog.mjs";
 import { createPackageInspector, createWorkflowApi } from "../src/lib/server/admin-api/workflow.mjs";
@@ -50,7 +52,9 @@ test("admin API integration on PostgreSQL", async t=>{
   t.after(()=>db.close());
   for(const filename of ["shadow-auth.sql","migrations/20261204000000_admin_foundation/migration.sql",
     "migrations/20261204010000_storage_lifecycle/migration.sql","migrations/20261204020000_template_engine_digests/migration.sql",
-    "migrations/20261205000000_admin_editor_state/migration.sql"]){
+    "migrations/20261205000000_admin_editor_state/migration.sql","migrations/20261206000000_business_operations/migration.sql",
+    "migrations/20261207000000_business_policies/migration.sql","migrations/20261208000000_voucher_checkout/migration.sql",
+    "migrations/20261209000000_admin_operations/migration.sql"]){
     await db.exec(await readFile(new URL("../prisma/"+filename,import.meta.url),"utf8"));
   }
   for(const [actor,role] of [[admin,"SUPER_ADMIN"],[customer,"USER"]]){
@@ -80,7 +84,7 @@ test("admin API integration on PostgreSQL", async t=>{
       await requireStorageAdmin(db,actor);
       return actor;
     },
-    run:createAdminRoutes({catalog,assets,workflow,versions:createVersionApi(deps),engine,invalidateCatalog:()=>invalidated++}),
+    run:createAdminRoutes({catalog,assets,workflow,versions:createVersionApi(deps),vouchers:createVoucherApi({secured}),business:createBusinessApi({secured}),engine,invalidateCatalog:()=>invalidated++}),
   });
 
   async function request(method,path,{token="staff.jwt.test",body,key,status=200,rawJson,cookie,requestOrigin}={}){
@@ -111,7 +115,7 @@ test("admin API integration on PostgreSQL", async t=>{
     await request("POST","categories",{token:null,cookie,requestOrigin:"https://other.test",body:{},status:403});
     await request("POST","categories",{token:null,cookie,requestOrigin:"https://admin.test",body:{},status:422});
     await request("GET","dashboard",{token:"invalid.jwt.test",cookie,status:401});
-    await request("GET","orders",{status:404});
+    await request("GET","reports",{status:404});
     assert.equal((await request("POST","categories",{rawJson:"{broken",status:400})).error.code,"INVALID_JSON");
     await request("GET","categories?limit=101",{status:422});
     const cat=await request("POST","categories",{status:201,body:{name:"Modern",slug:"modern"}});
@@ -120,7 +124,8 @@ test("admin API integration on PostgreSQL", async t=>{
     const {data,meta}=await request("GET","categories?page=1&limit=1&sort=name");
     assert.equal(data.length,1);
     assert.deepEqual(meta,{page:1,limit:1,total:2});
-    assert.equal((await request("GET","dashboard")).data.unavailable.includes("revenue"),true);
+    const overview=(await request("GET","dashboard")).data;
+    assert.deepEqual([overview.unavailable.includes("revenue"),overview.business.revenue,overview.business.paidOrders],[false,"0",0]);
     const bundle=await request("POST","bundles",{status:201,body:{name:"Basic",slug:"basic",description:"Paket",
       price:"9007199254740993",durationDays:7,activationWindowDays:7,maxPhotos:4,maxMusicSize:"4194304"}});
     bundleId=bundle.data.id;
@@ -319,5 +324,113 @@ test("admin API integration on PostgreSQL", async t=>{
     const dashboard=(await request("GET","dashboard")).data;
     assert.equal(dashboard.collectionRequired,7);
     assert.equal(typeof dashboard.failedVersions,"number");
+  });
+
+  await t.test("vouchers: admin creates NATAL34, validates terms, and keeps redeemed history",async sub=>{
+    // Earlier subtests used this minute's mutation budget; start a fresh rate-limit window.
+    sub.mock.timers.enable({apis:["Date"],now:Date.now()+61_000});
+    const shift=days=>new Date(Date.now()+days*86400000).toISOString();
+    const body={code:" natal34 ",description:"Diskon Natal 34%",discountType:"PERCENT",value:"34",
+      validFrom:shift(1),validUntil:shift(8),usageLimit:100,perUserLimit:1,eligibility:{orderTypes:["PURCHASE"]}};
+    const natal=(await request("POST","vouchers",{status:201,body})).data;
+    assert.deepEqual([natal.code,natal.value,natal.state,natal.isActive,natal.used,natal.minPurchase],["NATAL34","34","SCHEDULED",true,0,"0"]);
+    assert.equal((await request("POST","vouchers",{status:409,body})).error.code,"VOUCHER_CODE_TAKEN");
+    const tooMuch=await request("POST","vouchers",{status:422,body:{...body,code:"BESAR",value:"150"}});
+    assert.equal(tooMuch.error.code,"INVALID_VOUCHER");
+    assert.ok(tooMuch.error.fields.value);
+    assert.ok((await request("POST","vouchers",{status:422,body:{...body,code:"MUNDUR",validUntil:shift(0)}})).error.fields.validUntil);
+    assert.ok((await request("POST","vouchers",{status:422,body:{...body,code:"KUOTA",usageLimit:1,perUserLimit:2}})).error.fields.perUserLimit);
+    await request("POST","vouchers",{status:422,body:{...body,code:"ASING",eligibility:{bundleIds:[unknown]}}});
+    await request("POST","vouchers",{status:422,body:{...body,code:"X"}});
+    await request("POST","vouchers",{status:422,body:{...body,code:"JENIS",eligibility:{orderTypes:["GIFT"]}}});
+
+    assert.equal((await request("GET","vouchers?search=natal")).meta.total,1);
+    assert.equal((await request("GET","vouchers?state=SCHEDULED")).data[0].id,natal.id);
+    const live=(await request("PATCH","vouchers/"+natal.id,{body:{validFrom:shift(-1),value:"35"}})).data;
+    assert.deepEqual([live.state,live.value],["ACTIVE","35"]);
+    await request("PATCH","vouchers/"+natal.id,{status:422,body:{validUntil:shift(-2)}});
+    const changed=(await request("GET","audit-logs?action=UPDATE_VOUCHER")).data[0];
+    assert.deepEqual([changed.previousValues.value,changed.newValues.value],["34","35"]);
+
+    const cut=(await request("POST","vouchers",{status:201,body:{code:"POTONG10",discountType:"FIXED",value:"10000",
+      validFrom:shift(-1),validUntil:shift(30),usageLimit:1}})).data;
+    const {rows:[sale]}=await db.query("SELECT current_version_id FROM public.templates WHERE status='PUBLISHED' ORDER BY name LIMIT 1");
+    const {rows:[order]}=await db.query(`INSERT INTO public.orders (merchant_order_ref,user_id,order_type,template_version_id,bundle_id,price_snapshot,
+        discount_idr,amount_idr,duration_snapshot,activation_window_snapshot,max_photos_snapshot,max_music_size_snapshot,template_name_snapshot,bundle_name_snapshot)
+      VALUES ('TMK-API-1',$1,'PURCHASE',$2,$3,99000,10000,89000,7,7,4,0,'Uji','Basic') RETURNING id`,[customer,sale.current_version_id,bundleId]);
+    await db.query("INSERT INTO public.voucher_redemptions (voucher_id,user_id,order_id,amount) VALUES ($1,$2,$3,10000)",[cut.id,customer,order.id]);
+    const detail=(await request("GET","vouchers/"+cut.id)).data;
+    assert.deepEqual([detail.used,detail.state,detail.redemptions[0].orderRef,detail.redemptions[0].discount],[1,"EXHAUSTED","TMK-API-1","10000"]);
+    assert.equal((await request("PATCH","vouchers/"+cut.id,{status:409,body:{code:"POTONG11"}})).error.code,"VOUCHER_REDEEMED");
+    assert.equal((await request("DELETE","vouchers/"+cut.id,{status:409,body:{reason:"Uji"}})).error.code,"VOUCHER_REDEEMED");
+    assert.equal((await request("PATCH","vouchers/"+cut.id,{body:{isActive:false}})).data.state,"INACTIVE");
+    await db.query("UPDATE public.orders SET status='EXPIRED' WHERE id=$1",[order.id]);
+    assert.equal((await request("GET","vouchers/"+cut.id)).data.used,0);
+
+    await request("DELETE","vouchers/"+natal.id,{status:422,body:{}});
+    await request("DELETE","vouchers/"+natal.id,{status:204,body:{reason:"Promo dibatalkan"}});
+    await request("GET","vouchers/"+natal.id,{status:404});
+    assert.equal((await request("GET","audit-logs?action=DELETE_VOUCHER")).data[0].reason,"Promo dibatalkan");
+    await request("GET","vouchers",{token:"user.jwt.test",status:403});
+  });
+
+  await t.test("operations: orders, payments, invitations, refund review and activation extension",async sub=>{
+    sub.mock.timers.enable({apis:["Date"],now:Date.now()+122_000});
+    const {rows:[sale]}=await db.query(`SELECT t.current_version_id AS id FROM public.templates t
+      JOIN public.template_bundles tb ON tb.template_id=t.id AND tb.bundle_id=$1 AND tb.is_active WHERE t.status='PUBLISHED' LIMIT 1`,[bundleId]);
+    const buy=async reference=>{
+      const {rows:[order]}=await db.query("SELECT public.create_order($1,'PURCHASE',$2,$3,$4) AS id",[customer,reference,sale.id,bundleId]);
+      await db.query("SELECT * FROM public.confirm_order_payment($1,$2,'qris','settlement',(SELECT amount_idr FROM public.orders WHERE id=$1))",
+        [order.id,"MT-"+reference]);
+      return order.id;
+    };
+    const first=await buy("TMK-ADM-1");
+    const second=await buy("TMK-ADM-2");
+
+    assert.ok((await request("GET","orders?status=PAID")).data.some(row=>row.id===first));
+    assert.equal((await request("GET","orders?search=TMK-ADM-1")).meta.total,1);
+    await request("GET","orders?status=UNKNOWN",{status:422});
+    const detail=(await request("GET","orders/"+first)).data;
+    assert.deepEqual([detail.status,detail.customerEmail,detail.payments[0].status,detail.invitation.status,detail.extensionPending],
+      ["PAID","test@example.test","VERIFIED","DRAFT",false]);
+    assert.equal(detail.refundEligibleAmount,String(BigInt(detail.amount)*4n/5n/1000n*1000n));
+    await request("GET","orders/"+unknown,{status:404});
+    assert.equal((await request("POST","orders/"+first+"/apply-extension",{body:{reason:"Uji"},status:409})).error.code,"EXTENSION_NOT_PAID");
+    assert.ok((await request("GET","payments?status=VERIFIED")).data.some(row=>row.orderId===first&&row.transactionId==="MT-TMK-ADM-1"));
+
+    const invitation=detail.invitation;
+    assert.equal((await request("GET","invitations?status=DRAFT")).data.some(row=>row.id===invitation.id),true);
+    const before=(await request("GET","invitations/"+invitation.id)).data;
+    assert.deepEqual([before.canExtendActivation,before.orders.length,before.media.photos],[true,1,0]);
+    await request("POST","invitations/"+invitation.id+"/activation-deadline",{body:{deadline:new Date().toISOString()},status:422});
+    const early=await request("POST","invitations/"+invitation.id+"/activation-deadline",
+      {body:{deadline:new Date(Date.parse(before.activationDeadline)-86400000).toISOString(),reason:"Uji"},status:422});
+    assert.equal(early.error.code,"INVALID_DEADLINE");
+    const later=new Date(Date.parse(before.activationDeadline)+30*86400000).toISOString();
+    const extended=(await request("POST","invitations/"+invitation.id+"/activation-deadline",{body:{deadline:later,reason:"Pelanggan sakit"}})).data;
+    assert.equal(new Date(extended.activationDeadline).toISOString(),later);
+    assert.equal((await request("GET","audit-logs?action=EXTEND_ACTIVATION_DEADLINE")).data[0].reason,"Pelanggan sakit");
+
+    const {rows:[asked]}=await db.query("SELECT public.request_refund($1,$2,'Acara batal') AS id",[first,customer]);
+    const {rows:[declined]}=await db.query("SELECT public.request_refund($1,$2,'Salah pilih') AS id",[second,customer]);
+    const listed=(await request("GET","refunds?status=REQUESTED")).data;
+    assert.deepEqual(listed.map(row=>row.orderRef).sort(),["TMK-ADM-1","TMK-ADM-2"]);
+    const refund=(await request("GET","refunds/"+asked.id)).data;
+    assert.equal(refund.requestedAmount,detail.refundEligibleAmount);
+    const tooMuch=await request("POST","refunds/"+asked.id+"/review",{body:{approve:true,amount:String(BigInt(refund.requestedAmount)+1n),reason:"Uji"},status:422});
+    assert.equal(tooMuch.error.code,"INVALID_AMOUNT");
+    await request("POST","refunds/"+asked.id+"/review",{body:{approve:true},status:422});
+    const approved=(await request("POST","refunds/"+asked.id+"/review",{body:{approve:true,reason:"Sebelum publikasi"}})).data;
+    assert.deepEqual([approved.status,approved.approvedAmount,approved.reviewerEmail],["APPROVED",refund.requestedAmount,"test@example.test"]);
+    assert.equal((await request("POST","refunds/"+asked.id+"/review",{body:{approve:false,reason:"Lagi"},status:409})).error.code,"REFUND_REVIEWED");
+    await request("POST","refunds/"+declined.id+"/review",{body:{approve:false,amount:"1000",reason:"Uji"},status:422});
+    assert.equal((await request("POST","refunds/"+declined.id+"/review",{body:{approve:false,reason:"Di luar kebijakan"}})).data.status,"REJECTED");
+    assert.equal((await request("GET","audit-logs?action=APPROVE_REFUND")).data[0].resourceId,asked.id);
+
+    const metrics=(await request("GET","dashboard")).data.business;
+    assert.ok(metrics.paidOrders>=2);
+    assert.equal(metrics.pendingRefunds,0);
+    assert.equal(BigInt(metrics.revenue)>=BigInt(detail.amount)*2n,true);
+    await request("GET","refunds",{token:"user.jwt.test",status:403});
   });
 });

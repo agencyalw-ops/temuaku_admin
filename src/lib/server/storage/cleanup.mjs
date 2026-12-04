@@ -48,8 +48,44 @@ async function processDeletion(db, storage, job, limits) {
   return true;
 }
 
+async function finishJob(db, job, error) {
+  if (!error) {
+    await db.query("UPDATE public.storage_jobs SET status='COMPLETED', completed_at=now(), last_error=NULL, updated_at=now() WHERE id=$1", [job.id]);
+    return;
+  }
+  const attempts = job.retry_count + 1;
+  await db.query(
+    `UPDATE public.storage_jobs SET status=$2, retry_count=$3,
+     next_attempt_at=now()+make_interval(mins => $4::integer), last_error=$5, updated_at=now() WHERE id=$1`,
+    [job.id, attempts >= 8 ? "FAILED" : "PENDING", attempts, 2 ** attempts, error.code],
+  );
+}
+
 export function createStorageCleanup({ transact, storage, limits }) {
   return {
+    // Purged invitations queue their media. The object is deleted only when no invitation_media row still points to it.
+    cleanupInvitationMedia() {
+      return transact(async db => {
+        const { rows: [job] } = await db.query(
+          `SELECT * FROM public.storage_jobs WHERE job_type='DELETE_INVITATION_MEDIA' AND status='PENDING' AND next_attempt_at <= now()
+           ORDER BY next_attempt_at, id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+        );
+        if (!job) return false;
+        try {
+          if (job.bucket !== buckets.media) throw new StorageError("INVALID_CLEANUP_JOB", "Jenis cleanup tidak didukung.");
+          const { rows: [reference] } = await db.query(
+            "SELECT EXISTS (SELECT 1 FROM public.invitation_media WHERE bucket=$1 AND object_key=$2) AS in_use", [job.bucket, job.object_key],
+          );
+          if (!reference.in_use) await storage.deleteObject(job.bucket, job.object_key);
+          await finishJob(db, job);
+        } catch (error) {
+          if (!(error instanceof StorageError)) throw error;
+          await finishJob(db, job, error);
+        }
+        return true;
+      });
+    },
+
     expireOneSession() {
       return transact(async db => {
         const { rows: [candidate] } = await db.query(

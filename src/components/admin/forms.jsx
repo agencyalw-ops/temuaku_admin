@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { FileUp } from "lucide-react";
 import { Button } from "./ui";
 
-const typeFor = { email: "email", number: "number", date: "date", password: "password", url: "url" };
+const typeFor = { email: "email", number: "number", date: "date", datetime: "datetime-local", password: "password", url: "url" };
 
 export function ManagedForm({ fields, schema, defaults, submit, submitLabel = "Simpan", cancel, className = "" }) {
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({ defaultValues: defaults });
@@ -38,7 +38,8 @@ export function ManagedForm({ fields, schema, defaults, submit, submitLabel = "S
         <span>{label}</span>
         {type === "textarea" ? <textarea rows={3} {...attributes} />
           : type === "select" ? <select {...attributes}>{choices.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>
-          : type === "multiple" ? <select multiple size={Math.min(5, choices.length)} {...attributes}>{choices.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>
+          : type === "multiple" ? (choices.length ? <select multiple size={Math.max(3, Math.min(6, choices.length))} {...attributes}>{choices.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>
+            : <span className="ta-muted">Belum ada pilihan.</span>)
           : <input type={type === "check" ? "checkbox" : typeFor[type] ?? "text"} {...attributes} />}
         {note && <small>{note}</small>}{error && <span className="ta-error-text" id={key + "-error"}>{error}</span>}
       </label>;

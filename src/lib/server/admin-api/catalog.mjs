@@ -69,7 +69,7 @@ export function createCatalogApi({ secured, drafts, storage }) {
         (SELECT count(*)::integer FROM public.template_versions WHERE status='FAILED') AS failed_versions,
         (SELECT count(*)::integer FROM public.upload_sessions WHERE status='OPEN' AND expires_at<=clock_timestamp()) AS expired_upload_sessions,
         (SELECT active FROM public.featured_collection_state WHERE singleton) AS collection_active`);
-      return { ...camelRow(totals), collectionRequired: 7, unavailable: ["orders","payments","revenue","invitations","refunds","reports"] };
+      return { ...camelRow(totals), collectionRequired: 7, unavailable: ["customers","reports"] };
     }),
 
     listTemplates: (actor, query) => secured(actor, db => pageQuery(db, query, {
@@ -289,7 +289,8 @@ export function createCatalogApi({ secured, drafts, storage }) {
     retryJob: (actor,id,{reason}) => secured(actor,async db=>{
       const job=await expectRow(db,"public.storage_jobs",id);
       if (job.status!=="FAILED") throw new ApiError(409,"JOB_NOT_FAILED","Hanya job gagal yang dapat diulang.");
-      if (!job.upload_session_id || !["DELETE_STAGE","DELETE_ORPHAN"].includes(job.job_type)) {
+      const invitationMedia=job.job_type==="DELETE_INVITATION_MEDIA"&&job.bucket===buckets.media;
+      if (!invitationMedia && (!job.upload_session_id || !["DELETE_STAGE","DELETE_ORPHAN"].includes(job.job_type))) {
         throw new ApiError(422,"JOB_UNSUPPORTED","Job ini tidak terhubung ke sesi cleanup yang didukung.");
       }
       const {rows:[updated]}=await db.query(

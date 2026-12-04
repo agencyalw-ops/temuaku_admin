@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { seedDatabase } from "../prisma/seed-data.mjs";
+import { createStorageCleanup } from "../src/lib/server/storage/cleanup.mjs";
 
 const admin = "11111111-1111-4111-8111-111111111111";
 const customer = "22222222-2222-4222-8222-222222222222";
@@ -14,6 +15,9 @@ const migrations = [
   "migrations/20261204020000_template_engine_digests/migration.sql",
   "migrations/20261205000000_admin_editor_state/migration.sql",
   "migrations/20261206000000_business_operations/migration.sql",
+  "migrations/20261207000000_business_policies/migration.sql",
+  "migrations/20261208000000_voucher_checkout/migration.sql",
+  "migrations/20261209000000_admin_operations/migration.sql",
 ];
 const day = 24 * 60 * 60 * 1000;
 const at = (base, days) => new Date(Date.parse(base) + days * day).toISOString();
@@ -193,15 +197,21 @@ test("PRD 08 business schema on PostgreSQL", async t => {
     assert.equal((await one("SELECT count(*)::int AS n FROM public.invitation_extensions WHERE order_id = $1", [allowed])).n, 0);
   });
 
-  await t.test("refunds are capped, single, race-safe with publish, and revoke the entitlement", async () => {
+  let revokedInvitation;
+  await t.test("refunds are floored to Rp1.000, single, race-safe with publish, and revoke the entitlement", async () => {
     const buy = await order("TMK-0003", { version: catalog[2].version_id });
     const { invitation_id: target } = await confirm(buy, "MT-3", 99000);
+    revokedInvitation = target;
+    assert.equal(String((await one("SELECT public.refund_eligible_amount($1) AS a", [buy])).a), "79000");
     await rejects(db.query("INSERT INTO public.refunds (order_id, requested_amount, reason, requested_by) VALUES ($1, 79201, 'Batal', $2)", [buy, customer]), /80 percent/);
-    const { id: refund } = await one("INSERT INTO public.refunds (order_id, requested_amount, reason, requested_by) VALUES ($1, 79200, 'Batal', $2) RETURNING id", [buy, customer]);
-    await assert.rejects(db.query("INSERT INTO public.refunds (order_id, requested_amount, reason) VALUES ($1, 100, 'Lagi')", [buy]), error => error.code === "23505");
+    await assert.rejects(one("SELECT public.request_refund($1, $2, 'Batal')", [buy, other]), error => error.code === "P0002");
+    await rejects(one("SELECT public.request_refund($1, $2, ' ')", [buy, customer]), /reason/);
+    const { id: refund } = await one("SELECT public.request_refund($1, $2, 'Batal') AS id", [buy, customer]);
+    assert.equal(String((await one("SELECT requested_amount FROM public.refunds WHERE id = $1", [refund])).requested_amount), "79000");
+    await assert.rejects(one("SELECT public.request_refund($1, $2, 'Lagi')", [buy, customer]), error => error.code === "23505");
     await rejects(one("SELECT public.publish_invitation($1, $2)", [target, customer]), /refund is in progress/);
-    await rejects(one("SELECT public.review_refund($1, $2, true, 79200, ' ')", [admin, refund]), /reason/);
-    assert.equal((await one("SELECT public.review_refund($1, $2, true, 79200, 'Sebelum publikasi') AS s", [admin, refund])).s, "APPROVED");
+    await rejects(one("SELECT public.review_refund($1, $2, true, 79000, ' ')", [admin, refund]), /reason/);
+    assert.equal((await one("SELECT public.review_refund($1, $2, true, 79000, 'Sebelum publikasi') AS s", [admin, refund])).s, "APPROVED");
     await rejects(one("SELECT public.review_refund($1, $2, false, NULL, 'Ulang')", [admin, refund]), /already reviewed/);
     await rejects(one("SELECT public.complete_refund($1, 'RF-1')", [refund]), /not being processed/);
     await db.query("UPDATE public.refunds SET status = 'PROCESSING' WHERE id = $1", [refund]);
@@ -216,10 +226,69 @@ test("PRD 08 business schema on PostgreSQL", async t => {
     const published = await order("TMK-0004", { version: catalog[3].version_id });
     const { invitation_id: live } = await confirm(published, "MT-4", 99000);
     await db.query("SELECT public.publish_invitation($1, $2)", [live, customer]);
-    const { id: late } = await one("INSERT INTO public.refunds (order_id, requested_amount, reason) VALUES ($1, 1000, 'Setelah publikasi') RETURNING id", [published]);
-    await rejects(one("SELECT public.review_refund($1, $2, true, 1000, 'Coba')", [admin, late]), /Post-publish/);
-    assert.equal((await one("SELECT public.review_refund($1, $2, false, NULL, 'Tidak memenuhi syarat') AS s", [admin, late])).s, "REJECTED");
+    assert.equal(String((await one("SELECT public.refund_eligible_amount($1) AS a", [published])).a), "0");
+    await rejects(one("SELECT public.request_refund($1, $2, 'Setelah publikasi')", [published, customer]), /not eligible/);
+    await rejects(db.query("INSERT INTO public.refunds (order_id, requested_amount, reason) VALUES ($1, 1000, 'Paksa')", [published]), /after the invitation is published/);
+    const renewal = await order("TMK-EXT-4", { kind: "EXTENSION", invitation: live, version: catalog[3].version_id });
+    await confirm(renewal, "MT-EXT-4", 29000);
+    await rejects(db.query("INSERT INTO public.refunds (order_id, requested_amount, reason) VALUES ($1, 1000, 'Perpanjangan')", [renewal]), /non-refundable/);
+    const { id: premium } = await one(`INSERT INTO public.bundles (name, slug, description, price, duration_days, activation_window_days, max_photos,
+      max_music_size, features, extension_enabled, extension_price) VALUES ('Premium', 'premium', 'Uji', 199000, 30, 10, 10, 0, '{}', true, 49000) RETURNING id`);
+    await rejects(one("SELECT public.create_order($1, 'EXTENSION', 'TMK-EXT-P', $2, $3, $4)", [customer, catalog[3].version_id, premium, live]), /original bundle/);
+
+    await db.query("INSERT INTO public.platform_settings (key, value, updated_by) VALUES ('refund.rounding_unit', '100', $1)", [admin]);
+    const pending = await order("TMK-0006", { version: catalog[5].version_id });
+    await confirm(pending, "MT-6", 99000);
+    assert.equal(String((await one("SELECT public.refund_eligible_amount($1) AS a", [pending])).a), "79200");
+    await db.query("UPDATE public.platform_settings SET value = '500' WHERE key = 'refund.rounding_unit'");
+    await assert.rejects(one("SELECT public.refund_eligible_amount($1) AS a", [pending]), error => error.code === "22023");
+    await db.query("DELETE FROM public.platform_settings WHERE key = 'refund.rounding_unit'");
   });
+
+  await t.test("refunded invitations keep a dispute grace period before purge", async () => {
+    const { revoked_at: revokedAt, purge_at: purgeAt } = await one("SELECT revoked_at, purge_at FROM public.invitations WHERE id = $1", [revokedInvitation]);
+    const revoked = revokedAt.toISOString();
+    assert.equal(purgeAt.toISOString(), at(revoked, 14));
+    assert.equal((await one("SELECT public.purge_invitation($1, $2) AS done", [revokedInvitation, at(revoked, 13)])).done, false);
+    await db.query("INSERT INTO public.platform_settings (key, value, updated_by) VALUES ('invitation.revoked_grace_days', '7', $1)", [admin]);
+    assert.equal((await one("SELECT public.purge_invitation($1, $2) AS done", [revokedInvitation, at(revoked, 6)])).done, false);
+    assert.equal((await one("SELECT public.purge_invitation($1, $2) AS done", [revokedInvitation, at(revoked, 7)])).done, true);
+    await db.query("UPDATE public.platform_settings SET value = '3' WHERE key = 'invitation.revoked_grace_days'");
+    await assert.rejects(one("SELECT public.purge_invitation($1) AS done", [revokedInvitation]), error => error.code === "22023");
+    await db.query("DELETE FROM public.platform_settings WHERE key = 'invitation.revoked_grace_days'");
+  });
+
+  await t.test("activation deadline expires the invitation, keeps the order paid, and admins can reopen it", async () => {
+    const paid = "2027-01-01T00:00:00.000Z";
+    const buy = await order("TMK-0007", { version: catalog[6].version_id });
+    const { invitation_id: target } = await confirm(buy, "MT-7", 99000, paid);
+    const deadline = at(paid, 10);
+    await rejects(one("SELECT public.publish_invitation($1, $2, $3)", [target, customer, deadline]), /Activation deadline has passed/);
+    assert.ok((await one("SELECT public.expire_activation_deadlines($1) AS n", [deadline])).n >= 1);
+    const lapsed = await one(`SELECT i.status, i.purge_at, o.status AS order_status FROM public.invitations i
+      JOIN public.orders o ON o.id = i.initial_order_id WHERE i.id = $1`, [target]);
+    assert.deepEqual([lapsed.status, lapsed.order_status, lapsed.purge_at.toISOString()], ["EXPIRED", "PAID", at(deadline, 30)]);
+    await rejects(one("SELECT public.publish_invitation($1, $2, $3)", [target, customer, at(paid, 11)]), /cannot be published/);
+    await rejects(one("SELECT public.extend_activation_deadline($1, $2, $3, ' ', $4)", [admin, target, at(paid, 20), at(paid, 11)]), /reason/);
+    await assert.rejects(one("SELECT public.extend_activation_deadline($1, $2, $3, 'x', $4)", [customer, target, at(paid, 20), at(paid, 11)]), error => error.code === "42501");
+    await rejects(one("SELECT public.extend_activation_deadline($1, $2, $3, 'Kendala', $4)", [admin, target, at(paid, 5), at(paid, 11)]), /later/);
+    await db.query("SELECT public.extend_activation_deadline($1, $2, $3, 'Pelanggan sakit', $4)", [admin, target, at(paid, 20), at(paid, 11)]);
+    const reopened = await one("SELECT status, activation_deadline, purge_at FROM public.invitations WHERE id = $1", [target]);
+    assert.deepEqual([reopened.status, reopened.activation_deadline.toISOString(), reopened.purge_at], ["DRAFT", at(paid, 20), null]);
+    assert.equal((await one("SELECT count(*)::int AS n FROM public.audit_logs WHERE action = 'EXTEND_ACTIVATION_DEADLINE' AND resource_id = $1", [target])).n, 1);
+    const expiry = (await one("SELECT public.publish_invitation($1, $2, $3) AS e", [target, customer, at(paid, 12)])).e;
+    assert.equal(expiry.toISOString(), at(paid, 19));
+    await rejects(one("SELECT public.extend_activation_deadline($1, $2, $3, 'Lagi', $4)", [admin, target, at(paid, 40), at(paid, 13)]), /Only unpublished/);
+    await rejects(db.query("UPDATE public.invitations SET activation_deadline = activation_deadline + interval '1 day' WHERE id = $1", [target]), /before the first publication/);
+
+    const idle = await order("TMK-0008", { version: catalog[6].version_id });
+    const { invitation_id: forgotten } = await confirm(idle, "MT-8", 99000, paid);
+    await db.query("SELECT public.expire_activation_deadlines($1)", [deadline]);
+    assert.equal((await one("SELECT public.purge_invitation($1, $2) AS done", [forgotten, at(deadline, 29)])).done, false);
+    assert.equal((await one("SELECT public.purge_invitation($1, $2) AS done", [forgotten, at(deadline, 30)])).done, true);
+    assert.equal((await one("SELECT status FROM public.orders WHERE id = $1", [idle])).status, "PAID");
+  });
+
 
   await t.test("vouchers prevent duplicate order redemption and enforce limits", async () => {
     const { id: voucher } = await one(`INSERT INTO public.vouchers (code, discount_type, value, valid_from, valid_until, usage_limit, per_user_limit)
@@ -237,6 +306,106 @@ test("PRD 08 business schema on PostgreSQL", async t => {
         duration_snapshot, activation_window_snapshot, max_photos_snapshot, max_music_size_snapshot, template_name_snapshot, bundle_name_snapshot)
       VALUES ('TMK-V3', $1, 'PURCHASE', $2, $3, 99000, 9900, 89100, 7, 10, 4, 0, 'Uji', 'Basic') RETURNING id`, [customer, catalog[4].version_id, bundle]);
     await rejects(db.query("INSERT INTO public.voucher_redemptions (voucher_id, user_id, order_id, amount) VALUES ($1, $2, $3, 9900)", [voucher, customer, second.id]), /usage limit/);
+  });
+
+  await t.test("admin vouchers such as NATAL34 discount checkout atomically and respect quota", async () => {
+    const make = (code, rules = {}) => one(`INSERT INTO public.vouchers (code, description, discount_type, value, max_discount_idr, min_purchase_idr,
+        valid_from, valid_until, usage_limit, per_user_limit, eligibility, status)
+      VALUES ($1, $2, $3, $4, $5, $6, now() + $7::interval, now() + $8::interval, $9, 1, $10::jsonb, $11) RETURNING id`,
+      [code, rules.description ?? "Uji", rules.type ?? "PERCENT", rules.value ?? 10, rules.cap ?? null, rules.minimum ?? 0,
+        rules.from ?? "-1 day", rules.until ?? "30 days", rules.limit ?? null, JSON.stringify(rules.eligibility ?? {}), rules.status ?? "ACTIVE"]);
+    const buy = (reference, code, extra = {}) => one("SELECT public.create_order($1, $2, $3, $4, $5, $6, $7) AS id",
+      [extra.customer ?? customer, extra.kind ?? "PURCHASE", reference, extra.version ?? catalog[1].version_id, extra.bundle ?? bundle, extra.invitation ?? null, code])
+      .then(row => row.id);
+    const totals = id => one("SELECT price_snapshot::text AS price, discount_idr::text AS discount, amount_idr::text AS amount FROM public.orders WHERE id = $1", [id]);
+
+    const { id: natal } = await make("NATAL34", { description: "Diskon Natal 34%", value: 34, limit: 2, eligibility: { orderTypes: ["PURCHASE"] } });
+    const first = await buy("TMK-N1", " natal34 ");
+    assert.deepEqual(await totals(first), { price: "99000", discount: "33660", amount: "65340" });
+    assert.equal(String((await one("SELECT amount FROM public.voucher_redemptions WHERE order_id = $1 AND voucher_id = $2", [first, natal])).amount), "33660");
+    await rejects(buy("TMK-N2", "NATAL34"), /already used by this customer/);
+    assert.equal((await one("SELECT count(*)::int AS n FROM public.orders WHERE merchant_order_ref = 'TMK-N2'")).n, 0);
+    const second = await buy("TMK-N3", "NATAL34", { customer: other });
+    await rejects(buy("TMK-N4", "NATAL34", { customer: admin }), /usage limit reached/);
+    await db.query("UPDATE public.orders SET status = 'CANCELLED' WHERE id = $1", [second]);
+    await buy("TMK-N5", "NATAL34", { customer: admin });
+
+    await confirm(first, "MT-N1", 65340);
+    assert.equal(String((await one("SELECT public.refund_eligible_amount($1) AS a", [first])).a), "52000");
+
+    const shown = await buy("TMK-N6", null);
+    const { invitation_id: owned } = await confirm(shown, "MT-N6", 99000);
+    await db.query("SELECT public.publish_invitation($1, $2)", [owned, customer]);
+    await make("RENEW20", { value: 20, eligibility: { orderTypes: ["EXTENSION"] } });
+    await rejects(buy("TMK-N7", "RENEW20"), /does not apply/);
+    const renewal = await buy("TMK-N8", "RENEW20", { kind: "EXTENSION", invitation: owned });
+    assert.deepEqual(await totals(renewal), { price: "29000", discount: "5800", amount: "23200" });
+
+    await rejects(buy("TMK-E1", "TIDAKADA"), /not valid/);
+    await make("NONAKTIF", { status: "INACTIVE" });
+    await rejects(buy("TMK-E2", "NONAKTIF"), /not valid/);
+    await make("BESOK", { from: "1 day" });
+    await rejects(buy("TMK-E3", "BESOK"), /not active yet/);
+    await make("KEMARIN", { from: "-2 days", until: "-1 day" });
+    await rejects(buy("TMK-E4", "KEMARIN"), /expired/);
+    await make("MINIMAL", { minimum: 150000 });
+    await rejects(buy("TMK-E5", "MINIMAL"), /minimum purchase/);
+    await make("PAKETLAIN", { eligibility: { bundleIds: [catalog[0].id] } });
+    await rejects(buy("TMK-E6", "PAKETLAIN"), /does not apply/);
+    const { template_id: chosen } = await one("SELECT template_id FROM public.template_versions WHERE id = $1", [catalog[1].version_id]);
+    await make("TEMPLATEKU", { eligibility: { templateIds: [chosen], bundleIds: [bundle] } });
+    assert.equal((await totals(await buy("TMK-E7", "TEMPLATEKU"))).discount, "9900");
+    await make("GRATIS", { value: 100 });
+    await rejects(buy("TMK-E8", "GRATIS"), /cannot make the order free/);
+    await make("POTONG15", { type: "FIXED", value: 15000 });
+    assert.deepEqual(await totals(await buy("TMK-E9", "POTONG15")), { price: "99000", discount: "15000", amount: "84000" });
+    await make("SETENGAH", { value: 50, cap: 20000 });
+    assert.equal((await totals(await buy("TMK-E10", "SETENGAH"))).discount, "20000");
+
+    for (const eligibility of [{ foo: [] }, { orderTypes: [] }, { orderTypes: ["GIFT"] }, { bundleIds: "x" }]) {
+      await rejects(make("SALAH" + Math.random().toString(36).slice(2, 6).toUpperCase(), { eligibility }), /vouchers_eligibility_check/);
+    }
+  });
+
+  await t.test("scheduled jobs expire unpaid checkouts, release voucher quota, clean media, and share rate limits", async () => {
+    await one(`INSERT INTO public.vouchers (code, discount_type, value, valid_from, valid_until, usage_limit)
+      VALUES ('SEKALI', 'PERCENT', 10, now() - interval '1 day', now() + interval '30 days', 1) RETURNING id`);
+    const held = (await one("SELECT public.create_order($1, 'PURCHASE', 'TMK-J1', $2, $3, NULL, 'SEKALI') AS id", [customer, catalog[2].version_id, bundle])).id;
+    await db.query("INSERT INTO public.payments (order_id, method, gateway_status, status, amount_idr) VALUES ($1, 'qris', 'pending', 'PENDING', 89100)", [held]);
+    await rejects(one("SELECT public.create_order($1, 'PURCHASE', 'TMK-J2', $2, $3, NULL, 'SEKALI') AS id", [other, catalog[2].version_id, bundle]), /usage limit/);
+    const early = await one("SELECT public.run_business_jobs(now() + interval '23 hours') AS result");
+    assert.equal(early.result.expiredOrders, 0);
+    const edge = await one("SELECT public.run_business_jobs(now() + interval '1441 minutes') AS result");
+    assert.equal(edge.result.expiredOrders, 0, "the 60-minute grace still accepts a payment at the end of the Snap window");
+    const late = await one("SELECT public.run_business_jobs(now() + interval '1501 minutes') AS result");
+    assert.ok(late.result.expiredOrders >= 1);
+    assert.deepEqual(Object.keys(late.result).sort(), ["expiredActivations", "expiredInvitations", "expiredOrders", "purgedInvitations"]);
+    assert.equal((await one("SELECT status FROM public.orders WHERE id = $1", [held])).status, "EXPIRED");
+    assert.equal((await one("SELECT status FROM public.payments WHERE order_id = $1", [held])).status, "EXPIRED");
+    await rejects(confirm(held, "MT-J1", 89100), /cannot be paid/);
+    await one("SELECT public.create_order($1, 'PURCHASE', 'TMK-J3', $2, $3, NULL, 'SEKALI') AS id", [other, catalog[2].version_id, bundle]);
+    await db.query("INSERT INTO public.platform_settings (key, value, updated_by) VALUES ('order.pending_ttl_minutes', '5', $1)", [admin]);
+    await assert.rejects(one("SELECT public.expire_pending_orders()"), error => error.code === "22023");
+    await db.query("DELETE FROM public.platform_settings WHERE key = 'order.pending_ttl_minutes'");
+
+    const deleted = [];
+    const worker = createStorageCleanup({ transact: work => db.transaction(work), limits: {},
+      storage: { deleteObject: async (bucket, key) => { deleted.push(bucket + "/" + key); } } });
+    await db.query(`INSERT INTO public.storage_jobs (job_type, bucket, object_key) VALUES
+      ('DELETE_INVITATION_MEDIA', 'invitation-media', 'u1/i1/photo.jpg'), ('DELETE_INVITATION_MEDIA', 'template-files', 'u1/i1/x.html')`);
+    while (await worker.cleanupInvitationMedia());
+    const queued = (await db.query("SELECT bucket || '/' || object_key AS path FROM public.storage_jobs WHERE job_type = 'DELETE_INVITATION_MEDIA' AND bucket = 'invitation-media'")).rows;
+    assert.ok(queued.length > 1, "purged invitations queue their media");
+    assert.deepEqual(deleted.sort(), queued.map(row => row.path).sort());
+    assert.ok(deleted.every(path => !path.startsWith("template-files/")));
+    const jobs = (await db.query("SELECT bucket, status, last_error FROM public.storage_jobs WHERE job_type = 'DELETE_INVITATION_MEDIA'")).rows;
+    assert.ok(jobs.filter(job => job.bucket === "invitation-media").every(job => job.status === "COMPLETED"));
+    assert.deepEqual(jobs.filter(job => job.bucket !== "invitation-media").map(job => [job.status, job.last_error]), [["PENDING", "INVALID_CLEANUP_JOB"]]);
+
+    const hits = [];
+    for (let index = 0; index < 3; index++) hits.push((await one("SELECT public.admin_rate_hit('actor:mutation', 2, 60) AS ok")).ok);
+    assert.deepEqual(hits, [true, true, false]);
+    assert.equal((await one("SELECT public.admin_rate_hit('actor:read', 2, 60) AS ok")).ok, true);
   });
 
   await t.test("platform settings never hold credentials", async () => {

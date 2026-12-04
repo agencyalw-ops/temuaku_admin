@@ -30,6 +30,14 @@ export const inputDescription=z.string().trim().max(500);
 export const inputInteger=z.string().regex(/^\d+$/,"Masukkan bilangan bulat.").transform(Number).pipe(z.number().int().nonnegative().max(2147483647));
 export const inputDecimal=z.string().regex(/^(?:0|[1-9]\d{0,18})$/).pipe(z.string().refine(value=>BigInt(value)<=9223372036854775807n,"Nilai terlalu besar."));
 
+// Business times are entered and shown in WIB (UTC+7, no daylight saving) regardless of the admin's device time zone.
+const wib=7*60*60*1000;
+export function wibInput(value) {
+  return value ? new Date(new Date(value).getTime()+wib).toISOString().slice(0,16) : "";
+}
+export const inputWib=z.string().regex(/^d{4}-d{2}-d{2}Td{2}:d{2}$/,"Isi tanggal dan jam.")
+  .transform(value=>new Date(value+":00+07:00")).refine(date=>!Number.isNaN(date.getTime()),"Tanggal tidak valid.").transform(date=>date.toISOString());
+
 export function ResourceState({ resource, empty, children }) {
   if(resource.loading) return <Loading />;
   if(resource.error) return <Empty title="Data belum dapat dimuat"><p role="alert">{resource.error.message}</p>
