@@ -5,19 +5,23 @@
 // - Responses follow the shared contract: {data, meta?} / {error:{code,message,fields?}}, request ID, no-store.
 import { randomUUID } from "node:crypto";
 import { ApiError, convertError } from "../admin-api/http.mjs";
+import { translateDbError } from "./db-errors.mjs";
 
 export { ApiError };
 
 // Error codes raised by customer services, in addition to the shared admin codes.
 const userErrors = new Map(Object.entries({
   EMAIL_NOT_VERIFIED: 403, ACCOUNT_SUSPENDED: 403, NOT_FOUND: 404, STALE_REVISION: 409, INVALID_STATE: 409,
-  IDEMPOTENCY_CONFLICT: 409, PAYMENT_PENDING: 409, INVALID_CONTENT: 422, LIMIT_REACHED: 422, NOT_ELIGIBLE: 422,
+  IDEMPOTENCY_CONFLICT: 409, PAYMENT_PENDING: 409, INVALID_CONTENT: 422, LIMIT_REACHED: 422, NOT_ELIGIBLE: 422, INVALID_VOUCHER: 422,
+  INVALID_PERSONALIZATION: 422, BUNDLE_LIMIT: 422, PASSWORD_REQUIRED: 401, INVALID_INPUT: 422,
   PAYMENT_UNAVAILABLE: 503, RATE_LIMITED: 429,
 }));
 
 function toProblem(error) {
   if (error instanceof ApiError) return error;
   if (userErrors.has(error?.code)) return new ApiError(userErrors.get(error.code), error.code, error.message, error.fields);
+  const translated = translateDbError(error);
+  if (translated) return new ApiError(userErrors.get(translated.code), translated.code, translated.message);
   return convertError(error);
 }
 

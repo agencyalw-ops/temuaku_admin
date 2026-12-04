@@ -75,6 +75,32 @@ Endpoint tanpa login di `/api/catalog/*` (CORS mengikuti `USER_APP_ORIGINS`). Ro
 
 Yang tidak pernah dikirim: object key file privat (HTML/CSS/manifest), template draft, data pelanggan, signed URL. Hasil query dicache di server (`"use cache"`, tag `published-catalog`, profil `minutes`) dan di-invalidate oleh API admin saat publish/archive/remove, perubahan bundle, dan Collection. Checkout (§06) selalu menghitung ulang harga dari database, bukan dari cache.
 
+## §06 Checkout, order, dan pembayaran (Midtrans Snap)
+
+| Endpoint | Aturan |
+| --- | --- |
+| `POST /api/user/checkout/quote` | `{templateId, bundleId, voucherCode?}`. Harga dibaca langsung dari database (bukan cache katalog), voucher divalidasi `quote_voucher`. Hasil: `price, discount, amount` (string), versi, dan ketentuan bundle. |
+| `POST /api/user/orders` | Email terverifikasi wajib. `{templateId, bundleId, voucherCode?, idempotencyKey}` (atau header `Idempotency-Key`). Field lain seperti `amount` ditolak `422`. `create_order` menyimpan snapshot versi, harga, diskon, durasi, jendela aktivasi, batas foto/musik, dan fitur, serta mencatat voucher secara atomik. Maksimal 5 order PENDING per akun. Replay dengan key yang sama → `200` dengan order yang sama; payload berbeda → `409 IDEMPOTENCY_CONFLICT`. |
+| `POST /api/user/orders/[id]/payment` | Mengembalikan sesi Snap yang masih bisa dibayar `{attempt:{reference, token, redirectUrl, expiresAt}}`, atau membuat percobaan baru. Selama ada percobaan yang bisa dibayar, tidak ada transaksi kedua. |
+| `POST /api/user/orders/[id]/payment/refresh` | Dipanggil frontend setelah callback Snap di browser. Memeriksa status API Midtrans. Callback browser sendiri tidak pernah memberi hak. |
+| `POST /api/webhooks/midtrans` | Tanpa sesi. Signature SHA-512 diverifikasi, event disimpan sekali dalam bentuk teredaksi (`payment_events`), lalu status dibaca ulang dari status API. Hanya hasil status API yang diproses. |
+
+Alur percobaan pembayaran (`payment_attempts`):
+1. Di dalam transaksi DB, order dikunci, lalu dicek apakah sudah ada percobaan terbuka. Jika belum, baris `CREATING` dibuat dengan `attempt_ref = merchant_ref-n`. Durasi Snap dibatasi sisa umur order (`order.pending_ttl_minutes`). Jika sisa waktu kurang dari 15 menit, pelanggan diminta membuat order baru.
+2. Di luar transaksi, Snap dipanggil. Jika berhasil → `OPEN` (token disimpan). Jika ditolak (4xx) → `FAILED`. Jika timeout atau 5xx → `AMBIGUOUS`, dan respons ke pelanggan `503 PAYMENT_UNAVAILABLE`.
+3. Percobaan `AMBIGUOUS` (atau `CREATING` yang macet lebih dari 2 menit) selalu direkonsiliasi lewat status API sebelum percobaan baru dibuat. Jika transaksinya tidak ada di Midtrans → `EXPIRED`.
+
+Penerapan status gateway (`applyStatus`, dipakai webhook, refresh, dan job):
+- Lock order lalu attempt, dalam urutan yang sama dengan `confirm_order_payment`.
+- `gross_amount` harus bilangan rupiah bulat yang sama dengan nominal attempt dan order. Jika berbeda → `AMOUNT_MISMATCH` dan tidak ada hak yang diberikan.
+- `settlement`, atau `capture` dengan fraud `accept` → `confirm_order_payment`: pembayaran VERIFIED, order PAID, tepat satu undangan DRAFT, event `FULFILLED`, dan `activation_deadline = paid_at + snapshot`. Percobaan lain dari order yang sama ditutup.
+- `pending`, `authorize`, atau `capture` dengan fraud `challenge` → tetap terbuka. `deny`/`failure`/`cancel`/`expire` hanya menutup attempt; order tetap PENDING dan bisa dicoba lagi.
+- Replay dan event basi tidak mengubah apa pun. Order PAID tidak pernah turun status.
+- Settlement kedua dengan transaksi lain → `DUPLICATE_SETTLEMENT`. Settlement setelah order EXPIRED → `LATE_SETTLEMENT`. Keduanya dicatat untuk review manual; kebijakan kompensasi masih terbuka (§21).
+- Webhook menjawab `200` hanya setelah event tersimpan dan diproses. Jika status API belum mengonfirmasi notifikasi "dibayar", atau status API sedang down → `503`, sehingga Midtrans mengirim ulang.
+
+Konfigurasi: `MIDTRANS_ENV` (`sandbox`/`production`) dan `MIDTRANS_SERVER_KEY` (prefix `SB-Mid-server-` untuk sandbox). Key yang tidak cocok dengan environment ditolak saat start. Tanpa key, endpoint pembayaran menjawab `503`. `MIDTRANS_CLIENT_KEY` hanya untuk frontend (Snap.js). `USER_APP_URL` dipakai sebagai URL finish Snap (`/dashboard?order=…`). Biaya gateway sudah termasuk dalam harga tampil dan tidak dihitung di backend.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.

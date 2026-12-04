@@ -46,6 +46,7 @@ export function createTestApi(db, modules) {
     allowedOrigins: () => new Set([appOrigin]),
     sameOrigin: () => "https://api.temuaku.test",
     authenticate: createAuthenticator({ authUser: fakeAuthUser, db }),
+    limiter: async () => true,
   });
   return async function call(method, path, { token = "alice.verified.token", body, headers = {}, status } = {}) {
     const init = { method, headers: { ...headers } };

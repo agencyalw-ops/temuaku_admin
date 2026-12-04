@@ -4,6 +4,8 @@ import { createSupabaseStorage, storageClient } from "../storage/supabase.mjs";
 import { requestOrigin } from "../admin-auth/client";
 import { ApiError, parseOrigins, userHttp } from "./http.mjs";
 import { createAuthenticator } from "./auth.mjs";
+import { createMidtrans, midtransConfig } from "./midtrans.mjs";
+import { createPaymentService } from "./payments.mjs";
 import { createUserRoutes } from "./routes.mjs";
 
 let services;
@@ -15,8 +17,11 @@ export function userServices() {
     if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) throw new ApiError(503, "SERVICE_UNAVAILABLE", "Konfigurasi API belum tersedia.");
     const pool = storagePool(env);
     const supabase = storageClient(env);
+    const transact = postgresTransaction(pool);
+    const payment = midtransConfig(env);
+    const appUrl = env.USER_APP_URL ? new URL(env.USER_APP_URL).origin : null;
     services = {
-      env, pool, transact: postgresTransaction(pool), supabase, storage: createSupabaseStorage(supabase),
+      env, pool, transact, supabase, storage: createSupabaseStorage(supabase),
       origins: parseOrigins(env.USER_APP_ORIGINS),
       authenticate: createAuthenticator({ authUser: token => supabase.auth.getUser(token), db: pool }),
       signOut: async (token, scope) => {
@@ -25,6 +30,12 @@ export function userServices() {
       },
       // Avatars may only point at this project's Storage or Google profile photos (OAuth).
       avatarHosts: new Set([new URL(env.SUPABASE_URL).hostname, "lh3.googleusercontent.com"]),
+      appUrl,
+      // Payments stay unavailable (503) until MIDTRANS_SERVER_KEY and MIDTRANS_ENV are configured.
+      payments: createPaymentService({
+        transact, gateway: payment && createMidtrans(payment),
+        finishUrl: orderId => appUrl ? appUrl + "/dashboard?order=" + orderId : undefined,
+      }),
     };
   }
   return services;

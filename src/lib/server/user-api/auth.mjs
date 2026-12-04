@@ -25,6 +25,7 @@ export function createAuthenticator({ authUser, db }) {
     return {
       id: user.id,
       email: profile.email,
+      name: profile.full_name,
       emailVerified: Boolean(user.email_confirmed_at),
       role: profile.role,
       status: profile.status,
