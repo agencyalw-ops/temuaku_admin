@@ -403,6 +403,43 @@ Belum bisa dijalankan di lingkungan ini (butuh kredensial atau infrastruktur, li
 - End-to-end browser pada frontend pelanggan. Yang sudah dilakukan: lint, build, dan smoke test dengan mock API katalog.
 - Uji pemulihan backup dan uji beban renderer publik.
 
+## §20 Urutan implementasi, setup, dan deliverable
+
+Status deliverable PRD §20:
+
+| Deliverable | Lokasi |
+| --- | --- |
+| Skema dan migrasi | `prisma/migrations/20261211000000_user_accounts`, `20261212000000_user_backend_schema`, `20261213000000_user_publication` (Prisma schema hanya dokumentasi) |
+| RLS dan kebijakan Storage | Tabel baru: RLS aktif tanpa grant ke `anon`/`authenticated` (diuji `security:test`). Bucket `invitation-media` privat; upload hanya lewat signed URL dari backend ke `customer/{id}/source`. |
+| Service bersama dan handler API | `src/lib/server/user-api/*` (§18), route `src/app/api/{user,catalog,webhooks,preview,internal}`, `src/app/[slug]` |
+| Test | `tests/user/*.test.mjs` (§19) |
+| Integrasi UI | Repo frontend, branch `user-backend` (§17) |
+| `.env.example` tanpa secret | Repo ini (backend) dan repo frontend (hanya nilai publik) |
+| Instruksi setup dan worker | Di bawah ini dan §16 |
+| Laporan sandbox Midtrans | Belum ada: butuh kredensial sandbox (§21) |
+| Rencana migrasi dan rollback | Di bawah ini |
+
+Setup, berurutan:
+1. Isi env backend dari `.env.example`: `USER_APP_ORIGINS`, `USER_APP_URL`, opsional `INVITATION_BASE_URL`, `MIDTRANS_ENV` + `MIDTRANS_SERVER_KEY`, `USER_PREVIEW_SECRET`, dan `USER_WORKER_SECRET` atau `CRON_SECRET`. Buat secret dengan `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+2. Terapkan migrasi ke database **development** dulu: `npx prisma migrate deploy`, lalu `npx prisma migrate status`.
+3. Jalankan seluruh test (§19) dan coba alur di frontend dengan Midtrans sandbox.
+4. Midtrans dashboard (sandbox, lalu produksi): Payment Notification URL = `{APP_ORIGIN}/api/webhooks/midtrans`. Finish redirect diisi otomatis per transaksi (`{USER_APP_URL}/dashboard?order=…`).
+5. Supabase Auth: Site URL = origin frontend; Redirect URLs memuat `{origin frontend}/auth/callback`; aktifkan konfirmasi email; aktifkan Google bila dipakai.
+6. Jadwalkan worker (§16) setiap 5–15 menit ke `/api/internal/jobs`.
+7. Frontend: isi `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, lalu deploy.
+8. Produksi hanya setelah keputusan §21 disetujui dan uji sandbox lulus.
+
+Rencana migrasi (lihat juga `docs/database.md`):
+- Cadangkan database produksi dan verifikasi backup di proyek terpisah sebelum `migrate deploy`.
+- Ketiga migrasi berjalan berurutan dan masing-masing dalam satu transaksi. Jika gagal: `npx prisma migrate status`, periksa skema, lalu `migrate resolve --rolled-back` hanya untuk migrasi yang benar-benar sudah di-rollback.
+- Ketiganya aditif terhadap data yang ada. `20261213` mengisi slug untuk undangan yang sudah pernah terbit sebelum menambahkan CHECK.
+
+Rollback bila migrasi berhasil tetapi harus diurungkan. Utamakan pemulihan backup atau migrasi korektif; langkah manual hanya untuk dev:
+- `20261213_user_publication`: hapus CHECK `invitations_published_slug_check`; hapus `trash_invitation`, `restore_invitation`, `normalize_slug_base`, `is_reserved_slug`; buat ulang `publish_invitation(uuid, uuid, timestamptz)` dari `20261207000000_business_policies`. Slug yang sudah dibuat tetap ada (permanen menurut kebijakan).
+- `20261212_user_backend_schema`: lihat "Rollback §04" di bawah.
+- `20261211_user_accounts`: hapus `ensure_customer_profile`, tabel `account_deletion_requests`, dan tipe `AccountDeletionStatus`. Profil pelanggan yang sudah dibuat tetap ada; profil itu baris biasa dengan role `USER`.
+- Kode: kembalikan deployment ke commit sebelum "user 02". Route pelanggan tidak dipakai admin, jadi aplikasi admin tetap berjalan.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.
