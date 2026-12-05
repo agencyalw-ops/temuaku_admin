@@ -188,7 +188,8 @@ export function renderDocument(input, { sectionKey, hiddenSections, context, ori
 
   const frame = tree.createDocumentFragment();
   const media = new Map(input.imageUrls);
-  for (const [name, urls] of context.photos) media.set(name, urls[0] ?? null);
+  // A design slot without a replacement keeps the template image; an empty customer photo field stays empty.
+  for (const [name, urls] of context.photos) if (urls[0] || !media.has(name)) media.set(name, urls[0] ?? null);
   const values = { ...context, images: media, components: new Set(input.manifest.components) };
   for (const section of sections) {
     const content = parseFragment(section.html);

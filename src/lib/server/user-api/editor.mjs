@@ -5,7 +5,7 @@
 // invitations.revision; a stale revision is rejected with 409 and nothing is overwritten.
 import { z } from "zod";
 import { readJson } from "../admin-api/http.mjs";
-import { fieldSchema, parseManifest, personalize } from "../templates/engine/manifest.mjs";
+import { customerFields, fieldSchema, parseManifest, personalize } from "../templates/engine/manifest.mjs";
 import { UserError, ok, route } from "./http.mjs";
 import { invitationActions, ownedInvitation } from "./invitations.mjs";
 
@@ -34,10 +34,10 @@ export async function attachedMedia(db, invitationId) {
 }
 
 export function editorFields(manifest) {
-  return manifest.fields.map(field => ({
+  return customerFields(manifest).map(field => ({
     key: field.key, type: field.type, label: field.label ?? field.key, required: field.required,
     ...(field.maxLength && { maxLength: field.maxLength }), ...(field.maxItems && { maxItems: field.maxItems }),
-    ...(mediaTypes[field.type] && { mediaType: mediaTypes[field.type] }),
+    ...(mediaTypes[field.type] && { mediaType: mediaTypes[field.type] }), ...(field.designSlot && { designSlot: field.designSlot }),
   }));
 }
 
@@ -53,7 +53,7 @@ export function validateContent(manifest, { personalization, sectionPreferences 
   const errors = {};
   const result = {};
   if (personalization !== undefined) {
-    const definitions = new Map(manifest.fields.map(field => [field.key, field]));
+    const definitions = new Map(customerFields(manifest).map(field => [field.key, field]));
     const byId = new Map(media.map(item => [item.id, item.media_type]));
     result.personalization = {};
     for (const [key, raw] of Object.entries(personalization)) {
@@ -95,7 +95,7 @@ export function validateContent(manifest, { personalization, sectionPreferences 
 // Complete validation before publication: required fields, required media and location, bundle limits.
 export function publicationIssues(manifest, personalization, media, { maxPhotos, maxMusicBytes }) {
   const issues = {};
-  for (const field of manifest.fields) {
+  for (const field of customerFields(manifest)) {
     const value = personalization[field.key];
     if (field.required && (value === undefined || value === "" || (Array.isArray(value) && !value.length))) {
       issues["personalization." + field.key] = (field.label ?? field.key) + " wajib diisi sebelum terbit.";
@@ -137,8 +137,8 @@ export async function editorState(db, row) {
     fields: editorFields(manifest),
     sections: editorSections(manifest, row.section_preferences),
     components: manifest.components,
-    // Template-owned image slots are controlled by the template, never by the customer.
-    templateImages: manifest.images.slots.map(slot => ({ slot: slot.slot, key: slot.key, readOnly: true })),
+    // Design image slots: replaceable through the matching image field (fields[].designSlot); empty keeps the design.
+    templateImages: manifest.images.slots.map(slot => ({ slot: slot.slot, key: slot.key, readOnly: false })),
     values: row.personalization, sectionPreferences: row.section_preferences,
     media: media.map(item => ({ id: item.id, type: item.media_type, slotKey: item.section_key, mimeType: item.mime_type,
       size: String(item.file_size), createdAt: item.created_at })),

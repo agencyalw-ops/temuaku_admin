@@ -123,8 +123,12 @@ test("§09 customer media in Supabase Storage", async t => {
   await t.test("wrong slots and missing uploads are rejected", async () => {
     const wrongSlot = await call("POST", base + "/upload-session", { body: { slotKey: "groom_name", mimeType: "image/jpeg", size: 100 } });
     assert.deepEqual([wrongSlot.status, wrongSlot.json.error.code], [422, "INVALID_INPUT"]);
-    const music = await call("POST", base + "/upload-session", { body: { slotKey: "track", mimeType: "audio/mpeg", size: 6_000_000 } });
-    assert.equal(music.status, 422, "music above the bundle size");
+    const missingSlot = await call("POST", base + "/upload-session", { body: { slotKey: "image_2", mimeType: "image/jpeg", size: 100 } });
+    assert.equal(missingSlot.status, 422, "only design slots the template has");
+    const music = await call("POST", base + "/upload-session", { body: { slotKey: "image_1", mimeType: "audio/mpeg", size: 100 } });
+    assert.equal(music.status, 422, "a design slot takes photos only");
+    const bigMusic = await call("POST", base + "/upload-session", { body: { slotKey: "track", mimeType: "audio/mpeg", size: 6_000_000 } });
+    assert.equal(bigMusic.status, 422, "music above the bundle size");
     const session = await call("POST", base + "/upload-session", { body: { slotKey: "track", mimeType: "audio/mpeg", size: 100 }, status: 201 });
     const early = await call("POST", base + "/complete", { body: { sessionId: session.json.data.sessionId } });
     assert.deepEqual([early.status, early.json.error.code], [409, "INVALID_STATE"]);

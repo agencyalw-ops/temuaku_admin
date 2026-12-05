@@ -80,6 +80,16 @@ const location = z.union([
   venue,
 ]);
 
+// Fields the customer can fill: the manifest fields plus one optional photo per design image slot (image_1..image_3,
+// keys the manifest reserves). An empty slot keeps the template's own image; a replacement counts toward the package
+// photo limit like any other photo.
+export function customerFields(manifest) {
+  const slots = (manifest?.images?.slots ?? []).map(slot => ({
+    key: "image_" + slot.slot, type: "image", required: false, label: slot.label ?? "Foto desain " + slot.slot, designSlot: slot.slot,
+  }));
+  return [...slots, ...(manifest?.fields ?? [])];
+}
+
 const previewValues = Object.freeze({
   groom_name: "Aditya", bride_name: "Anindya", mempelai: "Aditya & Anindya",
   event_date: "2027-01-15T10:00:00+07:00", event_location: "Jakarta",
@@ -144,7 +154,7 @@ export function personalize(manifest, input, { preview = false, draft = false, m
   const audio = new Map();
   let eventDate = null;
   let maps = null;
-  for (const definition of manifest.fields) {
+  for (const definition of customerFields(manifest)) {
     const raw = preview ? previewValue(definition) : Object.hasOwn(input, definition.key) ? input[definition.key] : undefined;
     if (raw === undefined && (!definition.required || preview || draft)) {
       if (["image", "images"].includes(definition.type)) photos.set(definition.key, []);

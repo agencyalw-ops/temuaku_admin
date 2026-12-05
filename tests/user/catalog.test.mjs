@@ -125,6 +125,12 @@ test("§05 public catalog and demo preview", async t => {
     assert.match(html, /img-src https:\/\/project\.supabase\.co data:/);
     assert.equal(defaults.text.groom_name, "Aditya");
     assert.equal(defaults.photos.cover_photo, null);
+    // Design images are replaceable too: a marker in the document, the template image as default.
+    const { manifest } = await one(db, "SELECT manifest FROM public.template_versions WHERE id=$1", [published[0].version_id]);
+    assert.deepEqual(detail.fields.filter(field => field.designSlot).map(field => [field.key, field.type]),
+      (manifest.images?.slots ?? []).map(slot => ["image_" + slot.slot, "image"]));
+    assert.doesNotMatch(html, /image-01\.webp/);
+    assert.match(defaults.photos.image_1, /image-01\.webp$/);
     assert.match(defaults.maps, /^https:\/\/www\.google\.com\/maps\/search\//);
     assert.ok(defaults.eventDateIso);
     assert.ok(Array.isArray(defaults.gallery));

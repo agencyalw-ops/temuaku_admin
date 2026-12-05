@@ -16,6 +16,7 @@ import { customerMediaKey } from "../storage/objects.mjs";
 import { checksum } from "../storage/verify.mjs";
 import { UserError, created, ok, route } from "./http.mjs";
 import { invitationActions, ownedInvitation } from "./invitations.mjs";
+import { customerFields } from "../templates/engine/manifest.mjs";
 import { loadManifest } from "./editor.mjs";
 
 export const photoTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -145,7 +146,7 @@ export function createMediaApi({ transact, storage, mediaLimits: limits }) {
           const row = await editable(db, actor.id, params.id);
           const type = photoTypes.includes(input.mimeType) ? "PHOTO" : "MUSIC";
           const manifest = await loadManifest(db, row.template_version_id);
-          const field = manifest.fields.find(item => item.key === input.slotKey);
+          const field = customerFields(manifest).find(item => item.key === input.slotKey);
           if (!field || !slotTypes[type].includes(field.type)) {
             throw new UserError("INVALID_INPUT", "Slot media tidak tersedia untuk template ini.", { slotKey: "Periksa nilai bidang ini." });
           }

@@ -191,6 +191,20 @@ test("password, private status and scope of customer media are enforced before r
   await assert.rejects(f.publicRender(request), allowedCode("BUNDLE_LIMIT"));
 });
 
+test("customers may replace a design image; an empty slot keeps the template image and replacements count as photos", async () => {
+  const f = fixture();
+  const design = await f.publicRender({ slug: "wedding" });
+  assert.match(design.html, /image-01\.webp/);
+  f.invitation.values = { ...f.invitation.values, image_1: ids.photo };
+  const replaced = await f.publicRender({ slug: "wedding" });
+  assert.doesNotMatch(replaced.html, /image-01\.webp/);
+  assert.ok(f.signatures.some(entry => entry.key === customerMediaKey(ids.customer, ids.invitation, "photos", ids.photo)));
+  f.invitation.values.photo_gallery = [ids.photo2, ids.photo3, ids.photo4, ids.photo5];
+  await assert.rejects(f.publicRender({ slug: "wedding" }), allowedCode("BUNDLE_LIMIT"));
+  // The admin preview and demo keep the design image.
+  assert.match((await f.engine.demo(ids.version)).html, /image-01\.webp/);
+});
+
 test("renderer fails safely for missing, tampered, and unsafe objects", async () => {
   const missing = fixture();
   missing.objects.delete(buckets.files + "/" + prefix + "sections/cover.html");

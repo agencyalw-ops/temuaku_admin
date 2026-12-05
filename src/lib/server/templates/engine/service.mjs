@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { buckets } from "../../storage/config.mjs";
 import { customerMediaKey } from "../../storage/objects.mjs";
-import { EngineError, personalize, previewContext } from "./manifest.mjs";
+import { EngineError, customerFields, personalize, previewContext } from "./manifest.mjs";
 import { checkedStorageUrl, createPackageLoader } from "./package.mjs";
 import { renderDocument } from "./render.mjs";
 
@@ -140,9 +140,10 @@ export function createTemplateEngine({ storage, storageUrl, limits, loadVersion,
         text: {}, photos: {}, gallery: sample.gallery, eventDateIso: sample.eventDate, maps: sample.maps,
       };
       const context = { ...sample, text: new Map(sample.text), photos: new Map(sample.photos) };
-      for (const definition of information.manifest.fields) {
+      for (const definition of customerFields(information.manifest)) {
         if (["image", "images"].includes(definition.type)) {
-          defaults.photos[definition.key] = sample.photos.get(definition.key)?.[0] ?? null;
+          // Default: the sample photo, or for a design slot the template's own image.
+          defaults.photos[definition.key] = sample.photos.get(definition.key)?.[0] ?? information.imageUrls.get(definition.key) ?? null;
           if (definition.type === "image") context.photos.set(definition.key, [tryOnToken("p:" + definition.key)]);
         } else if (definition.type !== "audio") {
           defaults.text[definition.key] = sample.text.get(definition.key) ?? "";

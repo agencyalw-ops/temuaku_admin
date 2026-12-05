@@ -123,12 +123,13 @@ Setiap aksi (`edit`, `uploadMedia`, `preview`, `publish`, `unpublish`, `trash`, 
 
 | Endpoint | Aturan |
 | --- | --- |
-| `GET /api/user/invitations/[id]/editor` | Skema dinamis dari manifest v2 versi yang dipin: `fields` (key, type, label, required, maxLength/maxItems, mediaType), `sections` (urutan kanonik, required, visible), `components`, `templateImages` (slot template, read-only), `limits` dan pemakaian foto/musik, `values`, `media`, `derived` (`eventDateIso`, `mapsUrl` dari server), dan `completeness` (siap terbit + isu per field). |
+| `GET /api/user/invitations/[id]/editor` | Skema dinamis dari manifest v2 versi yang dipin: `fields` (key, type, label, required, maxLength/maxItems, mediaType, `designSlot`), `sections` (urutan kanonik, required, visible), `components`, `templateImages` (slot desain template, bisa diganti lewat field `image_N`), `limits` dan pemakaian foto/musik, `values`, `media`, `derived` (`eventDateIso`, `mapsUrl` dari server), dan `completeness` (siap terbit + isu per field). |
 | `PATCH /api/user/invitations/[id]/content` | `{revision, personalization?, sectionPreferences?}` mengganti objek secara utuh. Revision basi → `409 STALE_REVISION` tanpa menimpa apa pun. Respons berisi `revision` baru dan status editor. |
 | `POST /api/user/invitations/[id]/reset` | `{revision, confirm:true}` mengosongkan isian dan menampilkan semua section opsional. Media tetap terlampir (bisa dihapus lewat §09); tidak ada penghapusan Storage di sini. |
 
 Validasi (memakai `fieldSchema` engine yang sama dengan renderer):
-- Key yang tidak ada di manifest ditolak, termasuk slot template `image_1..3` dan field turunan `event_date_iso`/`maps_url`.
+- Key yang tidak ada di manifest ditolak, termasuk field turunan `event_date_iso`/`maps_url`.
+- Foto desain template bisa diganti pembeli: setiap slot `images.slots[]` muncul di `fields` sebagai field `image` opsional `image_N` (label dari slot, mis. "Foto cover"; `designSlot: N`), didahulukan sebelum field manifest. Media di-upload dengan `slotKey: "image_N"`, lalu id-nya disimpan sebagai nilai field. Bila kosong, template tetap memakai foto desainnya. Foto pengganti dihitung dalam kuota foto paket (`max_photos`). Katalog (`fields`) dan Coba edit memakai daftar yang sama (`customerFields`).
 - Teks tanpa markup HTML (`<tag`) dan karakter kontrol; field `text` satu baris.
 - `date` ISO, `datetime` ISO dengan offset.
 - `location` = `{venue, address?, latitude?, longitude?}`. Label dan tautan Google Maps disusun server; URL dari pelanggan ditolak.

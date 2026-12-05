@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { buckets } from "../storage/config.mjs";
 import { validateObjectKey } from "../storage/objects.mjs";
+import { customerFields } from "../templates/engine/manifest.mjs";
 import { UserError, ok, page, route } from "./http.mjs";
 
 export const catalogQuery = z.strictObject({
@@ -93,10 +94,11 @@ export function createCatalogQueries({ db, storageOrigin }) {
         sections: (manifest.sections ?? []).filter(section => section.enabled)
           .sort((a, b) => a.order - b.order).map(section => ({ key: section.key, required: section.required })),
         components: manifest.components ?? [],
-        // Field definitions of the manifest, for the "Coba edit" form (labels and types only, no values).
-        fields: (manifest.fields ?? []).map(field => ({
+        // Customer fields (manifest fields and replaceable design photos), for the "Coba edit" form: labels and types only.
+        fields: customerFields(manifest).map(field => ({
           key: field.key, type: field.type, label: field.label ?? null, required: Boolean(field.required),
           ...(field.maxLength && { maxLength: field.maxLength }), ...(field.maxItems && { maxItems: field.maxItems }),
+          ...(field.designSlot && { designSlot: field.designSlot }),
         })),
         bundles: bundles.map(bundle => ({
           id: bundle.id, slug: bundle.slug, name: bundle.name, description: bundle.description, price: money(bundle.price),

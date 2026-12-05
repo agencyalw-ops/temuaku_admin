@@ -24,10 +24,12 @@ test("§08 invitation editor and personalization", async t => {
     const { json } = await call("GET", path + "/editor", { status: 200 });
     const editor = json.data;
     assert.equal(editor.revision, 0);
-    assert.deepEqual(editor.fields.map(field => field.key), manifest.fields.map(field => field.key));
+    // Design image slots come first as optional photo fields the customer may replace.
+    assert.deepEqual(editor.fields.map(field => field.key), ["image_1", ...manifest.fields.map(field => field.key)]);
+    assert.deepEqual(editor.fields[0], { key: "image_1", type: "image", label: "Foto desain 1", required: false, mediaType: "PHOTO", designSlot: 1 });
     assert.equal(editor.fields.find(field => field.key === "photo_gallery").mediaType, "PHOTO");
     assert.deepEqual(editor.sections.map(section => section.key), ["cover", "event", "gallery"]);
-    assert.deepEqual(editor.templateImages, [{ slot: 1, key: "image_1", readOnly: true }]);
+    assert.deepEqual(editor.templateImages, [{ slot: 1, key: "image_1", readOnly: false }]);
     assert.deepEqual(editor.limits, { maxPhotos: 4, maxMusicBytes: "5000000", photosUsed: 0, musicUsed: 0 });
     assert.equal(editor.completeness.ready, false);
     assert.ok(editor.completeness.issues["personalization.groom_name"]);
