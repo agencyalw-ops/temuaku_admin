@@ -35,6 +35,7 @@ Standar file:
 Penyesuaian otomatis selalu dilaporkan:
 
 - Pembungkus dokumen dan metadata `<head>` dilepas.
+- Elemen yang membungkus section (mis. `<main class="tema">`) dan kelas pada `<body>` dipertahankan di sekitar setiap section, sehingga CSS seperti `.tema section` tetap berlaku. Id pembungkus menjadi kelas `tpl-root-<id>` dan selector `#id` ditulis ulang.
 - `script`, `iframe`, `svg`, form, dan media dihapus beserta isinya. Tag lain di luar allowlist dilepas, teksnya dipertahankan.
 - Atribut `on*`, `target`, `srcset`, dan atribut lain di luar allowlist dihapus. Atribut `style` dipindah ke kelas `tpl-inline-*` dengan `!important`.
 - Tautan eksternal menjadi `#`.

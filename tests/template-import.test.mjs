@@ -90,3 +90,22 @@ test("problems that cannot be fixed safely are reported instead of guessed", () 
     assert.match(result.issues.join("\n"), pattern, name);
   }
 });
+
+test("wrappers that scope the CSS stay around every section, ids become classes", () => {
+  const result = valid(`<!doctype html><html><head><style>
+    .raras{max-width:760px} .raras section{padding:76px 24px} #app .cover{color:red} main.raras > section{margin:0}
+    </style></head><body class="theme"><div id="app"><main class="raras" lang="id"><section class="cover" data-section="cover"><h1>A</h1></section>
+    <section class="closing" data-section="closing"><p>B</p></section></main></div><footer>Akhir</footer></body></html>`);
+  assert.deepEqual(result.sections.map(row => row.key), ["cover", "closing", "footer"]);
+  assert.equal(result.sections[0].html,
+    `<div class="theme"><div class="tpl-root-app"><main class="raras" lang="id"><section class="cover" data-section="cover"><h1>A</h1></section></main></div></div>`);
+  assert.match(result.sections[1].html, /^<div class="theme"><div class="tpl-root-app"><main class="raras" lang="id"><section class="closing"/);
+  // Content outside the inner wrappers keeps only the wrappers it was really inside.
+  assert.match(result.sections[2].html, /^<div class="theme"><footer data-section="footer">Akhir<\/footer><\/div>$/);
+  assert.match(result.css, /\.tpl-root-app \.cover\{color:red\}/);
+  assert.doesNotMatch(result.css, /#app/);
+  assert.match(result.css, /\.raras section\{padding:76px 24px\}/);
+  assert.ok(result.changes.some(text => text.includes("dipertahankan") && text.includes("<main.raras>")));
+  // A plain <body> adds no wrapper.
+  assert.equal(valid(`<body><section data-section="a"><p>x</p></section></body>`).sections[0].html, `<section data-section="a"><p>x</p></section>`);
+});

@@ -90,7 +90,7 @@ function createContext() {
   return {
     issues: [], changes: [], removedTags: new Map(), unwrappedTags: new Map(), removedAttributes: new Map(),
     links: 0, mapLinks: 0, inline: [], textFields: new Map(), photoFields: new Set(), components: new Set(),
-    usesMaps: false, comments: 0,
+    usesMaps: false, comments: 0, wrapperIds: new Map(),
   };
 }
 
@@ -241,33 +241,69 @@ const meaningful = node => isElement(node)
 
 // Outermost <section>/[data-section] elements are sections. Content outside them (a nav or footer) becomes its own
 // section in document order. Without any section marker, the whole body is one section.
+// Elements that wrap sections (and a class on <body>) are kept as each section's ancestor chain: templates commonly
+// scope every rule under a root class (".theme section", ".theme *"), which only matches when the section still sits
+// inside an element with that class. A wrapper id would repeat in every section, so it becomes the class
+// "tpl-root-<id>" and #id selectors are rewritten to it (see cleanCss).
+function wrapperOf(ctx, node, tagName) {
+  const classes = (attribute(node, "class") ?? "").split(/\s+/).filter(name => /^-?[A-Za-z_][A-Za-z0-9_-]*$/.test(name));
+  const id = attribute(node, "id");
+  if (id && /^[A-Za-z][A-Za-z0-9_-]*$/.test(id)) {
+    const className = "tpl-root-" + id;
+    ctx.wrapperIds.set(id, className);
+    classes.push(className);
+  }
+  const attrs = classes.length ? [{ name: "class", value: [...new Set(classes)].join(" ") }] : [];
+  for (const name of ["lang", "dir", "role"]) {
+    const value = attribute(node, name);
+    if (value !== undefined) attrs.push({ name, value });
+  }
+  return attrs.length ? { tagName, attrs } : null;
+}
+
 function splitSections(ctx, body) {
   const blocks = [];
   const wrappers = [];
   const hasSection = node => [...elements(node)].some(sectionLike);
-  function visit(node) {
+  const root = wrapperOf(ctx, body, "div");
+  const top = root ? [root] : [];
+  if (root) wrappers.push(describe(body));
+  function visit(node, chain) {
     let stray = [];
     const flush = () => {
-      if (stray.some(meaningful)) blocks.push({ nodes: stray });
+      if (stray.some(meaningful)) blocks.push({ nodes: stray, chain });
       stray = [];
     };
     for (const child of [...node.childNodes]) {
-      if (isElement(child) && sectionLike(child)) { flush(); blocks.push({ nodes: [child], marked: true }); }
+      if (isElement(child) && sectionLike(child)) { flush(); blocks.push({ nodes: [child], marked: true, chain }); }
       else if (isElement(child) && hasSection(child)) {
         flush();
-        if (attribute(child, "class") || attribute(child, "id")) wrappers.push(describe(child));
-        visit(child);
+        const wrapper = wrapperOf(ctx, child, htmlTags.has(child.tagName) ? child.tagName : "div");
+        if (wrapper) wrappers.push(describe(child));
+        visit(child, wrapper ? [...chain, wrapper] : chain);
       } else stray.push(child);
     }
     flush();
   }
-  if ([...elements(body)].some(sectionLike)) visit(body);
-  else if ((body.childNodes ?? []).some(meaningful)) blocks.push({ nodes: [...body.childNodes] });
+  if ([...elements(body)].some(sectionLike)) visit(body, top);
+  else if ((body.childNodes ?? []).some(meaningful)) blocks.push({ nodes: [...body.childNodes], chain: top });
   if (wrappers.length) {
-    ctx.changes.push("Pembungkus " + [...new Set(wrappers)].join(", ") + " dilepas karena setiap section disimpan terpisah. " +
-      "Pindahkan gayanya ke selector section bila tampilannya berubah.");
+    ctx.changes.push("Pembungkus " + [...new Set(wrappers)].join(", ") + " dipertahankan di dalam setiap section " +
+      "agar selector CSS yang memakainya (mis. \".kelas section\") tetap berlaku.");
   }
   return blocks;
+}
+
+// Rebuilds the wrapper chain around one section root (fresh elements per section).
+function wrapSection(root, chain = []) {
+  let node = root;
+  for (const { tagName, attrs } of [...chain].reverse()) {
+    const element = tree.createElement(tagName, "http://www.w3.org/1999/xhtml", attrs.map(entry => ({ ...entry })));
+    if (node.parentNode) tree.detachNode(node);
+    tree.appendChild(element, node);
+    node = element;
+  }
+  return serializeOuter(node);
 }
 
 function sectionRoot(block) {
@@ -307,7 +343,7 @@ function describeSections(ctx, blocks, maxSections) {
     const words = [key, ...classes].join(" ").toLowerCase().split(/[^a-z]+/).filter(Boolean);
     return {
       key, name: title && !title.includes("{{") && title.length <= 60 ? title : titleCase(key),
-      type: guessType(words, root), required: false, enabled: true, html: serializeOuter(root),
+      type: guessType(words, root), required: false, enabled: true, html: wrapSection(root, block.chain),
     };
   });
   if (!sections.length) issue(ctx, "File tidak memiliki konten di dalam <body>.");
@@ -326,6 +362,12 @@ function cleanCss(ctx, text) {
   const removedImages = new Set();
   walk(ast, {
     enter(node, item, list) {
+      // #wrapper selectors follow the wrapper id that became a class (see splitSections).
+      if (node.type === "IdSelector" && ctx.wrapperIds.has(node.name)) {
+        node.type = "ClassSelector";
+        node.name = ctx.wrapperIds.get(node.name);
+        return;
+      }
       // Unparseable CSS is dropped as a whole rule or declaration, never patched into something half-valid.
       if (node.type === "Raw" && list) { broken++; list.remove(item); return walk.skip; }
       if (node.type === "Rule" && list && hasRaw(node.prelude)) { broken++; list.remove(item); return walk.skip; }
