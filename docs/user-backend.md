@@ -325,6 +325,36 @@ Konfigurasi yang harus cocok:
 - Frontend: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (lihat `.env.example` di repo frontend).
 - Supabase Auth: Site URL = origin frontend; Redirect URLs memuat `{origin}/auth/callback`. Provider Google diaktifkan bila dipakai.
 
+## §18 Struktur modul
+
+PRD §18 mengusulkan `src/modules/*`. Repo ini sudah memakai `src/lib/server/*` untuk admin, jadi modul pelanggan mengikuti pola yang sama agar admin dan pelanggan berbagi helper, storage, dan engine yang sama. Pemetaannya:
+
+| Modul PRD | Lokasi di repo |
+| --- | --- |
+| `catalog/` | `src/lib/server/user-api/catalog.mjs`, `catalog-runtime.js`; route `src/app/api/catalog/[...path]` |
+| `customers/` | `user-api/profile.mjs`, `user-api/auth.mjs`; dashboard di `user-api/orders.mjs` |
+| `checkout/` | `user-api/checkout.mjs` (quote, voucher, order) |
+| `orders/` | `user-api/orders.mjs` (riwayat, detail, invoice) |
+| `payments/` | `user-api/payments.mjs` (Snap, webhook, rekonsiliasi), `user-api/midtrans.mjs` (adapter); route `src/app/api/webhooks/midtrans` |
+| `invitations/` | `user-api/invitations.mjs` (state, aksi), `editor.mjs`, `publication.mjs`, `slug.mjs`, `public-invitation.mjs` (render publik dan pratinjau); route `src/app/[slug]`, `src/app/api/preview/[token]` |
+| `media/` | `user-api/media.mjs` |
+| `extensions/` | `user-api/extension.mjs` |
+| `refunds/` | `user-api/refunds.mjs` |
+| `jobs/` | `user-api/jobs.mjs`, `worker-runtime.js`, `scripts/user-jobs.mjs`; route `src/app/api/internal/jobs` |
+| `lib/auth/` | `user-api/auth.mjs` (bearer Supabase), `src/lib/server/admin-auth/` (admin) |
+| `lib/storage/` | `src/lib/server/storage/` (dipakai bersama) |
+| `lib/template-engine/` | `src/lib/server/templates/engine/` (dipakai bersama) |
+| `prisma.*` | `prisma/schema.prisma` hanya dokumentasi; skema berlaku ada di `prisma/migrations/*/migration.sql` |
+
+Lapisan dalam setiap modul:
+- **Handler tipis.** `route(method, pattern, handler, options)` di `user-api/http.mjs` menangani auth, CORS, rate limit, dan format respons. Handler hanya membaca input dan memanggil service.
+- **Validasi.** Skema zod di setiap modul (`strictObject`, field tak dikenal ditolak) dan `readJson` dengan batas ukuran.
+- **Service.** Factory `createXxxApi({ transact, ... })` berisi logika bisnis. Ketergantungan luar (Storage, Midtrans, engine) disuntikkan dari `user-api/runtime.js`, sehingga test memakai PGlite dan fake.
+- **Persistensi.** SQL langsung di service untuk baca/tulis sederhana. Aturan yang harus atomik (order, konfirmasi bayar, terbit, refund, perpanjangan, purge) ada di fungsi PostgreSQL di migrasi. Fungsi itu dipakai admin dan pelanggan; otorisasinya berbeda (pemilik vs admin), aturannya sama.
+- **Bersama.** `http.mjs`, `routes.mjs`, `idempotency.mjs`, `db-errors.mjs`, `observability.mjs`.
+
+Perbedaan dari usulan PRD: tidak ada lapisan repository terpisah. Query sudah dibatasi pemilik di satu tempat (`ownedInvitation`, `ownedOrder`), dan aturan transaksional berada di database. Menambah lapisan repository hanya akan memindahkan SQL tanpa menambah jaminan.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.
