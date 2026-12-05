@@ -440,6 +440,58 @@ Rollback bila migrasi berhasil tetapi harus diurungkan. Utamakan pemulihan backu
 - `20261211_user_accounts`: hapus `ensure_customer_profile`, tabel `account_deletion_requests`, dan tipe `AccountDeletionStatus`. Profil pelanggan yang sudah dibuat tetap ada; profil itu baris biasa dengan role `USER`.
 - Kode: kembalikan deployment ke commit sebelum "user 02". Route pelanggan tidak dipakai admin, jadi aplikasi admin tetap berjalan.
 
+## §21 Keputusan terbuka dan blocker produksi
+
+Tidak ada kebijakan TBD yang difinalkan diam-diam. Kolom "Perilaku sekarang" adalah default teknis yang sudah ada di kode (sebagian besar dari kebijakan admin PRD 08) dan **perlu disetujui** sebelum menyentuh uang, akses, atau penghapusan pelanggan sungguhan.
+
+### Kebijakan bisnis yang perlu diputuskan
+
+| Topik | Perilaku sekarang | Yang perlu diputuskan |
+| --- | --- | --- |
+| Topologi deployment | Monolit modular di repo admin (satu deployment, satu proyek Supabase). Frontend pelanggan di repo terpisah yang memanggil API lewat CORS. | Konfirmasi domain produksi: app pelanggan, API, dan domain tautan undangan (`INVITATION_BASE_URL`). |
+| Harga paket, jendela aktivasi, harga dan durasi perpanjangan | Diambil dari data `bundles` (dikelola admin); seed memakai `BASIC_*`. | Angka final per paket. |
+| Perpanjangan untuk template ARCHIVED | Ditolak hanya bila template REMOVED; ARCHIVED masih bisa diperpanjang. | Apakah ARCHIVED juga ditolak. |
+| Batas aktivasi lewat | Terbit diblokir (`DEADLINE_PASSED`, "hubungi admin"), order tetap PAID, tidak ada refund otomatis. Job menandai EXPIRED dan konten di-purge 30 hari kemudian (aturan admin). | Hasil akhirnya: hangus, perpanjangan batas, atau refund. |
+| Refund setelah terbit | Ditolak dengan `POLICY_PENDING` (diarahkan ke admin). | Boleh atau tidak, dan persentasenya. |
+| Refund perpanjangan | Ditolak dengan `POLICY_PENDING`. | Boleh atau tidak. |
+| Pembulatan refund | 80% dibulatkan ke bawah per `refund.rounding_unit` (default 1000). | Konfirmasi persentase dan unit. |
+| Dukungan refund per metode bayar | Refund diproses oleh layanan admin. | Metode Midtrans yang bisa direfund otomatis vs manual. |
+| Masa berlaku attempt bayar | Order PENDING kedaluwarsa setelah `order.pending_ttl_minutes` (default 1440). | Konfirmasi durasi. |
+| Settlement terlambat / ganda / selisih nominal | Tidak memberi hak pakai baru; dicatat dan memicu alert `PAYMENT_MANUAL_REVIEW`. | Kompensasi (refund atau aktivasi manual) dan siapa yang memproses. |
+| Overlap kedaluwarsa dan Sampah | "Retensi terlama menang": `purge_at` = maks(trash + 30 hari, expiry + 30 hari). Ini berbeda dari usulan PRD §10 (tenggat lebih awal). | Pilih salah satu. |
+| Pulihkan dari Sampah | Kembali tidak terbit dengan expiry asli; timer tidak dijeda selama di Sampah. | Konfirmasi. |
+| Retensi draf | Draf di Sampah di-purge 30 hari setelah dibuang. | Konfirmasi. |
+| Penghapusan akun dan backup | Hanya mencatat permintaan; tidak ada data yang dihapus otomatis. | Prosedur penghapusan, retensi backup, dan apa yang dianonimkan. |
+| Retensi catatan finansial | Order, pembayaran, refund, dan snapshot disimpan tanpa batas waktu, juga setelah purge. | Tinjauan hukum (masa simpan dan anonimisasi). |
+| Batas foto dan audio | Foto ≤ min(`STORAGE_MAX_MEDIA_BYTES`, 15 MB), input ≤ 50 MP, disimpan WebP sisi terpanjang 2560 px. Musik mengikuti `max_music_size` paket. | Angka final. |
+| Cara menghitung slot foto | Total foto per undangan di semua field, termasuk reservasi upload yang belum selesai. | Konfirmasi (bukan per section). |
+| Proteksi kata sandi undangan | Tidak dibuat; UI tidak menjanjikannya. | Apakah fitur ini ada. |
+| Latensi pencabutan media publik | Signed URL media publik dan pratinjau berlaku maks. 5 menit setelah halaman dibuka. | Konfirmasi bahwa 5 menit dapat diterima. |
+| Slug | Otomatis dari nama pasangan, sufiks acak 5 heksa bila bentrok, daftar kata terlarang, tidak bisa diubah, tidak pernah dipakai ulang (tombstone, juga setelah purge). | Konfirmasi; termasuk apakah pelanggan boleh memilih slug. |
+| Akun ditangguhkan | Hanya baca (mutasi 403). Undangan publiknya disembunyikan dengan halaman 404 generik. | Konfirmasi, termasuk perlakuan pesanan PENDING. |
+| Field wajib manifest pernikahan | Mengikuti `required` di manifest setiap template. | Daftar minimum field wajib untuk template pernikahan. |
+| Reset isian | Mengosongkan isian dan menampilkan semua bagian; media tetap terlampir. | Konfirmasi. |
+| Masa reservasi voucher | Kuota dihitung untuk order PENDING, PAID, dan REFUNDED. Order PENDING menahan kuota sampai kedaluwarsa (`order.pending_ttl_minutes`); order gagal, kedaluwarsa, atau batal melepasnya. | Konfirmasi lama reservasi voucher. |
+
+### Blocker sebelum produksi (perlu tindakan pemilik)
+
+1. **Kredensial**, diisi langsung di env deployment, bukan di repo:
+   - Midtrans sandbox, lalu produksi (`MIDTRANS_SERVER_KEY`, `MIDTRANS_ENV`).
+   - `USER_PREVIEW_SECRET` dan `USER_WORKER_SECRET` (atau `CRON_SECRET`).
+   - `USER_APP_ORIGINS` dan `USER_APP_URL`.
+   - Env publik frontend.
+2. **Migrasi Supabase** `20261211`, `20261212`, `20261213`: belum diterapkan. Terapkan ke dev dulu, lalu produksi setelah backup (§20). Perlu konfirmasi eksplisit sebelum dijalankan.
+3. **Supabase Auth:** Site URL, Redirect URL `/auth/callback`, konfirmasi email, dan provider Google.
+4. **Midtrans dashboard:** Notification URL `{APP_ORIGIN}/api/webhooks/midtrans`.
+5. **Penjadwal worker** untuk `/api/internal/jobs` (§16).
+6. **Pengujian yang belum bisa dilakukan di sini:**
+   - Alur sandbox Midtrans end-to-end beserta laporannya.
+   - E2E browser pada frontend dengan backend sungguhan.
+   - Uji pemulihan backup.
+   - Uji beban renderer publik.
+7. **Keamanan:** rotasi kata sandi super admin yang pernah dibagikan selama pengembangan.
+8. **Rilis:** merge ke `main` memicu deploy produksi. Merge hanya setelah poin 1–7 dan keputusan di atas disetujui.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.
