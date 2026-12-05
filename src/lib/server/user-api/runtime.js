@@ -4,6 +4,7 @@ import { createSupabaseStorage, storageClient } from "../storage/supabase.mjs";
 import { readStorageLimits } from "../storage/config.mjs";
 import { customerMediaLimits } from "./media.mjs";
 import { createPreviewTokens } from "./public-invitation.mjs";
+import { createLogger } from "./observability.mjs";
 import { createHmac } from "node:crypto";
 import { requestOrigin } from "../admin-auth/client";
 import { ApiError, parseOrigins, userHttp } from "./http.mjs";
@@ -47,7 +48,7 @@ export function userServices() {
         createHmac("sha256", env.SUPABASE_SECRET_KEY).update("temuaku-preview-v1").digest("hex")),
       // Payments stay unavailable (503) until MIDTRANS_SERVER_KEY and MIDTRANS_ENV are configured.
       payments: createPaymentService({
-        transact, gateway: payment && createMidtrans(payment),
+        transact, gateway: payment && createMidtrans(payment), log: createLogger("payments"),
         finishUrl: orderId => appUrl ? appUrl + "/dashboard?order=" + orderId : undefined,
       }),
     };

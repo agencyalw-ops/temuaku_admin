@@ -86,7 +86,8 @@ export function userHttp({ routes, authenticate, allowedOrigins, sameOrigin, lim
     const requestId = randomUUID();
     const origin = request.headers.get("Origin");
     const trusted = origin && (allowedOrigins().has(origin) || origin === sameOrigin(request)) ? origin : null;
-    const headers = { "Cache-Control": "private, no-store", "X-Request-Id": requestId, ...corsHeaders(trusted) };
+    const headers = { "Cache-Control": "private, no-store", "X-Request-Id": requestId, "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer", ...corsHeaders(trusted) };
     try {
       if (origin && !trusted) throw new ApiError(403, "ORIGIN_DENIED", "Asal permintaan tidak diizinkan.");
       if (request.method === "OPTIONS") {

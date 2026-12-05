@@ -235,6 +235,34 @@ Kebijakan yang dipakai (sudah diputuskan di PRD admin 08):
 
 Alur: pelanggan mengajukan → `REQUESTED` (undangan dikunci dari terbit pertama selama refund aktif) → admin meninjau (`APPROVED`/`REJECTED` + catatan) → layanan admin memproses ke gateway (`PROCESSING`) → `COMPLETED` setelah hasil terverifikasi (order dan pembayaran `REFUNDED`, undangan `REVOKED`) atau `FAILED` untuk review manual. Hak pakai tidak dicabut hanya karena permintaan. Setelah `REJECTED`/`FAILED` pelanggan dapat mengajukan lagi. Pelanggan tidak pernah memanggil API refund gateway.
 
+## §15 Keamanan, konkurensi, dan observabilitas
+
+Keamanan:
+- **Database deny-by-default.** Semua tabel `public` memakai RLS. Klien (`anon`, `authenticated`) hanya bisa membaca katalog publik dan profil sendiri, dan tidak bisa menjalankan fungsi database. Ini diuji untuk semua migrasi di `tests/security.test.mjs`. Backend memakai koneksi server, jadi kepemilikan dan peran selalu dicek eksplisit di kode dan di fungsi database (`owner`, `user_id`).
+- **Tulis hanya lewat API.** Pelanggan tidak bisa menulis status order/pembayaran, timestamp hak pakai, metadata template, atau audit secara langsung. Body memakai skema Zod `strict`, sehingga field seperti `status` atau `expiredAt` ditolak (`422`).
+- **CSRF dan CORS.** Token bearer tidak dikirim otomatis oleh browser, jadi tidak ada vektor CSRF berbasis cookie. CORS dibatasi ke `USER_APP_ORIGINS`; origin lain ditolak sebelum handler berjalan.
+- **Header.** `X-Request-Id`, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. Halaman HTML memakai CSP dengan nonce, `noindex`, dan `frame-ancestors` terbatas.
+- **Rate limit.** Dibagi per grup per akun atau IP lewat `admin_rate_hit` (fallback in-memory). Contoh: order 10/menit, pembayaran 10/menit, media 30/menit, refund 5/menit, halaman publik 120/menit per IP.
+- **SSRF.** Server hanya membaca object key yang dibuat sendiri di bucket yang diizinkan (`validateObjectKey`, `checkedStorageUrl`). URL dari pelanggan tidak pernah di-fetch; avatar dibatasi ke host yang dikenal.
+- **Upload.** Ukuran dicek sebelum dan sesudah, isi diverifikasi, foto di-encode ulang, kunci dibuat server, penulisan create-only.
+
+Konkurensi:
+- Idempotency key per aktor + operasi (`idempotency_keys`, advisory lock).
+- Urutan lock konsisten: baris undangan → order/refund → baris anak. Berlaku untuk settlement, terbit, refund, perpanjangan, purge, dan media.
+- Panggilan jaringan (Midtrans, Storage, sharp) di luar transaksi; kegagalan lintas layanan diselesaikan oleh job/rekonsiliasi (§16).
+
+Observabilitas (`observability.mjs`):
+- **Log.** `createLogger(label)` menulis satu baris JSON per kejadian dan menyaring token/JWT, secret, tanda tangan, kata sandi, email, isi personalisasi, nama pasangan, dan payload. Yang tersisa: `requestId`, `orderId`, `attemptRef`, dan kode error. Transisi siklus hidup tercatat di `entitlement_events`, dan notifikasi pembayaran di `payment_events` (payload sudah disaring).
+- **Metrik.** `operationalMetrics(db)` selalu dihitung dari database:
+  - pembayaran: order PENDING > 24 jam, attempt ambigu/lewat waktu, webhook gagal + umur tertua, pembayaran perlu review manual, perpanjangan terbayar yang belum diterapkan;
+  - upload: reservasi kedaluwarsa;
+  - Storage: job pending/gagal + umur antrian;
+  - siklus hidup: kedaluwarsa/aktivasi yang tertinggal, purge terlambat;
+  - refund: terbuka/gagal + umur.
+- **Alert.** `alerts(metrics)` mengubah metrik menjadi peringatan berkode (`PAYMENT_MANUAL_REVIEW`, `EXTENSION_NOT_APPLIED`, `WEBHOOK_BACKLOG`, `STORAGE_JOB_FAILED`, `PURGE_OVERDUE`, dll.). Keduanya diekspos lewat endpoint worker terlindungi (§16).
+
+Operasional yang tetap menjadi tanggung jawab tim: backup dan pemulihan Supabase, rotasi secret (Midtrans, Supabase, `USER_PREVIEW_SECRET`, secret worker), least privilege, tidak ada migrasi destruktif di produksi, dan tinjauan hukum/bisnis untuk retensi data finansial dan personal (§21).
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.

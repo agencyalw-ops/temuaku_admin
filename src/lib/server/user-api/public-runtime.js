@@ -1,5 +1,6 @@
 import "server-only";
 import { engineServices } from "../templates/engine";
+import { createLogger } from "./observability.mjs";
 import { createPreviewHandler, createPublicInvitationHandler } from "./public-invitation.mjs";
 import { sharedLimiter, userServices } from "./runtime";
 
@@ -10,10 +11,11 @@ function build() {
     const services = userServices();
     const { engine } = engineServices();
     handlers = {
-      invitation: createPublicInvitationHandler({ db: services.pool, engine, homeUrl: services.homeUrl, limiter: sharedLimiter() }),
+      invitation: createPublicInvitationHandler({ db: services.pool, engine, homeUrl: services.homeUrl, limiter: sharedLimiter(),
+        log: createLogger("public-invitation") }),
       preview: createPreviewHandler({
         transact: services.transact, engine, previewTokens: services.previewTokens,
-        frameAncestors: () => services.origins, homeUrl: services.homeUrl,
+        frameAncestors: () => services.origins, homeUrl: services.homeUrl, log: createLogger("owner-preview"),
       }),
     };
   }
