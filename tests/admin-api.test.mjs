@@ -44,6 +44,8 @@ function testStorage() {
       if(read(bucket,key)) throw new StorageError("OBJECT_EXISTS","File sudah ada.");
       files.set(bucket+"/"+key,file);
     },
+    async deleteObject(bucket,key){files.delete(bucket+"/"+key);},
+    keys(){return [...files.keys()];},
   };
 }
 
@@ -55,7 +57,7 @@ test("admin API integration on PostgreSQL", async t=>{
     "migrations/20261205000000_admin_editor_state/migration.sql","migrations/20261206000000_business_operations/migration.sql",
     "migrations/20261207000000_business_policies/migration.sql","migrations/20261208000000_voucher_checkout/migration.sql",
     "migrations/20261209000000_admin_operations/migration.sql",
-  "migrations/20261210000000_security_hardening/migration.sql", "migrations/20261211000000_user_accounts/migration.sql", "migrations/20261212000000_user_backend_schema/migration.sql", "migrations/20261213000000_user_publication/migration.sql"]){
+  "migrations/20261210000000_security_hardening/migration.sql", "migrations/20261211000000_user_accounts/migration.sql", "migrations/20261212000000_user_backend_schema/migration.sql", "migrations/20261213000000_user_publication/migration.sql", "migrations/20261214000000_template_preview_shots/migration.sql"]){
     await db.exec(await readFile(new URL("../prisma/"+filename,import.meta.url),"utf8"));
   }
   for(const [actor,role] of [[admin,"SUPER_ADMIN"],[customer,"USER"]]){
@@ -490,5 +492,40 @@ test("admin API integration on PostgreSQL", async t=>{
     assert.doesNotMatch(preview,/steal\(\)|alert\(1\)/);
     assert.equal((await request("POST",base+"/import-html",{body:{html},status:409})).error.code,"ASSETS_FINALIZED");
     await request("POST",base+"/import-html",{token:"user.jwt.test",body:{html},status:403});
+  });
+
+  await t.test("permanent delete: only drafts that never reached customers, with their Storage objects",async()=>{
+    const rows=(await request("GET","templates?limit=100")).data;
+    const senja=rows.find(row=>row.name==="Senja");
+    const published=rows.find(row=>row.status==="PUBLISHED");
+    assert.ok(senja&&senja.status==="DRAFT"&&published);
+    const {rows:[{version_id:versionId}]}=await db.query("SELECT id AS version_id FROM public.template_versions WHERE template_id=$1",[senja.id]);
+    const owned=()=>storage.keys().filter(key=>key.includes(senja.id+"/")||key.includes(versionId));
+    assert.ok(owned().length>0);
+    const before=invalidated;
+
+    await request("DELETE","templates/"+senja.id,{body:{},status:422});
+    await request("DELETE","templates/"+senja.id,{token:"user.jwt.test",body:{reason:"uji"},status:403});
+    assert.equal((await request("DELETE","templates/"+published.id,{body:{reason:"uji"},status:409})).error.code,"TEMPLATE_NOT_DELETABLE");
+    await request("DELETE","templates/"+unknown,{body:{reason:"uji"},status:404});
+
+    const result=(await request("DELETE","templates/"+senja.id,{body:{reason:"Draf percobaan"}})).data;
+    assert.equal(result.deleted,true);
+    assert.equal(result.storageFailures,0);
+    assert.ok(result.objects>0);
+    assert.deepEqual(owned(),[]);
+    assert.equal(invalidated,before+1);
+    for (const table of ["template_versions","template_sections","template_images","upload_sessions"]) {
+      const column=table==="template_versions"?"template_id":"template_version_id";
+      const value=table==="template_versions"?senja.id:versionId;
+      assert.equal((await db.query(`SELECT 1 FROM public.${table} WHERE ${column}=$1`,[value])).rows.length,0,table);
+    }
+    await request("GET","templates/"+senja.id,{status:404});
+    await request("DELETE","templates/"+senja.id,{body:{reason:"lagi"},status:404});
+    const {rows:[log]}=await db.query("SELECT reason, previous_values FROM public.audit_logs WHERE action='DELETE_TEMPLATE' AND resource_id=$1",[senja.id]);
+    assert.equal(log.reason,"Draf percobaan");
+    assert.equal(log.previous_values.name,"Senja");
+    // The published template is untouched.
+    assert.equal((await request("GET","templates/"+published.id)).data.status,"PUBLISHED");
   });
 });

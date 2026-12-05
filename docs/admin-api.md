@@ -28,6 +28,7 @@ Rate limit berlaku untuk admin terverifikasi. Batasnya 120 pembacaan, 60 mutasi,
 | GET | `/template-versions/:id/preview` | HTML dengan CSP sandbox, opsional `?section=cover`. |
 | POST | `/template-versions/:id/publish` | `idempotencyKey`, `expectedRevision` dari hasil validasi, dan `sessionId?`. Server memeriksa ulang paket dan menyimpan pointer versi aktif. |
 | POST | `/templates/:id/archive`, `/templates/:id/remove` | `reason` wajib. Tambahkan `templateIds` pengganti bila template sedang dipilih untuk The Collection. |
+| DELETE | `/templates/:id` | Hapus permanen, `reason` wajib. Hanya template `DRAFT` yang belum punya versi PUBLISHED/RETIRED, pesanan, undangan, atau posisi di Collection; selain itu `409 TEMPLATE_NOT_DELETABLE`/`TEMPLATE_IN_USE` (pakai archive/remove). Semua baris versi, section, gambar, aset, sesi upload, dan bundle template dihapus dalam satu transaksi dan dicatat di audit (`DELETE_TEMPLATE`); file Storage dihapus setelah commit. Respons: `{deleted, objects, storageFailures}`. |
 | GET/POST/PATCH | `/categories`, `/categories/:id` | Daftar, buat, ubah dan aktifkan kategori. `sort=name` mengurutkan berdasarkan urutan tampilan. Kategori yang dipakai template terbit tidak dapat dinonaktifkan (`409 CATEGORY_IN_USE`). |
 | DELETE | `/categories/:id` | `reason` wajib. Ditolak `409 CATEGORY_IN_USE` bila masih dipakai template apa pun. |
 | GET/POST/PATCH | `/bundles`, `/bundles/:id` | Daftar, buat dan ubah harga serta konfigurasi paket. Menonaktifkan paket satu-satunya milik template terbit ditolak `409 BUNDLE_REQUIRED`. |

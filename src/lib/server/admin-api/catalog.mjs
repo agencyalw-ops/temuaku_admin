@@ -136,6 +136,67 @@ export function createCatalogApi({ secured, drafts, storage }) {
       return camelRow(updated);
     }),
 
+    // Permanent delete, only for a template that never reached customers: status DRAFT, no PUBLISHED/RETIRED version
+    // (the database keeps published content immutable), no order or invitation. Rows go in one transaction in an order
+    // that satisfies every foreign key; the Storage objects (sections, CSS, manifest, images, assets, staged uploads)
+    // are deleted after the commit. Published templates are archived or removed from the catalog instead.
+    deleteTemplate: async (actor,id,input) => {
+      const objects=await secured(actor, async db => {
+        await lockCollection(db);
+        const template=await templateById(db,id,true);
+        const {rows:versions}=await db.query(
+          "SELECT id,status,css_key,manifest_key FROM public.template_versions WHERE template_id=$1 ORDER BY id FOR UPDATE",[id]);
+        if (template.status!=="DRAFT" || versions.some(version=>["PUBLISHED","RETIRED"].includes(version.status))) {
+          throw new ApiError(409,"TEMPLATE_NOT_DELETABLE",
+            "Hanya template draf yang belum pernah terbit yang dapat dihapus permanen. Arsipkan atau keluarkan template ini dari katalog.");
+        }
+        const ids=versions.map(version=>version.id);
+        const {rows:[usage]}=await db.query(
+          `SELECT (SELECT count(*) FROM public.orders WHERE template_version_id=ANY($1::uuid[]))::integer AS orders,
+             (SELECT count(*) FROM public.invitations WHERE template_version_id=ANY($1::uuid[]))::integer AS invitations,
+             (SELECT count(*) FROM public.featured_collection WHERE template_id=$2)::integer AS featured`,[ids,id]);
+        if (usage.orders||usage.invitations||usage.featured) {
+          throw new ApiError(409,"TEMPLATE_IN_USE","Template sudah dipakai pesanan, undangan, atau koleksi sehingga tidak dapat dihapus.");
+        }
+        const keys=new Map();
+        const add=(bucket,key)=>{ if (bucket&&key) keys.set(bucket+"/"+key,{bucket,key}); };
+        for (const version of versions) { add(buckets.files,version.css_key); add(buckets.files,version.manifest_key); }
+        const collect=async (sql,map)=>{ for (const row of (await db.query(sql,[ids])).rows) map(row); };
+        await collect("SELECT html_key FROM public.template_sections WHERE template_version_id=ANY($1::uuid[])",row=>add(buckets.files,row.html_key));
+        await collect("SELECT bucket,object_key FROM public.template_images WHERE template_version_id=ANY($1::uuid[])",row=>add(row.bucket,row.object_key));
+        await collect("SELECT bucket,object_key FROM public.template_assets WHERE template_version_id=ANY($1::uuid[])",row=>add(row.bucket,row.object_key));
+        await collect("SELECT object_key FROM public.template_preview_shots WHERE template_version_id=ANY($1::uuid[])",row=>add(buckets.images,row.object_key));
+        await collect("SELECT planned_objects FROM public.upload_sessions WHERE template_version_id=ANY($1::uuid[])",row=>{
+          for (const item of row.planned_objects??[]) { add(buckets.staging,item.stagingKey); add(item.bucket,item.key); }
+        });
+        await collect(
+          `SELECT j.bucket,j.object_key FROM public.storage_jobs j JOIN public.upload_sessions s ON s.id=j.upload_session_id
+           WHERE s.template_version_id=ANY($1::uuid[])`,row=>add(row.bucket,row.object_key));
+
+        await db.query("UPDATE public.templates SET current_version_id=NULL WHERE id=$1 AND current_version_id IS NOT NULL",[id]);
+        await db.query("UPDATE public.template_versions SET thumbnail_slot=NULL WHERE id=ANY($1::uuid[]) AND thumbnail_slot IS NOT NULL",[ids]);
+        for (const table of ["template_preview_shots","template_sections","template_images","template_assets"]) {
+          await db.query(`DELETE FROM public.${table} WHERE template_version_id=ANY($1::uuid[])`,[ids]);
+        }
+        await db.query(
+          `DELETE FROM public.storage_jobs WHERE upload_session_id IN
+             (SELECT id FROM public.upload_sessions WHERE template_version_id=ANY($1::uuid[]))`,[ids]);
+        await db.query("DELETE FROM public.upload_sessions WHERE template_version_id=ANY($1::uuid[])",[ids]);
+        await db.query("DELETE FROM public.template_bundles WHERE template_id=$1",[id]);
+        await db.query("DELETE FROM public.template_versions WHERE template_id=$1",[id]);
+        await db.query("DELETE FROM public.templates WHERE id=$1",[id]);
+        await audit(db,actor,"DELETE_TEMPLATE","template",id,
+          {before:{name:template.name,slug:template.slug,status:template.status,versions:versions.length},reason:input.reason});
+        return [...keys.values()];
+      });
+      // Outside the transaction: a failed Storage call leaves an unreferenced object, never a broken template.
+      let failed=0;
+      for (const {bucket,key} of objects) {
+        try { await storage.deleteObject(bucket,key); } catch { failed++; }
+      }
+      return {deleted:true,objects:objects.length,storageFailures:failed};
+    },
+
     listCategories: (actor,query) => secured(actor,db=>pageQuery(db,query,{
       table:"public.categories",search:"concat_ws(' ',x.name,x.slug,x.description)",name:"x.sort_order,lower(x.name)",
       filters:[["x.is_active",query.active]],

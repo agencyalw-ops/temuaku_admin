@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Grid2X2, LayoutList, Plus } from "lucide-react";
 import { z } from "zod";
@@ -103,13 +104,32 @@ export function RetireTemplate({ row, mode, close, onSuccess }) {
   </ReasonDialog>;
 }
 
+// Permanent delete for drafts that never reached customers. The server re-checks the rules (never published, no
+// order, invitation, or collection use) and removes the Storage files; published templates are archived or removed.
+function DeleteTemplate({ row, close, onSuccess, details }) {
+  const notify=useFeedback();
+  const router=useRouter();
+  return <ReasonDialog close={close} title={"Hapus permanen "+row.name+"?"} action="Hapus permanen" confirm={async reason=>{
+    const {data}=await adminRequest("templates/"+row.id,{method:"DELETE",body:{reason}});
+    notify(data?.storageFailures?"Template dihapus. Sebagian file Storage gagal dihapus dan akan tersisa sebagai file tak terpakai.":"Template dihapus permanen.");
+    close();
+    if (details) router.push(adminHref("templates"));
+    else onSuccess();
+  }}>
+    <p className="ta-muted">Template draf ini beserta semua versinya, section, gambar, dan file di Storage akan dihapus. Tindakan ini tidak dapat dibatalkan.</p>
+  </ReasonDialog>;
+}
+
 export function TemplateActions({ row, onSuccess, details = false }) {
   const [mode,setMode]=useState(null);
   return <><div className="ta-record-actions">
     {!details&&<ActionLink href={adminHref("templates",row.id)}>Detail</ActionLink>}
     {!["ARCHIVED","REMOVED"].includes(row.status)&&<Button onClick={()=>setMode("archive")}>Arsipkan</Button>}
     {row.status!=="REMOVED"&&<Button variant="danger" onClick={()=>setMode("remove")}>Keluarkan</Button>}
-  </div>{mode&&<RetireTemplate row={row} mode={mode} close={()=>setMode(null)} onSuccess={onSuccess}/>}</>;
+    {row.status==="DRAFT"&&<Button variant="danger" onClick={()=>setMode("delete")}>Hapus</Button>}
+  </div>
+  {mode==="delete"&&<DeleteTemplate row={row} details={details} close={()=>setMode(null)} onSuccess={onSuccess}/>}
+  {(mode==="archive"||mode==="remove")&&<RetireTemplate row={row} mode={mode} close={()=>setMode(null)} onSuccess={onSuccess}/>}</>;
 }
 
 export function LiveTemplates() {

@@ -43,6 +43,11 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, voucher
       invalidateCatalog();
       return success(data);
     }),
+    route("DELETE","templates/:id",async ({actor,id,request}) => {
+      const data=await catalog.deleteTemplate(actor,id,await readJson(request,schemas.removal));
+      invalidateCatalog();
+      return success(data);
+    }),
     route("POST","templates/:id/remove",async ({actor,id,request}) => {
       const data=await catalog.retireTemplate(actor,id,await readJson(request,schemas.retire),"remove");
       invalidateCatalog();
