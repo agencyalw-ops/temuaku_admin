@@ -1,7 +1,9 @@
 // User Backend PRD §05: public catalog and demo preview (/api/catalog/*, no login).
 // Only PUBLISHED templates whose current version is PUBLISHED (views published_catalog/featured_catalog) are returned,
-// with safe metadata, public template-image URLs and active bundle prices. No object keys of private files, drafts,
-// customer data or privileged URLs leave this module. Prices here are informational: checkout recomputes them.
+// with safe metadata, public template-image URLs and active bundle prices. thumbnailUrl is the admin-chosen image;
+// previewImageUrl is the mobile screenshot of the demo (templates/preview-shots.mjs), null until it is taken.
+// No object keys of private files, drafts, customer data or privileged URLs leave this module. Prices here are
+// informational: checkout recomputes them.
 import { z } from "zod";
 import { buckets } from "../storage/config.mjs";
 import { validateObjectKey } from "../storage/objects.mjs";
@@ -34,12 +36,13 @@ export function createCatalogQueries({ db, storageOrigin }) {
     (SELECT i.object_key FROM public.template_versions v JOIN public.template_images i
        ON i.template_version_id = v.id AND i.slot = v.thumbnail_slot AND i.bucket = '${buckets.images}'
      WHERE v.id = x.version_id) AS thumbnail_key,
+    (SELECT s.object_key FROM public.template_preview_shots s WHERE s.template_version_id = x.version_id) AS preview_key,
     (SELECT min(coalesce(tb.price_override, b.price)) FROM public.template_bundles tb JOIN public.bundles b ON b.id = tb.bundle_id
      WHERE tb.template_id = x.id AND tb.is_active AND b.is_active) AS starting_price`;
   const item = row => ({
     id: row.id, slug: row.slug, name: row.name, description: row.description,
     category: { slug: row.category_slug, name: row.category_name },
-    thumbnailUrl: publicImage(row.thumbnail_key), startingPrice: money(row.starting_price),
+    thumbnailUrl: publicImage(row.thumbnail_key), previewImageUrl: publicImage(row.preview_key), startingPrice: money(row.starting_price),
     publishedAt: row.published_at, ...(row.position !== undefined && { position: row.position }),
   });
 

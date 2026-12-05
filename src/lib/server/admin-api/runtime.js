@@ -4,6 +4,7 @@ import { cookieAccessToken } from "../admin-auth/session";
 import { requestOrigin } from "../admin-auth/client";
 import { engineServices } from "../templates/engine";
 import { getTemplateDraftService } from "../templates";
+import { capturePreviewAfterPublish } from "../templates/preview-shots-runtime";
 import { readStorageLimits } from "../storage/config.mjs";
 import { postgresTransaction, requireStorageAdmin, storagePool } from "../storage/postgres.mjs";
 import { createUploadService } from "../storage/sessions.mjs";
@@ -42,6 +43,8 @@ function api() {
       run:createAdminRoutes({
         catalog,assets,workflow,versions,vouchers:createVoucherApi({secured}),business:createBusinessApi({secured}),engine:engineServices().engine,
         invalidateCatalog:()=>revalidateTag("published-catalog","max"),
+        // Catalog card image: mobile screenshot of the new version's demo, taken after the response.
+        onPublished:capturePreviewAfterPublish,
       }),
     };
   }

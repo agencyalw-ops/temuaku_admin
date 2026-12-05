@@ -8,6 +8,7 @@
 //   3. uploads:   expire stale customer upload reservations and queue their staging objects for deletion.
 //   4. staging:   delete customer staging objects (lease-based: the Storage call happens outside the transaction).
 //   5. media:     delete detached/purged invitation media that nothing references anymore.
+//   6. previews:  take the mobile catalog screenshot of published versions that have none yet (a few per run).
 // The report includes operational metrics and alerts (§15).
 import { createHash, timingSafeEqual } from "node:crypto";
 import { buckets } from "../storage/config.mjs";
@@ -17,7 +18,7 @@ import { alerts, operationalMetrics } from "./observability.mjs";
 const leaseMinutes = 10;
 const maxAttempts = 8;
 
-export function createUserJobs({ transact, storage, storageCleanup, payments, log = console, now = Date.now }) {
+export function createUserJobs({ transact, storage, storageCleanup, payments, previewShots, log = console, now = Date.now }) {
   // Reservations get a short grace period so a completion racing the expiry is decided by its own check.
   async function expireUploads(batch = 200) {
     return transact(async db => {
@@ -103,6 +104,7 @@ export function createUserJobs({ transact, storage, storageCleanup, payments, lo
         ["uploads", () => expireUploads()],
         ["staging", () => drain(cleanupCustomerStage, 200, deadline)],
         ["media", () => storageCleanup ? drain(() => storageCleanup.cleanupInvitationMedia(), 200, deadline) : { skipped: "STORAGE_NOT_CONFIGURED" }],
+        ["previews", () => previewShots ? previewShots.run({ limit: 3, deadline }) : { skipped: "PREVIEW_SHOTS_NOT_CONFIGURED" }],
       ];
       for (const [name, step] of steps) {
         if (now() >= deadline) { report.errors[name] = "TIME_BUDGET"; continue; }

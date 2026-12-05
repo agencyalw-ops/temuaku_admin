@@ -16,6 +16,13 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   cacheComponents: true,
+  // Catalog preview shots (templates/preview-shots.mjs) run headless Chromium. On Vercel the browser comes from
+  // @sparticuz/chromium, whose compressed binaries are read at runtime and must be shipped with the routes using it.
+  serverExternalPackages: ["puppeteer-core", "@sparticuz/chromium"],
+  outputFileTracingIncludes: {
+    "/api/admin/\\[\\.\\.\\.path\\]": ["./node_modules/@sparticuz/chromium/bin/**/*"],
+    "/api/internal/jobs": ["./node_modules/@sparticuz/chromium/bin/**/*"],
+  },
   experimental: {
     // Reuse visited admin pages in the client router for 2 minutes instead of asking the server on every
     // back/forward navigation. Pages only render the shell; data comes from the API, which still checks the

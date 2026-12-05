@@ -6,3 +6,6 @@ async function dispatch(request, { params }) {
 }
 
 export { dispatch as GET, dispatch as POST, dispatch as PATCH, dispatch as PUT, dispatch as DELETE };
+
+// Publishing takes the catalog preview shot in after(), which shares this limit.
+export const maxDuration = 60;

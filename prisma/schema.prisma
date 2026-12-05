@@ -177,6 +177,7 @@ model TemplateVersion {
   assets           TemplateAsset[]
   uploads          UploadSession[]
   editorState      TemplateVersionEditorState?
+  previewShot      TemplatePreviewShot?
   orders           Order[]
   invitations      Invitation[]
 
@@ -219,6 +220,20 @@ model TemplateSection {
   @@unique([templateVersionId, sectionKey])
   @@unique([templateVersionId, sortOrder])
   @@map("template_sections")
+  @@schema("public")
+}
+
+// Catalog card image: mobile screenshot of the version's public demo (src/lib/server/templates/preview-shots.mjs).
+model TemplatePreviewShot {
+  templateVersionId String          @id @map("template_version_id") @db.Uuid
+  objectKey         String          @unique @map("object_key")
+  width             Int
+  height            Int
+  checksum          String
+  createdAt         DateTime        @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  version           TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
+
+  @@map("template_preview_shots")
   @@schema("public")
 }
 

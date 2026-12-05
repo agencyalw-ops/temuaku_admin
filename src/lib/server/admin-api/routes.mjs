@@ -19,7 +19,7 @@ function route(method, pattern, handler) {
   return { method, parts:pattern.split("/"), handler };
 }
 
-export function createAdminRoutes({ catalog, assets, workflow, versions, vouchers, business, engine, invalidateCatalog = () => {} }) {
+export function createAdminRoutes({ catalog, assets, workflow, versions, vouchers, business, engine, invalidateCatalog = () => {}, onPublished = () => {} }) {
   const routes = [
     route("GET","dashboard",async ({actor}) => success({...await catalog.dashboard(actor),business:await business.metrics(actor)})),
     route("GET","templates",async ({actor,request}) => listResult(await catalog.listTemplates(actor,query(request,schemas.templateList)))),
@@ -95,6 +95,7 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, voucher
     route("POST","template-versions/:id/publish",async ({actor,id,request}) => {
       const data=await workflow.publish(actor,id,await readJson(request,schemas.publish));
       invalidateCatalog();
+      onPublished(data.currentVersionId);
       return success(data);
     }),
 

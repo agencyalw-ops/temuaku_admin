@@ -29,8 +29,9 @@ test("§05 public catalog and demo preview", async t => {
     const text = JSON.stringify(json);
     assert.doesNotMatch(text, /template-files|css_key|manifest_key|object_key|user_id|email/);
     for (const item of json.data) {
-      assert.deepEqual(Object.keys(item).sort(), ["category", "description", "id", "name", "publishedAt", "slug", "startingPrice", "thumbnailUrl"]);
+      assert.deepEqual(Object.keys(item).sort(), ["category", "description", "id", "name", "previewImageUrl", "publishedAt", "slug", "startingPrice", "thumbnailUrl"]);
       assert.ok(item.thumbnailUrl === null || item.thumbnailUrl.startsWith(storageOrigin + "/storage/v1/object/public/template-images/"));
+      assert.equal(item.previewImageUrl, null);
       assert.equal(typeof item.startingPrice, "string");
     }
   });

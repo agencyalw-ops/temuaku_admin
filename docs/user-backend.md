@@ -66,7 +66,7 @@ Endpoint tanpa login di `/api/catalog/*` (CORS mengikuti `USER_APP_ORIGINS`). Ro
 
 | Endpoint | Isi |
 | --- | --- |
-| `GET /api/catalog/templates` | `page` (≥1), `limit` (1–50, default 12), `search` (≤100), `category` (slug), `sort` = `newest`/`oldest`/`name`/`price_asc`/`price_desc`. Item: `id, slug, name, description, category{slug,name}, thumbnailUrl, startingPrice, publishedAt`. |
+| `GET /api/catalog/templates` | `page` (≥1), `limit` (1–50, default 12), `search` (≤100), `category` (slug), `sort` = `newest`/`oldest`/`name`/`price_asc`/`price_desc`. Item: `id, slug, name, description, category{slug,name}, thumbnailUrl, previewImageUrl, startingPrice, publishedAt`. `previewImageUrl` = screenshot mobile demo (lihat "Gambar kartu katalog" di bawah), `null` sampai diambil. |
 | `GET /api/catalog/templates/[slug]` | Ditambah `version{id,number}`, `images[]` (slot template, URL publik), `sections[]` (key, required), `components[]`, `bundles[]` aktif dengan harga efektif (`price_override` atau harga bundle). |
 | `GET /api/catalog/templates/[slug]/preview` | HTML demo dari versi terbit dengan data contoh. Parameter opsional berupa nilai field teks manifest (mis. `?groom_name=Arka`), maksimal 80 karakter dan di-escape. Tidak membuat undangan. Bisa di-iframe dari origin frontend (`frame-ancestors`), sandbox, `noindex`. Batas 30/menit per IP. |
 | `GET /api/catalog/categories` | Kategori aktif dan jumlah template terbit. |
@@ -278,6 +278,7 @@ Tanpa secret → `503 WORKER_NOT_CONFIGURED`; secret salah → `401`. Endpoint i
 | `uploads` | Reservasi upload PENDING yang lewat `expires_at` + 10 menit menjadi EXPIRED; objek staging dijadwalkan dihapus (`DELETE_CUSTOMER_STAGE`). |
 | `staging` | Hapus objek `customer/{id}/source`. Job diklaim dengan lease 10 menit, penghapusan di luar transaksi, retry backoff `2^n` menit, FAILED setelah 8 percobaan. Objek milik reservasi yang masih aktif tidak dihapus. Key di luar pola staging ditolak (`INVALID_CLEANUP_JOB`). |
 | `media` | `cleanupInvitationMedia`: hapus media yang sudah dilepas atau di-purge, hanya bila tidak ada baris yang masih merujuk. |
+| `previews` | Ambil screenshot mobile katalog untuk versi terbit yang belum punya (maks. 3 per batch, dalam anggaran waktu). Lihat "Gambar kartu katalog". |
 
 Sifat batch:
 - Setiap langkah idempoten dan dibatasi (maks. 200 job Storage per batch, anggaran waktu 50 detik untuk endpoint dan 10 menit untuk skrip).
@@ -290,6 +291,20 @@ Jadwal yang disarankan: setiap 5–15 menit (minimal per jam). Pemicunya bebas (
 Di luar cakupan worker pelanggan:
 - Refund diproses oleh layanan admin (gateway refund + rekonsiliasi hasil).
 - Penyapuan objek yatim tanpa catatan database belum ada. Semua objek pelanggan berasal dari reservasi atau baris media yang tercatat, sehingga job di atas sudah menutup jalur normal.
+
+
+### Gambar kartu katalog (screenshot preview mobile)
+
+Kartu template di frontend menampilkan template persis seperti di ponsel, bukan gambar aset pilihan admin.
+- `src/lib/server/templates/preview-shots.mjs` membuka demo publik (HTML yang sama dengan `/api/catalog/templates/[slug]/preview`, data contoh) di headless Chromium dengan viewport 390×844 px (2×), menunggu event `load` + 2,5 detik, lalu menyimpan hasilnya sebagai WebP di bucket publik `template-images` dengan key `previews/{versionId}-{checksum12}.webp`, dicatat di `public.template_preview_shots` (satu baris per versi).
+- Versi terbit tidak berubah, jadi screenshot diambil sekali per versi. Template yang memakai versi baru otomatis mendapat screenshot baru.
+- Pemicu:
+  - setelah respons publish di admin (`after()`, best effort);
+  - langkah worker `previews` (maks. 3 per batch);
+  - `npm run previews:generate [-- --limit=20]` untuk backfill manual dari komputer lokal.
+- Browser: `CHROME_EXECUTABLE_PATH`, atau Chrome/Edge lokal (Windows/macOS), atau `@sparticuz/chromium` di Linux/Vercel. Binary Chromium ikut di-trace hanya untuk route `/api/admin/[...path]` dan `/api/internal/jobs` (`next.config.ts`).
+- API katalog mengembalikan `previewImageUrl` di samping `thumbnailUrl`. Frontend menampilkan screenshot rata atas tanpa teks tambahan; bila `null`, kartu memakai art CSS lama dengan `thumbnailUrl`.
+- Uji: `tests/user/preview-shots.test.mjs`.
 
 ## §17 Integrasi frontend pelanggan
 
@@ -409,7 +424,7 @@ Status deliverable PRD §20:
 
 | Deliverable | Lokasi |
 | --- | --- |
-| Skema dan migrasi | `prisma/migrations/20261211000000_user_accounts`, `20261212000000_user_backend_schema`, `20261213000000_user_publication` (Prisma schema hanya dokumentasi) |
+| Skema dan migrasi | `prisma/migrations/20261211000000_user_accounts`, `20261212000000_user_backend_schema`, `20261213000000_user_publication`, `20261214000000_template_preview_shots` (Prisma schema hanya dokumentasi) |
 | RLS dan kebijakan Storage | Tabel baru: RLS aktif tanpa grant ke `anon`/`authenticated` (diuji `security:test`). Bucket `invitation-media` privat; upload hanya lewat signed URL dari backend ke `customer/{id}/source`. |
 | Service bersama dan handler API | `src/lib/server/user-api/*` (§18), route `src/app/api/{user,catalog,webhooks,preview,internal}`, `src/app/[slug]` |
 | Test | `tests/user/*.test.mjs` (§19) |
@@ -431,10 +446,12 @@ Setup, berurutan:
 
 Rencana migrasi (lihat juga `docs/database.md`):
 - Cadangkan database produksi dan verifikasi backup di proyek terpisah sebelum `migrate deploy`.
-- Ketiga migrasi berjalan berurutan dan masing-masing dalam satu transaksi. Jika gagal: `npx prisma migrate status`, periksa skema, lalu `migrate resolve --rolled-back` hanya untuk migrasi yang benar-benar sudah di-rollback.
-- Ketiganya aditif terhadap data yang ada. `20261213` mengisi slug untuk undangan yang sudah pernah terbit sebelum menambahkan CHECK.
+- Migrasi berjalan berurutan dan masing-masing dalam satu transaksi. Jika gagal: `npx prisma migrate status`, periksa skema, lalu `migrate resolve --rolled-back` hanya untuk migrasi yang benar-benar sudah di-rollback.
+- Semuanya aditif terhadap data yang ada. `20261213` mengisi slug untuk undangan yang sudah pernah terbit sebelum menambahkan CHECK.
+- `20261214_template_preview_shots` wajib diterapkan **sebelum** kode ini dideploy: API katalog membaca tabel itu, jadi tanpa migrasi semua endpoint daftar katalog gagal.
 
 Rollback bila migrasi berhasil tetapi harus diurungkan. Utamakan pemulihan backup atau migrasi korektif; langkah manual hanya untuk dev:
+- `20261214_template_preview_shots`: `DROP TABLE public.template_preview_shots`, lalu hapus objek `previews/` di bucket `template-images`.
 - `20261213_user_publication`: hapus CHECK `invitations_published_slug_check`; hapus `trash_invitation`, `restore_invitation`, `normalize_slug_base`, `is_reserved_slug`; buat ulang `publish_invitation(uuid, uuid, timestamptz)` dari `20261207000000_business_policies`. Slug yang sudah dibuat tetap ada (permanen menurut kebijakan).
 - `20261212_user_backend_schema`: lihat "Rollback §04" di bawah.
 - `20261211_user_accounts`: hapus `ensure_customer_profile`, tabel `account_deletion_requests`, dan tipe `AccountDeletionStatus`. Profil pelanggan yang sudah dibuat tetap ada; profil itu baris biasa dengan role `USER`.
@@ -480,7 +497,7 @@ Tidak ada kebijakan TBD yang difinalkan diam-diam. Kolom "Perilaku sekarang" ada
    - `USER_PREVIEW_SECRET` dan `USER_WORKER_SECRET` (atau `CRON_SECRET`).
    - `USER_APP_ORIGINS` dan `USER_APP_URL`.
    - Env publik frontend.
-2. **Migrasi Supabase** `20261211`, `20261212`, `20261213`: belum diterapkan. Terapkan ke dev dulu, lalu produksi setelah backup (§20). Perlu konfirmasi eksplisit sebelum dijalankan.
+2. **Migrasi Supabase** `20261211`, `20261212`, `20261213`, `20261214`: belum diterapkan. Terapkan ke dev dulu, lalu produksi setelah backup (§20). Perlu konfirmasi eksplisit sebelum dijalankan.
 3. **Supabase Auth:** Site URL, Redirect URL `/auth/callback`, konfirmasi email, dan provider Google.
 4. **Midtrans dashboard:** Notification URL `{APP_ORIGIN}/api/webhooks/midtrans`.
 5. **Penjadwal worker** untuk `/api/internal/jobs` (§16).

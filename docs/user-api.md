@@ -69,7 +69,7 @@ Kode auth:
 
 | Method | Path | Input | Output |
 | --- | --- | --- | --- |
-| GET | `/api/catalog/templates` | `page`, `limit` (≤ 50, default 12), `search`, `category` (slug), `sort` = `newest`\|`oldest`\|`name`\|`price_asc`\|`price_desc` | Daftar template terbit + `meta`. |
+| GET | `/api/catalog/templates` | `page`, `limit` (≤ 50, default 12), `search`, `category` (slug), `sort` = `newest`\|`oldest`\|`name`\|`price_asc`\|`price_desc` | Daftar template terbit + `meta`. Tiap item memuat `thumbnailUrl` (gambar pilihan admin) dan `previewImageUrl` (screenshot mobile demo 780×1688 WebP, `null` bila belum ada). |
 | GET | `/api/catalog/templates/[slug]` | – | Metadata aman, bundel + harga, URL thumbnail. |
 | GET | `/api/catalog/templates/[slug]/preview` | Query teks opsional (mis. `groom_name`) | HTML demo dengan data contoh (bukan hak pakai). Boleh di-iframe oleh `USER_APP_ORIGINS`. |
 | GET | `/api/catalog/categories` | – | Kategori aktif. |

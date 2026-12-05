@@ -1,6 +1,7 @@
 import "server-only";
 import { createStorageCleanup } from "../storage/cleanup.mjs";
 import { readStorageLimits } from "../storage/config.mjs";
+import { previewShots } from "../templates/preview-shots-runtime";
 import { createUserJobs, workerAuthorized } from "./jobs.mjs";
 import { createLogger } from "./observability.mjs";
 import { userServices } from "./runtime";
@@ -19,7 +20,7 @@ export async function handleWorker(request) {
     if (!jobs) {
       const services = userServices();
       jobs = createUserJobs({
-        transact: services.transact, storage: services.storage, payments: services.payments, log,
+        transact: services.transact, storage: services.storage, payments: services.payments, previewShots: previewShots(), log,
         storageCleanup: createStorageCleanup({ transact: services.transact, storage: services.storage, limits: readStorageLimits(services.env) }),
       });
     }
