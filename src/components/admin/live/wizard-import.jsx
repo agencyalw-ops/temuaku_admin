@@ -40,16 +40,18 @@ function subscribe(callback) {
 
 function remember(versionId,value) {
   try {
-    if (value) window.sessionStorage.setItem(storageKey(versionId),JSON.stringify(value));
-    else window.sessionStorage.removeItem(storageKey(versionId));
+    if (value) window.localStorage.setItem(storageKey(versionId),JSON.stringify(value));
+    else { window.localStorage.removeItem(storageKey(versionId)); window.sessionStorage.removeItem(storageKey(versionId)); }
   } catch { /* Private mode: the summary is only a hint for the image step. */ }
   window.dispatchEvent(new Event("template-import"));
 }
 
-// Image slots the last imported HTML points to, so the image step can show which uploads are still needed.
+// Image slots the last imported HTML points to, so the image step shows only those slots and which uploads are still
+// needed. Kept in localStorage per version so reopening the draft later in this browser keeps the same view.
 export function useImportedSlots(versionId) {
   const text=useSyncExternalStore(subscribe,()=>{
-    try { return window.sessionStorage.getItem(storageKey(versionId)); } catch { return null; }
+    // sessionStorage: imports made before the summary moved to localStorage.
+    try { return window.localStorage.getItem(storageKey(versionId))??window.sessionStorage.getItem(storageKey(versionId)); } catch { return null; }
   },()=>null);
   return useMemo(()=>{
     try { return text?JSON.parse(text):null; } catch { return null; }

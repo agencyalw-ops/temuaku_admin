@@ -115,6 +115,10 @@ export function ImagesStep({ images, thumbnail, select, base, context, next }) {
   const notify=useFeedback();
   const imported=useImportedSlots(context.versionId);
   const needed=(imported?.slots??[]).filter(item=>!assetImage(images,context.session,item.slot));
+  // A template imported from one HTML file shows only the slots its markup uses ({{image_N}}), plus any slot that
+  // already holds an image so nothing uploaded disappears. Without import data (manual upload) all slots stay open.
+  const used=new Set((imported?.slots??[]).map(item=>item.slot));
+  const visible=used.size?slots.filter(slot=>used.has(slot)||assetImage(images,context.session,slot)):slots;
   return <div className="ta-live-stack">
     <Findings items={findingsFor(context,["images"])}/>
     {!!imported?.slots?.length&&<p className={needed.length?"ta-live-banner":"ta-muted"} role="status">
@@ -124,7 +128,7 @@ export function ImagesStep({ images, thumbnail, select, base, context, next }) {
     </p>}
     <fieldset className="ta-live-fieldset"><legend>Pilih thumbnail katalog</legend>
       <div className="ta-live-cards">
-        {slots.map(slot=>{
+        {visible.map(slot=>{
           const image=assetImage(images,context.session,slot);
           const source=image?.url??image?.previewUrl;
           const placeholder="{{image_"+slot+"}}";
