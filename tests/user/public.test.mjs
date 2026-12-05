@@ -106,7 +106,7 @@ test("§11 public render and owner preview", async t => {
     const call = createTestApi(db, () => ({ preview: createPreviewApi({ transact, previewTokens, apiOrigin: "https://api.temuaku.test" }) }));
     const draft = await purchase(db, alice);
     await db.query("UPDATE public.invitations SET personalization=$2::jsonb WHERE id=$1", [draft.invitationId, JSON.stringify({ groom_name: "Draf" })]);
-    const { json } = await call("POST", "invitations/" + draft.invitationId + "/preview-link", { status: 200 });
+    const { json } = await call("GET", "invitations/" + draft.invitationId + "/preview", { status: 200 });
     assert.match(json.data.url, /^https:\/\/api\.temuaku\.test\/api\/preview\/[\w-]+\.[\w-]+$/);
     const token = json.data.url.split("/").at(-1);
     const preview = createPreviewHandler({ transact, engine: fixture.engine, previewTokens, frameAncestors: () => new Set([appOrigin]), homeUrl, log: quiet });
@@ -117,7 +117,7 @@ test("§11 public render and owner preview", async t => {
     assert.equal((await preview(token.slice(0, -2) + "xx")).status, 404, "tampered");
     const forged = Buffer.from(JSON.stringify({ i: draft.invitationId, u: bob, e: 9999999999 })).toString("base64url");
     assert.equal((await preview(forged + "." + token.split(".")[1])).status, 404);
-    assert.equal((await call("POST", "invitations/" + draft.invitationId + "/preview-link", { token: "bob.verified.token" })).status, 404);
+    assert.equal((await call("GET", "invitations/" + draft.invitationId + "/preview", { token: "bob.verified.token" })).status, 404);
     clock += 11 * 60 * 1000;
     assert.equal((await preview(token)).status, 404, "expired");
   });

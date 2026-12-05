@@ -163,9 +163,9 @@ Penggantian menukar referensi secara atomik (baris lama dihapus, field personali
 | Endpoint | Aturan |
 | --- | --- |
 | `POST /api/user/invitations/[id]/publish` | `{revision, idempotencyKey?}` (atau header `Idempotency-Key`). Email harus terverifikasi. Revision harus terbaru (`409 STALE_REVISION`). Konten harus lengkap (`422 INVALID_CONTENT` + isu per field dari `publicationIssues`). Respons: tampilan undangan (`state`, `slug`, `publicUrl`, `expiredAt`, `revision`). |
-| `POST /api/user/invitations/[id]/unpublish` | Menyembunyikan tautan publik. Timer tidak berhenti. |
-| `POST /api/user/invitations/[id]/trash` | `{confirm:true}`. Akses publik dicabut langsung. |
-| `POST /api/user/invitations/[id]/restore` | Kembali dari Sampah sebelum purge, dengan expiry asli dan selalu tidak terbit. |
+| `POST /api/user/invitations/[id]/unpublish` | `{revision?}`. Menyembunyikan tautan publik. Timer tidak berhenti. |
+| `POST /api/user/invitations/[id]/trash` | `{confirm:true, revision?}`. Akses publik dicabut langsung. |
+| `POST /api/user/invitations/[id]/restore` | `{revision?}`. Kembali dari Sampah sebelum purge, dengan expiry asli dan selalu tidak terbit. |
 
 Aturan aksi yang tidak diizinkan → `409 INVALID_STATE` dengan `fields.action` = alasan (`ALREADY_PUBLISHED`, `TRASHED`, `DEADLINE_PASSED`, `EXPIRED`, `REFUND_IN_PROGRESS`, `NOT_PUBLISHED`, …). Fungsi database memeriksa ulang aturan yang sama di bawah lock baris undangan, lalu order (`FOR SHARE`).
 
@@ -188,7 +188,7 @@ Render publik dilakukan per permintaan (§11), jadi perubahan status langsung be
 | Rute | Aturan |
 | --- | --- |
 | `GET /{slug}` | Halaman undangan publik, dirender per permintaan dengan engine template admin dari versi yang dipin. |
-| `POST /api/user/invitations/[id]/preview-link` | Pemilik meminta tautan pratinjau `{url, expiresAt}` (HMAC, 10 menit) karena iframe tidak dapat mengirim bearer token. |
+| `GET /api/user/invitations/[id]/preview` | Pemilik meminta tautan pratinjau `{url, expiresAt}` (HMAC, 10 menit) karena iframe tidak dapat mengirim bearer token. |
 | `GET /api/preview/[token]` | Pratinjau draf tersimpan (field wajib boleh masih kosong). Kepemilikan, status akun, dan aksi `preview` dicek ulang setiap dibuka. Hanya boleh di-iframe oleh `USER_APP_ORIGINS`. |
 
 Gerbang publik dievaluasi setiap permintaan dari baris database dan jam server (UTC):
@@ -208,7 +208,7 @@ Kata sandi undangan belum diimplementasikan (`passwordRequired` selalu `false`).
 
 | Endpoint | Aturan |
 | --- | --- |
-| `GET /api/user/invitations/[id]/extension/quote?voucherCode=` | `{eligible, reason?, message?, price, discount, amount, durationDays, currentExpiredAt, projectedExpiredAt, republishRequired, pendingOrderId}`. Tidak eligible dijawab `200` dengan alasan (`NOT_PUBLISHED`, `NOT_RETAINED`, `TEMPLATE_REMOVED`, `EXTENSION_UNAVAILABLE`, `REFUND_IN_PROGRESS`). |
+| `POST /api/user/invitations/[id]/extension/quote` `{voucherCode?}` (juga `GET ?voucherCode=`) | `{eligible, reason?, message?, price, discount, amount, durationDays, currentExpiredAt, projectedExpiredAt, republishRequired, pendingOrderId}`. Tidak eligible dijawab `200` dengan alasan (`NOT_PUBLISHED`, `NOT_RETAINED`, `TEMPLATE_REMOVED`, `EXTENSION_UNAVAILABLE`, `REFUND_IN_PROGRESS`). |
 | `POST /api/user/invitations/[id]/extension/orders` | `{idempotencyKey, voucherCode?}`. Email harus terverifikasi. Membuat order `EXTENSION` untuk undangan yang sama (bukan undangan baru). Satu perpanjangan PENDING per undangan (`409 PAYMENT_PENDING` + `fields.orderId`) dan maksimal 5 order PENDING per akun. |
 
 Pembayaran memakai endpoint order §06 (`POST /api/user/orders/[id]/payment`, `.../payment/refresh`, webhook Midtrans).

@@ -74,7 +74,9 @@ test("§10 publication, slug and entitlement lifecycle", async t => {
   });
 
   await t.test("unpublish hides the link without pausing the timer; republish keeps slug and expiry", async () => {
-    const hidden = (await call("POST", path(first.invitationId) + "/unpublish", { status: 200 })).json.data;
+    const stale = await call("POST", path(first.invitationId) + "/unpublish", { body: { revision: 0 } });
+    assert.deepEqual([stale.status, stale.json.error.code], [409, "STALE_REVISION"]);
+    const hidden = (await call("POST", path(first.invitationId) + "/unpublish", { body: { revision: published.revision }, status: 200 })).json.data;
     assert.deepEqual([hidden.state, hidden.publicUrl, hidden.expiredAt], ["UNPUBLISHED", null, published.expiredAt]);
     assert.equal((await call("POST", path(first.invitationId) + "/unpublish")).status, 409);
     const again = (await call("POST", path(first.invitationId) + "/publish", { body: { revision: hidden.revision }, status: 200 })).json.data;

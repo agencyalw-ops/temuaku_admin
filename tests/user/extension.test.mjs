@@ -61,6 +61,8 @@ test("§12 duration extension", async t => {
     assert.deepEqual([quote.eligible, quote.price, quote.discount, quote.amount, quote.durationDays], [true, "49000", "4900", "44100", 7]);
     assert.equal(Date.parse(quote.projectedExpiredAt), before.expired_at.getTime() + 7 * day);
     assert.equal(quote.republishRequired, false);
+    const posted = await call("POST", "invitations/" + live.invitationId + "/extension/quote", { body: { voucherCode: "PANJANG10" }, status: 200 });
+    assert.equal(posted.json.data.amount, "44100");
     assert.equal((await call("GET", "invitations/" + live.invitationId + "/extension/quote?voucherCode=%3Cx%3E")).status, 422);
   });
 

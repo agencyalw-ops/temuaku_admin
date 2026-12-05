@@ -14,7 +14,8 @@ import { readIdempotencyKey, withIdempotency } from "./idempotency.mjs";
 import { invitationActions, ownedInvitation } from "./invitations.mjs";
 
 const voucherCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,40}$/);
-const orderInput = z.strictObject({ idempotencyKey: z.string().optional(), voucherCode: voucherCode.optional() });
+const quoteInput = z.strictObject({ voucherCode: voucherCode.optional() });
+const orderInput = quoteInput.extend({ idempotencyKey: z.string().optional() });
 const day = 24 * 60 * 60 * 1000;
 const maxPendingOrders = 5;
 
@@ -53,11 +54,16 @@ export async function quoteExtension(db, actor, row, code) {
 export function createExtensionApi({ transact }) {
   return {
     routes: [
+      // GET ?voucherCode= or POST {voucherCode?} (the PRD contract uses POST).
       route("GET", "invitations/:id/extension/quote", async ({ request, actor, params }) => {
         const raw = new URL(request.url).searchParams.get("voucherCode");
         const code = raw ? voucherCode.safeParse(raw) : null;
         if (code && !code.success) throw new UserError("INVALID_INPUT", "Kode voucher tidak valid.", { voucherCode: "Periksa nilai bidang ini." });
         return ok(await transact(async db => quoteExtension(db, actor, await ownedInvitation(db, actor.id, params.id), code?.data)));
+      }, { limit: { group: "quote", max: 30 } }),
+      route("POST", "invitations/:id/extension/quote", async ({ request, actor, params }) => {
+        const input = await readJson(request, quoteInput, { optional: true, limit: 512 });
+        return ok(await transact(async db => quoteExtension(db, actor, await ownedInvitation(db, actor.id, params.id), input.voucherCode)));
       }, { limit: { group: "quote", max: 30 } }),
 
       route("POST", "invitations/:id/extension/orders", async ({ request, actor, params }) => {

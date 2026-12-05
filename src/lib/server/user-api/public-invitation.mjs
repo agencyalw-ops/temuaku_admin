@@ -8,7 +8,7 @@
 //   noindex, never shared between users.
 // - Password protection is not implemented (PRD §21 open decision); passwordRequired is always false and the UI must
 //   not offer it.
-// - Owner preview: the editor asks for a short-lived signed link (HMAC, 10 minutes) because an iframe cannot send the
+// - Owner preview: the editor asks for a short-lived signed link (GET /api/user/invitations/[id]/preview) (HMAC, 10 minutes) because an iframe cannot send the
 //   bearer token. The link re-checks ownership and state on every load and can only be framed by the customer app.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -130,11 +130,11 @@ export function createPreviewTokens(secret, { ttlSeconds = 600, now = Date.now }
   };
 }
 
-// Customer API: POST invitations/:id/preview-link -> { url, expiresAt }.
+// Customer API: GET invitations/:id/preview -> { url, expiresAt } (a fresh signed link each time).
 export function createPreviewApi({ transact, previewTokens, apiOrigin }) {
   return {
     routes: [
-      route("POST", "invitations/:id/preview-link", async ({ actor, params }) => ok(await transact(async db => {
+      route("GET", "invitations/:id/preview", async ({ actor, params }) => ok(await transact(async db => {
         const row = await ownedInvitation(db, actor.id, params.id);
         const rule = invitationActions(row).actions.preview;
         if (!rule.allowed) throw new UserError("INVALID_STATE", rule.message, { action: rule.reason });

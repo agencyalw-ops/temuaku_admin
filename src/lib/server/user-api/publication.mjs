@@ -14,7 +14,15 @@ import { coupleNames, invitationActions, invitationView, ownedInvitation } from 
 import { slugBase } from "./slug.mjs";
 
 const publishInput = z.strictObject({ revision: z.number().int().min(0), idempotencyKey: idempotencyKey.optional() });
-const confirmInput = z.strictObject({ confirm: z.literal(true) });
+// unpublish/restore take an optional expected revision; trash also needs an explicit confirmation.
+const revisionInput = z.strictObject({ revision: z.number().int().min(0).optional() });
+const trashInput = revisionInput.extend({ confirm: z.literal(true) });
+
+function checkRevision(row, expected) {
+  if (expected !== undefined && row.revision !== expected) {
+    throw new UserError("STALE_REVISION", "Undangan sudah berubah. Muat ulang terlebih dahulu.", { revision: String(row.revision) });
+  }
+}
 
 function allowed(row, action) {
   const rule = invitationActions(row).actions[action];
@@ -27,15 +35,26 @@ export function createPublicationApi({ transact, publicUrl }) {
   async function publish(db, actor, id, revision) {
     const row = await ownedInvitation(db, actor.id, id, { lock: true });
     allowed(row, "publish");
-    if (row.revision !== revision) {
-      throw new UserError("STALE_REVISION", "Undangan sudah berubah. Muat ulang sebelum menerbitkan.", { revision: String(row.revision) });
-    }
+    checkRevision(row, revision);
     const manifest = await loadManifest(db, row.template_version_id);
     const issues = publicationIssues(manifest, row.personalization ?? {}, await attachedMedia(db, row.id),
       { maxPhotos: row.max_photos_snapshot, maxMusicBytes: String(row.max_music_size_snapshot) });
     if (Object.keys(issues).length) throw new UserError("INVALID_CONTENT", "Lengkapi undangan sebelum diterbitkan.", issues);
     await db.query("SELECT public.publish_invitation($1, $2, clock_timestamp(), $3)", [row.id, actor.id, slugBase(coupleNames(row.personalization))]);
     return view(db, actor, row.id);
+  }
+
+  function lifecycleRoute(action, procedure, schema, optional) {
+    return route("POST", "invitations/:id/" + action, async ({ request, actor, params }) => {
+      const input = await readJson(request, schema, { optional, limit: 256 });
+      return ok(await transact(async db => {
+        const row = await ownedInvitation(db, actor.id, params.id, { lock: true });
+        allowed(row, action);
+        checkRevision(row, input?.revision);
+        await db.query(`SELECT public.${procedure}($1, $2)`, [row.id, actor.id]);
+        return view(db, actor, row.id);
+      }));
+    }, { limit: { group: "publish", max: 20 } });
   }
 
   return {
@@ -54,30 +73,10 @@ export function createPublicationApi({ transact, publicUrl }) {
       }, { limit: { group: "publish", max: 20 } }),
 
       // Hides the public link; the paid duration keeps running.
-      route("POST", "invitations/:id/unpublish", async ({ actor, params }) => ok(await transact(async db => {
-        const row = await ownedInvitation(db, actor.id, params.id, { lock: true });
-        allowed(row, "unpublish");
-        await db.query("SELECT public.unpublish_invitation($1, $2)", [row.id, actor.id]);
-        return view(db, actor, row.id);
-      })), { limit: { group: "publish", max: 20 } }),
-
-      route("POST", "invitations/:id/trash", async ({ request, actor, params }) => {
-        await readJson(request, confirmInput, { limit: 256 });
-        return ok(await transact(async db => {
-          const row = await ownedInvitation(db, actor.id, params.id, { lock: true });
-          allowed(row, "trash");
-          await db.query("SELECT public.trash_invitation($1, $2)", [row.id, actor.id]);
-          return view(db, actor, row.id);
-        }));
-      }, { limit: { group: "publish", max: 20 } }),
-
+      lifecycleRoute("unpublish", "unpublish_invitation", revisionInput, true),
+      lifecycleRoute("trash", "trash_invitation", trashInput, false),
       // Restored invitations keep their original expiry and return unpublished.
-      route("POST", "invitations/:id/restore", async ({ actor, params }) => ok(await transact(async db => {
-        const row = await ownedInvitation(db, actor.id, params.id, { lock: true });
-        allowed(row, "restore");
-        await db.query("SELECT public.restore_invitation($1, $2)", [row.id, actor.id]);
-        return view(db, actor, row.id);
-      })), { limit: { group: "publish", max: 20 } }),
+      lifecycleRoute("restore", "restore_invitation", revisionInput, true),
     ],
   };
 }
