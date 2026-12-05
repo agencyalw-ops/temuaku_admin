@@ -355,6 +355,54 @@ Lapisan dalam setiap modul:
 
 Perbedaan dari usulan PRD: tidak ada lapisan repository terpisah. Query sudah dibatasi pemilik di satu tempat (`ownedInvitation`, `ownedOrder`), dan aturan transaksional berada di database. Menambah lapisan repository hanya akan memindahkan SQL tanpa menambah jaminan.
 
+## §19 Pengujian dan kriteria penerimaan
+
+Setiap baris tabel PRD §19 dipetakan ke test otomatis. Semua test memakai PGlite dengan migrasi asli, plus fake untuk Supabase Auth, Storage, dan Midtrans.
+
+| Kriteria PRD §19 | Test |
+| --- | --- |
+| Pembelian anonim / email belum terverifikasi ditolak | `user/http` (bearer wajib), `user/checkout` (order butuh email terverifikasi), `user/profile` |
+| Pelanggan A mengakses order/editor/media B | `user/acceptance` (sapuan semua endpoint → 404, tanpa perubahan), plus `user/history`, `user/media`, `user/extension` |
+| Katalog publik tanpa data privat; tujuh item koleksi | `user/catalog` |
+| Total dimanipulasi / bundel tidak aktif | `user/checkout` (quote dihitung server, field tak dikenal ditolak), `user/security` |
+| Webhook ganda / retry checkout bersamaan | `user/checkout` (satu draf, replay tidak mengubah apa pun, order idempoten), `user/schema` |
+| "Sukses" dari browser tanpa verifikasi gateway | `user/checkout` |
+| Event pembayaran tidak berurutan / timeout | `user/checkout` (event basi, timeout Snap direkonsiliasi) |
+| Empat foto Basic lalu foto kelima (termasuk bersamaan) | `user/media`, `user/schema` (kuota menghitung reservasi bersamaan) |
+| File berbahaya atau terlalu besar | `user/media` (ditolak, staging dijadwalkan untuk dihapus), `user/jobs` |
+| Field tak dikenal / script di nama | `user/editor`, `user/public` (nilai di-escape saat render) |
+| Menyembunyikan bagian wajib | `user/editor` |
+| Revisi editor basi | `user/editor` (409, tidak ada update yang hilang) |
+| Terbit pertama bersamaan | `user/publication` (kunci idempotensi sama), `user/acceptance` (kunci berbeda: satu terbit, satu timestamp, satu slug) |
+| Terbit ulang / edit / tarik terbit tidak mereset timer | `user/publication`, `user/editor`, `user/acceptance` |
+| Batas aktivasi lewat | `user/acceptance` (terbit diblokir dengan alasan, hak pakai tidak hangus), `user/history` |
+| URL kedaluwarsa tanpa cron | `user/public` (redirect ke beranda) |
+| Versi template lama setelah admin update | `user/editor` (skema dari manifest yang dipin), `template-engine` |
+| Perpanjangan untuk template yang dihapus | `user/acceptance`, `user/history` (alasan `TEMPLATE_REMOVED`) |
+| Webhook perpanjangan berulang | `user/extension` (durasi ditambah sekali) |
+| Refund layak sebelum terbit | `user/refunds` (80%, dibulatkan ke bawah per `refund.rounding_unit`) |
+| Balapan terbit vs refund | `user/acceptance` (tepat satu berhasil, state konsisten), `user/refunds` |
+| Refund setelah terbit | `user/refunds` (`POLICY_PENDING`, tanpa persentase karangan) |
+| Pulihkan dari Sampah sebelum cutoff / setelah purge | `user/publication` (pulihkan), `user/acceptance` (ditolak setelah purge) |
+| Cleanup vs perpanjangan | `business` (purge memeriksa ulang retensi; perpanjangan valid menang), `user/extension` |
+| Kata sandi / media privat / cache | `user/public` (media milik undangan lain gagal tertutup, header privat, `no-store`). Fitur kata sandi tidak dibuat (§21). |
+| Riwayat finansial setelah purge | `user/acceptance` (order, invoice, dan label snapshot tetap; media dihapus lewat job) |
+
+Menjalankan:
+
+```
+npm run user:test        # semua test pelanggan (tests/user/*.test.mjs)
+npm run security:test    # RLS, grant, dan hardening untuk semua migrasi
+npm run business:test    # fungsi bisnis bersama admin/pelanggan
+npm run api:test && npm run engine:test && npm run db:test && npm run storage:test
+```
+
+Belum bisa dijalankan di lingkungan ini (butuh kredensial atau infrastruktur, lihat §21):
+- Integrasi dengan PostgreSQL/Storage Supabase dev sungguhan dan dry run migrasi `20261211`–`20261213`.
+- Midtrans sandbox (test memakai gateway palsu dengan tanda tangan asli).
+- End-to-end browser pada frontend pelanggan. Yang sudah dilakukan: lint, build, dan smoke test dengan mock API katalog.
+- Uji pemulihan backup dan uji beban renderer publik.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.
