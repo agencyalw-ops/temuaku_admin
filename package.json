@@ -21,6 +21,7 @@
     "api:test": "node --test tests/admin-api.test.mjs",
     "business:test": "node --test tests/business.test.mjs",
     "jobs:run": "node scripts/business-jobs.mjs",
+    "jobs:user": "node scripts/user-jobs.mjs",
     "security:test": "node --test tests/security.test.mjs",
     "security:bundle": "node scripts/check-client-bundle.mjs"
   },

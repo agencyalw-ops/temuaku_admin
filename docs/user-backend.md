@@ -263,6 +263,34 @@ Observabilitas (`observability.mjs`):
 
 Operasional yang tetap menjadi tanggung jawab tim: backup dan pemulihan Supabase, rotasi secret (Midtrans, Supabase, `USER_PREVIEW_SECRET`, secret worker), least privilege, tidak ada migrasi destruktif di produksi, dan tinjauan hukum/bisnis untuk retensi data finansial dan personal (§21).
 
+## §16 Job terjadwal
+
+Satu batch berisi semua job dijalankan lewat:
+- `GET` atau `POST /api/internal/jobs` dengan header `Authorization: Bearer <USER_WORKER_SECRET>` (≥ 32 karakter; `CRON_SECRET` diterima bila `USER_WORKER_SECRET` kosong, mengikuti konvensi Vercel Cron), atau
+- `npm run jobs:user` untuk scheduler berbasis perintah.
+
+Tanpa secret → `503 WORKER_NOT_CONFIGURED`; secret salah → `401`. Endpoint ini bukan bagian API pelanggan.
+
+| Langkah | Isi |
+| --- | --- |
+| `business` | `run_business_jobs()`: order PENDING kedaluwarsa, undangan kedaluwarsa (`purge_at` dari `expired_at` asli), batas aktivasi lewat, purge konten yang sudah melewati retensi. Kelayakan purge dicek ulang di bawah lock; media dijadwalkan lewat `storage_jobs`. |
+| `payments` | Rekonsiliasi attempt Midtrans PENDING/ambigu dengan status API (maks. 50 per batch), di luar transaksi. |
+| `uploads` | Reservasi upload PENDING yang lewat `expires_at` + 10 menit menjadi EXPIRED; objek staging dijadwalkan dihapus (`DELETE_CUSTOMER_STAGE`). |
+| `staging` | Hapus objek `customer/{id}/source`. Job diklaim dengan lease 10 menit, penghapusan di luar transaksi, retry backoff `2^n` menit, FAILED setelah 8 percobaan. Objek milik reservasi yang masih aktif tidak dihapus. Key di luar pola staging ditolak (`INVALID_CLEANUP_JOB`). |
+| `media` | `cleanupInvitationMedia`: hapus media yang sudah dilepas atau di-purge, hanya bila tidak ada baris yang masih merujuk. |
+
+Sifat batch:
+- Setiap langkah idempoten dan dibatasi (maks. 200 job Storage per batch, anggaran waktu 50 detik untuk endpoint dan 10 menit untuk skrip).
+- Kegagalan satu langkah tidak menghentikan langkah lain.
+- Run yang tumpang tindih aman (`FOR UPDATE SKIP LOCKED`, lease, unique index job aktif).
+- Laporan berisi hasil per langkah, error per langkah, metrik, dan alert (§15).
+
+Jadwal yang disarankan: setiap 5–15 menit (minimal per jam). Pemicunya bebas (Vercel Cron, GitHub Actions, Supabase `pg_cron` + `pg_net`, atau pinger eksternal); tidak ada asumsi paket cron berbayar. Akses publik tidak bergantung pada job karena kedaluwarsa dicek di setiap permintaan.
+
+Di luar cakupan worker pelanggan:
+- Refund diproses oleh layanan admin (gateway refund + rekonsiliasi hasil).
+- Penyapuan objek yatim tanpa catatan database belum ada. Semua objek pelanggan berasal dari reservasi atau baris media yang tercatat, sehingga job di atas sudah menutup jalur normal.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.
