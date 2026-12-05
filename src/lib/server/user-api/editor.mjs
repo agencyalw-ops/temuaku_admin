@@ -130,7 +130,8 @@ export async function editorState(db, row) {
   const issues = publicationIssues(manifest, row.personalization, media, { maxPhotos: limits.maxPhotos, maxMusicBytes: limits.maxMusicBytes });
   return {
     invitationId: row.id, revision: row.revision, state, actions,
-    template: { name: row.template_name_snapshot, versionId: row.template_version_id },
+    // slug: lets the frontend offer the visitor's "Coba edit" values kept on this device for the same template.
+    template: { name: row.template_name_snapshot, versionId: row.template_version_id, slug: row.template_slug },
     limits: { ...limits, photosUsed: media.filter(item => item.media_type === "PHOTO").length,
       musicUsed: media.filter(item => item.media_type === "MUSIC").length },
     fields: editorFields(manifest),

@@ -72,6 +72,7 @@ Kode auth:
 | GET | `/api/catalog/templates` | `page`, `limit` (≤ 50, default 12), `search`, `category` (slug), `sort` = `newest`\|`oldest`\|`name`\|`price_asc`\|`price_desc` | Daftar template terbit + `meta`. Tiap item memuat `thumbnailUrl` (gambar pilihan admin) dan `previewImageUrl` (screenshot mobile demo 780×1688 WebP, `null` bila belum ada). |
 | GET | `/api/catalog/templates/[slug]` | – | Metadata aman, bundel + harga, URL thumbnail. |
 | GET | `/api/catalog/templates/[slug]/preview` | Query teks opsional (mis. `groom_name`) | HTML demo dengan data contoh (bukan hak pakai). Boleh di-iframe oleh `USER_APP_ORIGINS`. |
+| GET | `/api/catalog/templates/[slug]/try-on` | — (Coba edit; tidak menerima isian apa pun) | `{data:{html, defaults}}`: kerangka demo bertanda air dengan penanda `@@tmk:…@@` di tempat setiap nilai, plus nilai contoh. Browser mengisi penanda sendiri. 30/menit per IP. |
 | GET | `/api/catalog/categories` | – | Kategori aktif. |
 | GET | `/api/catalog/collection` | – | `{available, items}` (7 item unggulan berurutan). |
 | GET | `/api/catalog/bundles` | – | Bundel aktif. |

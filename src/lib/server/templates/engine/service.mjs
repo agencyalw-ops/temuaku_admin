@@ -5,6 +5,9 @@ import { EngineError, personalize, previewContext } from "./manifest.mjs";
 import { checkedStorageUrl, createPackageLoader } from "./package.mjs";
 import { renderDocument } from "./render.mjs";
 
+// Marker for one value of the "Coba edit" document; the browser replaces it. Safe in text and attribute values.
+export const tryOnToken = name => "@@tmk:" + name + "@@";
+
 const idSchema = z.uuid();
 const slugSchema = z.string().max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const published = new Set(["PUBLISHED", "RETIRED"]);
@@ -124,6 +127,38 @@ export function createTemplateEngine({ storage, storageUrl, limits, loadVersion,
       return renderDocument(information, {
         hiddenSections: [], origin, mode: "demo", frameAncestors, context: sample,
       });
+    },
+
+    // "Coba edit" before purchase. The visitor's values never leave the browser: this renders the public demo once
+    // with markers (tryOnToken) in place of every field value, photo, the countdown date, the Maps link and the gallery.
+    // The browser replaces the markers itself (escaped) and shows the result in a sandboxed srcdoc frame. defaults are
+    // the sample values for markers the visitor leaves empty. The document carries a watermark.
+    async tryOnShell(versionId) {
+      const information = await versionFor(versionId, true);
+      const sample = previewContext(information);
+      const defaults = {
+        text: {}, photos: {}, gallery: sample.gallery, eventDateIso: sample.eventDate, maps: sample.maps,
+      };
+      const context = { ...sample, text: new Map(sample.text), photos: new Map(sample.photos) };
+      for (const definition of information.manifest.fields) {
+        if (["image", "images"].includes(definition.type)) {
+          defaults.photos[definition.key] = sample.photos.get(definition.key)?.[0] ?? null;
+          if (definition.type === "image") context.photos.set(definition.key, [tryOnToken("p:" + definition.key)]);
+        } else if (definition.type !== "audio") {
+          defaults.text[definition.key] = sample.text.get(definition.key) ?? "";
+          context.text.set(definition.key, tryOnToken("t:" + definition.key));
+        }
+      }
+      context.text.set("event_date_iso", tryOnToken("event_date_iso"));
+      context.eventDate = tryOnToken("event_date_iso");
+      context.maps = tryOnToken("maps");
+      context.gallery = [tryOnToken("gallery")];
+      const document = renderDocument(information, {
+        hiddenSections: [], origin, mode: "demo", dataImages: true,
+        watermark: "Pratinjau Coba Edit · terbitkan undangan setelah membeli di Temuaku",
+        context,
+      });
+      return { html: document.html, defaults };
     },
 
     // User Backend PRD §11: private owner preview of the saved draft (required fields may still be empty). The caller

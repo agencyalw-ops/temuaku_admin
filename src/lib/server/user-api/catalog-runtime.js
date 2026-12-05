@@ -26,6 +26,7 @@ export const handleCatalog = createUserHandler(services => ({
   catalog: createCatalogApi({
     queries: cachedQueries,
     demo: (versionId, options) => engineServices().engine.demo(versionId, options),
+    tryOnShell: versionId => engineServices().engine.tryOnShell(versionId),
     frameAncestors: () => services.origins,
   }),
 }), "catalog-api");

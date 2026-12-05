@@ -10,7 +10,7 @@ export const invitationSelect = `
     i.purge_at, i.purged_at, i.revision, i.created_at, i.updated_at,
     o.template_name_snapshot, o.bundle_name_snapshot, o.duration_snapshot, o.activation_window_snapshot, o.max_photos_snapshot,
     o.max_music_size_snapshot, o.features_snapshot, o.bundle_id, o.merchant_order_ref, o.status AS order_status, o.paid_at,
-    t.status AS template_status, b.extension_enabled AND b.extension_price IS NOT NULL AS extension_available, b.extension_price,
+    t.status AS template_status, t.slug AS template_slug, b.extension_enabled AND b.extension_price IS NOT NULL AS extension_available, b.extension_price,
     (SELECT r.status FROM public.refunds r WHERE r.order_id = i.initial_order_id ORDER BY r.created_at DESC LIMIT 1) AS refund_status,
     public.refund_eligible_amount(i.initial_order_id) AS refund_eligible,
     (SELECT count(*)::integer FROM public.invitation_media m WHERE m.invitation_id = i.id AND m.media_type = 'PHOTO') AS photo_count,

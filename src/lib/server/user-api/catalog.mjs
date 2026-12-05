@@ -93,6 +93,11 @@ export function createCatalogQueries({ db, storageOrigin }) {
         sections: (manifest.sections ?? []).filter(section => section.enabled)
           .sort((a, b) => a.order - b.order).map(section => ({ key: section.key, required: section.required })),
         components: manifest.components ?? [],
+        // Field definitions of the manifest, for the "Coba edit" form (labels and types only, no values).
+        fields: (manifest.fields ?? []).map(field => ({
+          key: field.key, type: field.type, label: field.label ?? null, required: Boolean(field.required),
+          ...(field.maxLength && { maxLength: field.maxLength }), ...(field.maxItems && { maxItems: field.maxItems }),
+        })),
         bundles: bundles.map(bundle => ({
           id: bundle.id, slug: bundle.slug, name: bundle.name, description: bundle.description, price: money(bundle.price),
           durationDays: bundle.duration_days, activationWindowDays: bundle.activation_window_days, maxPhotos: bundle.max_photos,
@@ -142,7 +147,7 @@ export function createCatalogQueries({ db, storageOrigin }) {
 
 // queries: createCatalogQueries(...) (optionally wrapped by a tag-invalidated cache). demo(versionId, options) renders
 // the engine demo. frameAncestors: customer frontend origins allowed to embed the demo in an iframe.
-export function createCatalogApi({ queries, demo, frameAncestors = () => [] }) {
+export function createCatalogApi({ queries, demo, tryOnShell, frameAncestors = () => [] }) {
   const notFound = () => new UserError("NOT_FOUND", "Template tidak ditemukan.");
   const query = request => Object.fromEntries(new URL(request.url).searchParams);
   const publicRoute = (method, pattern, handler, limit) => route(method, pattern, handler, { auth: "none", limit });
@@ -161,6 +166,13 @@ export function createCatalogApi({ queries, demo, frameAncestors = () => [] }) {
         const values = Object.fromEntries([...new URL(request.url).searchParams].slice(0, 10));
         const document = await demo(versionId, { values, frameAncestors: [...frameAncestors()] });
         return { html: document.html, headers: document.headers };
+      }, { group: "preview", max: 30 }),
+      // "Coba edit": the demo document with markers instead of values, plus the sample values (see engine tryOnShell).
+      // The visitor's values stay in the browser; this request carries none.
+      publicRoute("GET", "templates/:slug/try-on", async ({ params }) => {
+        const versionId = slugParam.safeParse(params.slug).success ? await queries.versionForSlug(params.slug) : null;
+        if (!versionId) throw notFound();
+        return ok(await tryOnShell(versionId));
       }, { group: "preview", max: 30 }),
       publicRoute("GET", "categories", async () => ok(await queries.categories())),
       publicRoute("GET", "collection", async () => ok(await queries.collection())),

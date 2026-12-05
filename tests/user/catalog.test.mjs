@@ -14,6 +14,7 @@ test("§05 public catalog and demo preview", async t => {
     catalog: createCatalogApi({
       queries: createCatalogQueries({ db, storageOrigin }),
       demo: (versionId, options) => fixture.engine.demo(versionId, options),
+      tryOnShell: versionId => fixture.engine.tryOnShell(versionId),
       frameAncestors: () => new Set([appOrigin]),
     }),
   }));
@@ -102,6 +103,35 @@ test("§05 public catalog and demo preview", async t => {
     assert.equal(demo.headers.get("X-Robots-Tag"), "noindex, nofollow");
     assert.equal((await one(db, "SELECT count(*)::int AS n FROM public.invitations")).n, before.n);
     await get("templates/" + draft.slug + "/preview", 404);
+  });
+
+  await t.test("coba edit: markers and samples only, the visitor's values never reach the server", async () => {
+    const before = await one(db, "SELECT count(*)::int AS n FROM public.invitations");
+    const slug = published[0].slug;
+    const detail = (await get("templates/" + slug)).json.data;
+    assert.ok(Array.isArray(detail.fields));
+    const { json } = await call("GET", "templates/" + slug + "/try-on", { token: null, headers: { Origin: appOrigin } });
+    const { html, defaults } = json.data;
+    // Every value is a marker the browser replaces; no sample value is baked into the document.
+    assert.match(html, /<h1>@@tmk:t:groom_name@@ &amp; @@tmk:t:bride_name@@<\/h1>/);
+    assert.match(html, /<p>@@tmk:t:message@@<\/p>/);
+    assert.match(html, /src="@@tmk:p:cover_photo@@"/);
+    assert.match(html, /href="@@tmk:maps@@"/);
+    assert.match(html, /data-countdown-target="@@tmk:event_date_iso@@"/);
+    assert.match(html, /<img src="@@tmk:gallery@@" alt="Foto galeri" loading="lazy">/);
+    assert.doesNotMatch(html, /\{\{|Aditya/);
+    assert.match(html, /data-engine-watermark/);
+    assert.match(html, /Pratinjau Coba Edit/);
+    assert.match(html, /img-src https:\/\/project\.supabase\.co data:/);
+    assert.equal(defaults.text.groom_name, "Aditya");
+    assert.equal(defaults.photos.cover_photo, null);
+    assert.match(defaults.maps, /^https:\/\/www\.google\.com\/maps\/search\//);
+    assert.ok(defaults.eventDateIso);
+    assert.ok(Array.isArray(defaults.gallery));
+    // There is no endpoint that accepts visitor values.
+    assert.equal((await call("POST", "templates/" + slug + "/try-on", { token: null, body: { values: { groom_name: "Bima" } } })).status, 405);
+    await get("templates/" + draft.slug + "/try-on", 404);
+    assert.equal((await one(db, "SELECT count(*)::int AS n FROM public.invitations")).n, before.n);
   });
 
   await t.test("CORS: allowed frontend origin only", async () => {

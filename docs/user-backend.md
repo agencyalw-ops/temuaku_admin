@@ -67,8 +67,9 @@ Endpoint tanpa login di `/api/catalog/*` (CORS mengikuti `USER_APP_ORIGINS`). Ro
 | Endpoint | Isi |
 | --- | --- |
 | `GET /api/catalog/templates` | `page` (≥1), `limit` (1–50, default 12), `search` (≤100), `category` (slug), `sort` = `newest`/`oldest`/`name`/`price_asc`/`price_desc`. Item: `id, slug, name, description, category{slug,name}, thumbnailUrl, previewImageUrl, startingPrice, publishedAt`. `previewImageUrl` = screenshot mobile demo (lihat "Gambar kartu katalog" di bawah), `null` sampai diambil. |
-| `GET /api/catalog/templates/[slug]` | Ditambah `version{id,number}`, `images[]` (slot template, URL publik), `sections[]` (key, required), `components[]`, `bundles[]` aktif dengan harga efektif (`price_override` atau harga bundle). |
+| `GET /api/catalog/templates/[slug]` | Ditambah `version{id,number}`, `images[]` (slot template, URL publik), `sections[]` (key, required), `components[]`, `fields[]` (definisi field manifest: key, type, label, required, maxLength/maxItems; tanpa nilai), `bundles[]` aktif dengan harga efektif (`price_override` atau harga bundle). |
 | `GET /api/catalog/templates/[slug]/preview` | HTML demo dari versi terbit dengan data contoh. Parameter opsional berupa nilai field teks manifest (mis. `?groom_name=Arka`), maksimal 80 karakter dan di-escape. Tidak membuat undangan. Bisa di-iframe dari origin frontend (`frame-ancestors`), sandbox, `noindex`. Batas 30/menit per IP. |
+| `GET /api/catalog/templates/[slug]/try-on` | **Coba edit** sebelum membeli, sepenuhnya di browser: isian dan foto pengunjung **tidak pernah dikirim** ke server atau database. Endpoint ini hanya memberi kerangka template sekali: `{data:{html, defaults}}`. `html` = dokumen demo yang dirender engine dengan penanda di tempat setiap nilai (`@@tmk:t:{field}@@` teks, `@@tmk:p:{field}@@` foto, `@@tmk:gallery@@`, `@@tmk:maps@@`, `@@tmk:event_date_iso@@`), tanpa nilai contoh di dalamnya, dan bertanda air "PRATINJAU · TEMUAKU" yang tidak bisa disembunyikan CSS template. CSP dokumen ini mengizinkan `img-src data:` agar foto lokal tampil. `defaults` = nilai contoh (`text`, `photos`, `gallery`, `eventDateIso`, `maps`). Browser mengganti penanda dengan isian yang di-escape (atau contoh bila kosong) dan menampilkannya di iframe `srcdoc` ber-sandbox (`allow-scripts`, origin opaque). Hasilnya hanya pratinjau: tidak bisa disimpan, diterbitkan, atau dibagikan. Tidak ada endpoint yang menerima isian Coba edit. Batas 30/menit per IP. |
 | `GET /api/catalog/categories` | Kategori aktif dan jumlah template terbit. |
 | `GET /api/catalog/collection` | `{available, items}`. Tujuh item kurasi admin sesuai `position`, tanpa ditambah atau dideduplikasi. Sebelum Collection diaktifkan: `{available:false, items:[]}`. |
 | `GET /api/catalog/bundles` | Bundle aktif (harga dasar). |
@@ -315,6 +316,7 @@ Frontend pelanggan ada di repo terpisah (`D:\ADATEMU\adatemu`, branch `user-back
 | Beranda: koleksi tujuh slide, template terbaru | `GET /api/catalog/collection`, `/templates`, `/categories` (cache server beberapa menit) |
 | Katalog, detail, pilih paket | `GET /api/catalog/templates[/slug]` (cari, kategori, urutan, halaman lewat URL) |
 | Preview demo | iframe `GET /api/catalog/templates/[slug]/preview` |
+| Coba edit `/template/[slug]/coba` (tanpa login) | `GET templates/[slug]` (`fields`), `GET templates/[slug]/try-on` (kerangka, sekali). Pratinjau disusun di browser; tidak ada isian yang dikirim. Isian disimpan hanya di perangkat: teks di `localStorage` (`temuaku:coba:v1:{slug}`), foto di IndexedDB `temuaku-coba` (salinan kecil ≤ 900 px untuk pratinjau dan file asli). Setelah membeli, editor menawarkan "Pakai isian" bila `template.slug` cocok: teks disimpan sekali, foto asli diupload lewat alur media biasa (dalam batas foto paket), lalu salinan lokal dihapus. |
 | Masuk, daftar, Google, callback, lupa/atur sandi | Supabase Auth langsung (PKCE), lalu bearer token ke `/api/user/*` |
 | Checkout | `checkout/quote` → `orders` (idempoten) → `orders/[id]/payment` → redirect Snap |
 | Kembali dari Snap | finish URL `/dashboard?order=[id]` → `/pesanan/[id]` → `payment/refresh` → status dari `GET orders/[id]` |
@@ -332,7 +334,7 @@ Aturan yang dijaga frontend:
 - Editor mengirim seluruh isian dengan `revision`. `409 STALE_REVISION` menampilkan banner "Muat versi terbaru"; tidak ada penimpaan diam-diam.
 - Upload memakai XHR ke signed URL (progres), lalu `media/complete`. Upload gagal membatalkan sesi dan bisa dicoba lagi.
 - Satu idempotency key per niat (klik bayar, terbit, refund), dipakai ulang saat retry.
-- Data mock template dan draf localStorage dihapus. Saat API gagal, UI menampilkan keadaan "tidak tersedia".
+- Data mock template dihapus. Saat API gagal, UI menampilkan keadaan "tidak tersedia". Satu-satunya isian di browser adalah Coba edit (sebelum membeli), yang tidak pernah dianggap sebagai data undangan sampai pemilik memakainya di editor.
 - Favorit tetap disimpan di browser (tidak ada endpoint favorit). Filter harga dihapus karena backend tidak mendukungnya.
 
 Konfigurasi yang harus cocok:

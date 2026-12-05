@@ -44,6 +44,16 @@ const helpers = `
   });
 })();`;
 
+// "Coba edit" watermark: a repeated diagonal mark over the whole page and a fixed note, so a saved try-on document
+// cannot pass as a real invitation. Placed after the template CSS and marked !important so templates cannot hide it.
+const watermarkTile = "data:image/svg+xml," + encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='240' height='150'><text x='120' y='80' text-anchor='middle' " +
+  "font-family='Arial,sans-serif' font-size='17' font-weight='700' letter-spacing='2' fill='rgba(128,128,128,0.32)' " +
+  "transform='rotate(-28 120 75)'>PRATINJAU · TEMUAKU</text></svg>");
+const watermarkCss = `
+[data-engine-watermark]{position:fixed!important;inset:0!important;z-index:2147483646!important;pointer-events:none!important;display:block!important;opacity:1!important;visibility:visible!important;background:url("${watermarkTile}") repeat!important}
+[data-engine-preview-note]{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:2147483647!important;display:block!important;opacity:1!important;visibility:visible!important;margin:0!important;padding:7px 12px!important;background:rgba(24,24,24,.78)!important;color:#fff!important;font:600 12px/1.4 Arial,sans-serif!important;text-align:center!important;pointer-events:none!important}`;
+
 const baseCss = `
 :root{color-scheme:light}
 body{margin:0}
@@ -165,7 +175,9 @@ function escape(value) {
 }
 
 // frameAncestors: extra origins allowed to embed preview/demo documents (the customer frontend on another origin).
-export function renderDocument(input, { sectionKey, hiddenSections, context, origin, mode, frameAncestors = [] }) {
+// dataImages: allow data: images (visitor photos of the "Coba edit" demo, never stored).
+// watermark: note shown over a "Coba edit" document (implies the watermark layer).
+export function renderDocument(input, { sectionKey, hiddenSections, context, origin, mode, frameAncestors = [], dataImages = false, watermark }) {
   const isPreview = mode === "preview" || mode === "demo";
   const embedders = ["'self'", ...frameAncestors.filter(value => /^https?:\/\/[a-z0-9.-]+(?::[0-9]+)?$/i.test(value))].join(" ");
   const hidden = new Set(hiddenSections);
@@ -192,10 +204,10 @@ export function renderDocument(input, { sectionKey, hiddenSections, context, ori
   const csp = [
     "default-src 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'",
     "script-src 'nonce-" + nonce + "'", "style-src 'nonce-" + nonce + "'",
-    "img-src " + origin, "media-src " + origin, "font-src data:",
+    "img-src " + origin + (dataImages || watermark ? " data:" : ""), "media-src " + origin, "font-src data:",
   ].join("; ");
   const lang = "id";
-  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${escape(csp)}"><title>${escape(input.manifest.name)}</title><style nonce="${nonce}">${baseCss}\n${input.css}</style></head><body>${serialize(frame)}<script nonce="${nonce}">${helpers}</script></body></html>`;
+  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${escape(csp)}"><title>${escape(input.manifest.name)}</title><style nonce="${nonce}">${baseCss}\n${input.css}${watermark ? watermarkCss : ""}</style></head><body>${serialize(frame)}${watermark ? `<div data-engine-watermark aria-hidden="true"></div><p data-engine-preview-note>${escape(watermark)}</p>` : ""}<script nonce="${nonce}">${helpers}</script></body></html>`;
   return {
     html,
     headers: {
