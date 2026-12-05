@@ -7,6 +7,10 @@ import { EngineError, parseManifest } from "./manifest.mjs";
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const sha256 = /^[0-9a-f]{64}$/;
 const fontKey = /^assets\/[a-z0-9]+(?:-[a-z0-9]+)*\.woff2$/;
+const sampleKey = /^samples\/([a-z][a-z0-9_]{0,79})\.webp$/;
+// Asset rows: fonts (template-files) and sample photos for customer photo fields (template-images, preview only).
+const isSample = asset => asset.type === "SAMPLE_PHOTO";
+export const sampleFieldOf = (asset, prefix) => asset.key.startsWith(prefix) ? sampleKey.exec(asset.key.slice(prefix.length))?.[1] : undefined;
 const cacheLimit = 32 * 1024 * 1024;
 const cacheEntries = 16;
 const parallelDownloads = 4;
@@ -27,7 +31,7 @@ export async function loadVersionSnapshot(db, id) {
               'slot',i.slot,'bucket',i.bucket,'key',i.object_key,'mime',i.mime_type,'checksum',i.checksum
              ) ORDER BY i.slot),'[]'::jsonb) FROM public.template_images i WHERE i.template_version_id=v.id) AS images,
             (SELECT coalesce(jsonb_agg(jsonb_build_object(
-              'bucket',a.bucket,'key',a.object_key,'mime',a.mime_type,'checksum',a.checksum
+              'type',a.asset_type,'bucket',a.bucket,'key',a.object_key,'mime',a.mime_type,'checksum',a.checksum
              ) ORDER BY a.object_key),'[]'::jsonb) FROM public.template_assets a WHERE a.template_version_id=v.id) AS assets
      FROM public.template_versions v WHERE v.id=$1`, [id],
   );
@@ -70,7 +74,7 @@ function validateCatalogRows(version, manifest, limits) {
   if (version.css_key !== prefix + "style.css" || version.manifest_key !== prefix + "manifest.json" ||
       version.sections.length !== manifest.sections.length || version.sections.length > limits.maxSections ||
       version.images.length !== manifest.images.slots.length || version.images.length > 3 ||
-      version.assets.length > limits.maxFonts ||
+      version.assets.filter(asset => !isSample(asset)).length > limits.maxFonts ||
       (version.thumbnail_slot ?? null) !== (manifest.images.thumbnailSlot ?? null)) throw invalidPackage();
 
   const sections = new Map(manifest.sections.map(item => [item.key, item]));
@@ -83,8 +87,13 @@ function validateCatalogRows(version, manifest, limits) {
       item.bucket !== buckets.images || item.mime !== "image/webp" || item.key !== prefix + "image-0" + item.slot + ".webp")) {
     throw invalidPackage();
   }
-  if (version.assets.some(item => item.bucket !== buckets.files || item.mime !== "font/woff2" ||
-      !item.key.startsWith(prefix) || !fontKey.test(item.key.slice(prefix.length)))) throw invalidPackage();
+  const photoFields = new Set(manifest.fields.filter(field => field.type === "image").map(field => field.key));
+  for (const item of version.assets) {
+    if (isSample(item)) {
+      if (item.bucket !== buckets.images || item.mime !== "image/webp" || !photoFields.has(sampleFieldOf(item, prefix))) throw invalidPackage();
+    } else if (item.bucket !== buckets.files || item.mime !== "font/woff2" ||
+      !item.key.startsWith(prefix) || !fontKey.test(item.key.slice(prefix.length))) throw invalidPackage();
+  }
   return prefix;
 }
 
@@ -96,12 +105,12 @@ async function loadPackage(version, storage, limits, origin, sectionKey) {
     { kind: "css", key: version.css_key, checksum: version.css_checksum, mime: "text/css", bucket: buckets.files },
     ...version.sections.filter(section => section.enabled || section.key === sectionKey)
       .map(section => ({ ...section, kind: "section", sectionKey: section.key, key: section.file, mime: "text/html", bucket: buckets.files })),
-    ...version.assets.map(asset => ({ ...asset, kind: "font" })),
+    ...version.assets.map(asset => ({ ...asset, kind: isSample(asset) ? "sample" : "font" })),
     ...version.images.map(image => ({ ...image, kind: "image" })),
   ];
   const files = await batches(jobs, async item => {
     const bytes = await fetchFile(storage, item.bucket, item.key, item.checksum, item.mime, limits.maxFileBytes);
-    if (item.kind === "image") {
+    if (item.kind === "image" || item.kind === "sample") {
       const url = checkedStorageUrl(storage.resolvePublicImageUrl(item.key), origin, "public", item.bucket, item.key);
       return { ...item, url };
     }
@@ -135,7 +144,8 @@ async function loadPackage(version, storage, limits, origin, sectionKey) {
       return { key: item.sectionKey, name: item.name, required: item.required, enabled: item.enabled, html: item.text };
     });
     const imageUrls = new Map(files.filter(item => item.kind === "image").map(item => ["image_" + item.slot, item.url]));
-    return { manifest, sections, css, imageUrls };
+    const sampleUrls = new Map(files.filter(item => item.kind === "sample").map(item => [sampleFieldOf(item, prefix), item.url]));
+    return { manifest, sections, css, imageUrls, sampleUrls };
   } catch (error) {
     if (error instanceof EngineError) throw error;
     throw invalidPackage();

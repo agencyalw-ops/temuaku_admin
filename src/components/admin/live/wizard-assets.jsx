@@ -27,6 +27,17 @@ function FileProgress({ progress, label }) {
 
 const findingsFor=(context,resources,item)=>context.findings.filter(entry=>resources.includes(entry.resource)&&(item===undefined||entry.item===item));
 
+// Manifest being edited: the saved draft text, else the committed manifest. Unparsable drafts count as empty.
+function draftManifest(text,committed) {
+  if (committed) return committed;
+  try { const value=JSON.parse(text??"{}"); return value&&typeof value==="object"&&!Array.isArray(value)?value:{}; } catch { return {}; }
+}
+
+function slotLabel(manifest,slot) {
+  const label=Array.isArray(manifest?.images?.slots)?manifest.images.slots.find(item=>item?.slot===slot)?.label:undefined;
+  return typeof label==="string"&&label.trim()?label.trim().slice(0,80):undefined;
+}
+
 export function assetImage(slotsOnServer,session,slot) {
   return slotsOnServer.find(row=>row.slot===slot)??uploaded(session,"image",item=>item.slot===slot);
 }
@@ -111,34 +122,64 @@ function mimeFor(file) {
   return extensions[file.name.split(".").at(-1).toLowerCase()]??file.type;
 }
 
-export function ImagesStep({ images, thumbnail, select, base, context, next }) {
+function SampleCard({ field, sample, base, context }) {
+  const source=sample?.url??sample?.previewUrl;
+  return <article className="ta-wizard-section">
+    <div className="ta-live-controls"><strong>{field.label??field.key}</strong><Badge>Opsional</Badge>
+      <Badge tone={sample?"green":"gray"}>{sample?"Terisi":"Kosong"}</Badge></div>
+    <FileProgress progress={context.progress?.kind==="sample"&&context.progress.field===field.key?context.progress:null} label={field.label??field.key}/>
+    <div className="ta-live-thumb">
+      {source?<Image src={source} alt={"Contoh "+(field.label??field.key)} fill unoptimized sizes="256px"/>
+        :<span className="ta-muted">{sample?"Pratinjau tidak tersedia":"Belum ada foto contoh"}</span>}
+    </div>
+    <div className="ta-live-controls"><code>{"{{"+field.key+"}}"}</code></div>
+    {!context.fileLocked&&<>
+      <FileUpload label={(sample?"Ganti":"Upload")+" foto contoh"} accept="image/png,image/jpeg,image/webp"
+        disabled={context.op.busy||context.waitingSession}
+        onChange={([file])=>context.upload(file,{kind:"sample",field:field.key,mimeType:mimeFor(file)},field.label??field.key)}/>
+      {sample&&<Button disabled={context.op.busy} onClick={()=>context.change(async()=>{
+        await adminRequest(base+"/samples/"+field.key,{method:"DELETE"});
+      })}>Hapus foto contoh</Button>}
+    </>}
+  </article>;
+}
+
+export function ImagesStep({ images, samples, manifest, thumbnail, select, base, context, next }) {
   const notify=useFeedback();
   const imported=useImportedSlots(context.versionId);
+  const draft=draftManifest(context.manifestText,manifest);
+  // Name of each design slot: from the last import ("Foto cover"), else from the manifest draft.
+  const nameOf=slot=>imported?.slots?.find(item=>item.slot===slot)?.label??slotLabel(draft,slot)??"Gambar "+slot;
   const needed=(imported?.slots??[]).filter(item=>!assetImage(images,context.session,item.slot));
   // A template imported from one HTML file shows only the slots its markup uses ({{image_N}}), plus any slot that
   // already holds an image so nothing uploaded disappears. Without import data (manual upload) all slots stay open.
   const used=new Set((imported?.slots??[]).map(item=>item.slot));
   const visible=used.size?slots.filter(slot=>used.has(slot)||assetImage(images,context.session,slot)):slots;
+  // Customer photo fields of the template ({{groom_photo}}): the buyer uploads them; here an optional sample photo
+  // fills them in the admin preview, the catalog demo and the catalog card screenshot.
+  const photoFields=(Array.isArray(draft.fields)?draft.fields:[]).filter(field=>field?.type==="image"&&typeof field.key==="string");
+  const sampleFor=key=>samples.find(row=>row.field===key)??uploaded(context.session,"sample",item=>item.field===key);
   return <div className="ta-live-stack">
     <Findings items={findingsFor(context,["images"])}/>
     {!!imported?.slots?.length&&<p className={needed.length?"ta-live-banner":"ta-muted"} role="status">
-      {needed.length?"HTML hasil impor "+imported.file+" memakai "+needed.map(item=>"slot "+item.slot+(item.alt?" ("+item.alt+")":"")).join(", ")+
+      {needed.length?"HTML hasil impor "+imported.file+" memakai "+needed.map(item=>nameOf(item.slot)+" (slot "+item.slot+")").join(", ")+
         ". Upload gambarnya agar template dapat divalidasi dan dipratinjau."
-        :"Semua slot gambar yang dipakai HTML hasil impor sudah terisi."}
+        :"Semua gambar desain yang dipakai HTML hasil impor sudah terisi."}
     </p>}
-    <fieldset className="ta-live-fieldset"><legend>Pilih thumbnail katalog</legend>
+    <fieldset className="ta-live-fieldset"><legend>Gambar desain · pilih thumbnail katalog</legend>
       <div className="ta-live-cards">
         {visible.map(slot=>{
           const image=assetImage(images,context.session,slot);
           const source=image?.url??image?.previewUrl;
           const placeholder="{{image_"+slot+"}}";
+          const name=nameOf(slot);
           return <article key={slot} className="ta-wizard-section">
-            <div className="ta-live-controls"><strong>Slot {slot}</strong><Badge tone={image?"green":"gray"}>{image?"Terisi":"Kosong"}</Badge>
+            <div className="ta-live-controls"><strong>{name}</strong><Badge>Slot {slot}</Badge><Badge tone={image?"green":"gray"}>{image?"Terisi":"Kosong"}</Badge>
               {imported?.slots?.some(item=>item.slot===slot)&&<Badge tone={image?"teal":"amber"}>Dipakai HTML</Badge>}
               {thumbnail===slot&&<Badge tone="teal">Thumbnail</Badge>}</div>
-            <FileProgress progress={context.progress?.kind==="image"&&context.progress.slot===slot?context.progress:null} label={"slot "+slot}/>
+            <FileProgress progress={context.progress?.kind==="image"&&context.progress.slot===slot?context.progress:null} label={name}/>
             <div className="ta-live-thumb">
-              {source?<Image src={source} alt={"Gambar slot "+slot} fill unoptimized sizes="256px"/>:<span className="ta-muted">{image?"Pratinjau tidak tersedia":"Belum ada gambar"}</span>}
+              {source?<Image src={source} alt={name} fill unoptimized sizes="256px"/>:<span className="ta-muted">{image?"Pratinjau tidak tersedia":"Belum ada gambar"}</span>}
             </div>
             <div className="ta-live-controls"><code>{placeholder}</code><Button onClick={async()=>{
               try { await navigator.clipboard.writeText(placeholder); notify("Placeholder disalin."); }
@@ -147,8 +188,8 @@ export function ImagesStep({ images, thumbnail, select, base, context, next }) {
             <label className="ta-field ta-field-check"><span>Thumbnail</span><input name="thumbnail" type="radio" checked={thumbnail===slot}
               disabled={!image||context.fileLocked||context.op.busy} onChange={()=>select(slot)}/></label>
             {!context.fileLocked&&<>
-              <FileUpload label={(image?"Ganti":"Upload")+" gambar "+slot} accept="image/png,image/jpeg,image/webp"
-                disabled={context.op.busy||context.waitingSession} onChange={([file])=>context.upload(file,{kind:"image",slot,mimeType:mimeFor(file)},"Slot "+slot)}/>
+              <FileUpload label={(image?"Ganti ":"Upload ")+name.charAt(0).toLowerCase()+name.slice(1)} accept="image/png,image/jpeg,image/webp"
+                disabled={context.op.busy||context.waitingSession} onChange={([file])=>context.upload(file,{kind:"image",slot,mimeType:mimeFor(file)},name)}/>
               {image&&<Button disabled={context.op.busy} onClick={()=>context.change(async()=>{
                 await adminRequest(base+"/images/"+slot,{method:"DELETE"});
                 if(thumbnail===slot) select(null);
@@ -158,6 +199,13 @@ export function ImagesStep({ images, thumbnail, select, base, context, next }) {
         })}
       </div>
     </fieldset>
+    {!!photoFields.length&&<fieldset className="ta-live-fieldset"><legend>Foto pembeli · contoh opsional</legend>
+      <p className="ta-muted">Foto ini diupload sendiri oleh pembeli undangan. Foto contoh di sini opsional dan hanya tampil di pratinjau
+        admin, demo katalog, dan gambar kartu katalog. Tanpa foto contoh, tempat foto disembunyikan di pratinjau.</p>
+      <div className="ta-live-cards">
+        {photoFields.map(field=><SampleCard key={field.key} field={field} sample={sampleFor(field.key)} base={base} context={context}/>)}
+      </div>
+    </fieldset>}
     <div className="ta-form-actions"><Button variant="primary" disabled={context.op.busy||!assetImage(images,context.session,thumbnail)} onClick={next}>Lanjut ke Konfigurasi</Button></div>
   </div>;
 }
@@ -174,9 +222,10 @@ function makeManifest(custom,{template,version,sections,images,thumbnail,session
     ],
     components:custom.components??[],
     sections:sections.map(row=>({key:row.sectionKey,file:"sections/"+row.sectionKey+".html",order:row.sortOrder,required:row.isRequired,enabled:row.isEnabled})),
-    images:{maxSlots:3,thumbnailSlot:thumbnail,slots:slots.filter(slot=>assetImage(images,session,slot)).map(slot=>({
-      slot,key:"image_"+slot,filename:"image-0"+slot+".webp",
-    }))},
+    images:{maxSlots:3,thumbnailSlot:thumbnail,slots:slots.filter(slot=>assetImage(images,session,slot)).map(slot=>{
+      const label=slotLabel(custom,slot);
+      return {slot,key:"image_"+slot,filename:"image-0"+slot+".webp",...(label?{label}:{})};
+    })},
   };
 }
 

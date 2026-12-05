@@ -134,7 +134,11 @@ function transform(node, values) {
     if (attribute.name === "src" && node.tagName === "img") {
       const name = /^\{\{([a-z][a-z0-9_]*)\}\}$/.exec(attribute.value)?.[1];
       if (!name || !values.images.has(name)) throw referenceError();
-      setAttribute(node, "src", values.images.get(name));
+      const url = values.images.get(name);
+      setAttribute(node, "src", url);
+      // An optional customer photo that is still empty (and has no sample in previews) is hidden instead of showing
+      // the browser's broken-image icon with its alt text.
+      if (!url) setAttribute(node, "hidden", "");
     } else if (attribute.name === "href" && attribute.value === "{{maps_url}}") {
       if (!values.components.has("google_maps")) throw referenceError();
       configureMapLink(node, values.maps);

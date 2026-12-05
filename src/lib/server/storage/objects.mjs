@@ -4,6 +4,8 @@ import { buckets, uploadKinds } from "./config.mjs";
 
 export const uuid = z.uuid();
 const slug = z.string().max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+// Customer photo field of the manifest (e.g. groom_photo) that a sample photo stands in for in previews.
+export const sampleField = z.string().max(80).regex(/^[a-z][a-z0-9_]*$/);
 const sectionMetadata = z.object({
   sectionKey: slug,
   name: z.string().trim().min(1).max(120),
@@ -17,6 +19,7 @@ const upload = z.discriminatedUnion("kind", [
   file.extend({ kind: z.literal("section"), section: sectionMetadata }).strict(),
   file.extend({ kind: z.literal("image"), slot: z.number().int().min(1).max(3) }).strict(),
   file.extend({ kind: z.literal("font"), name: slug }).strict(),
+  file.extend({ kind: z.literal("sample"), field: sampleField }).strict(),
   file.extend({ kind: z.literal("css") }).strict(),
   file.extend({ kind: z.literal("manifest") }).strict(),
 ]);
@@ -44,18 +47,23 @@ function targetPath(input) {
     case "section": return "sections/" + input.section.sectionKey + ".html";
     case "image": return "image-0" + input.slot + ".webp";
     case "font": return "assets/" + input.name + ".woff2";
+    case "sample": return "samples/" + input.field + ".webp";
     case "css": return "style.css";
     case "manifest": return "manifest.json";
   }
 }
 
+// Design images (slots 1–3) and sample photos: converted to WebP and stored in the public images bucket.
+export const isPicture = input => input.kind === "image" || input.kind === "sample";
+
 export function planObject(session, version, input) {
-  const extension = input.kind === "image"
+  const picture = isPicture(input);
+  const extension = picture
     ? { "image/webp": "webp", "image/png": "png", "image/jpeg": "jpg" }[input.mimeType]
     : uploadKinds[input.kind].ext;
   return {
     input,
-    bucket: input.kind === "image" ? buckets.images : buckets.files,
+    bucket: picture ? buckets.images : buckets.files,
     key: version.template_id + "/" + version.version + "/" + targetPath(input),
     stagingKey: session.id + "/" + randomUUID() + "." + extension,
   };

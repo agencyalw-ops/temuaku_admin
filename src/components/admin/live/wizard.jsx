@@ -46,6 +46,7 @@ function DraftEditor({ template, version, resource, categories, requested }) {
   const base="template-versions/"+version.id;
   const sections=useAdminResource(base+"/sections");
   const images=useAdminResource(base+"/images");
+  const samples=useAdminResource(base+"/samples");
   const uploadSession=useAdminResource(base+"/upload-session");
   const bundles=useAdminResource("bundles?limit=100&sort=name");
   const editor=useAdminResource(base+"/editor-state");
@@ -110,7 +111,7 @@ function DraftEditor({ template, version, resource, categories, requested }) {
   const editable=editableVersion(version)&&!["REMOVED","ARCHIVED"].includes(template.status);
 
   function reloadAssets() {
-    resource.reload(); sections.reload(); images.reload(); uploadSession.reload(); bundles.reload(); editor.reload();
+    resource.reload(); sections.reload(); images.reload(); samples.reload(); uploadSession.reload(); bundles.reload(); editor.reload();
   }
 
   function change(task) {
@@ -138,7 +139,7 @@ function DraftEditor({ template, version, resource, categories, requested }) {
 
   function upload(file,fileOptions,label) {
     return change(async()=>{
-      setFileProgress({label,kind:fileOptions.kind,sectionKey:fileOptions.sectionKey,slot:fileOptions.slot,percent:0});
+      setFileProgress({label,kind:fileOptions.kind,sectionKey:fileOptions.sectionKey,slot:fileOptions.slot,field:fileOptions.field,percent:0});
       try {
         await uploadFile(version.id,await ensureSession(),file,{...fileOptions,replace:true},
           percent=>setFileProgress(current=>current&&{...current,percent}));
@@ -178,7 +179,7 @@ function DraftEditor({ template, version, resource, categories, requested }) {
         <SectionsStep base={base} sections={sections.data??[]} context={context} next={()=>advance(3)}/>
       </ResourceState></ResourceState>}
       {stage===3&&<ResourceState resource={uploadSession}><ResourceState resource={images}><ResourceState resource={editor}>
-        <ImagesStep base={base} images={images.data??[]} thumbnail={thumbnail} select={chooseThumbnail} context={context} next={()=>advance(4)}/>
+        <ImagesStep base={base} images={images.data??[]} samples={samples.data??[]} manifest={version.manifest} thumbnail={thumbnail} select={chooseThumbnail} context={context} next={()=>advance(4)}/>
       </ResourceState></ResourceState></ResourceState>}
       {stage===4&&<ResourceState resource={uploadSession}><ResourceState resource={sections}><ResourceState resource={images}><ResourceState resource={bundles}><ResourceState resource={editor}>
         <ConfigStep template={template} version={version} sections={sections.data??[]} images={images.data??[]} thumbnail={thumbnail}

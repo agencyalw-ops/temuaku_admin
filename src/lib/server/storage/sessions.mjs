@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { buckets, signedUploadLifetimeMs } from "./config.mjs";
+import { buckets, maxSamplePhotos, signedUploadLifetimeMs } from "./config.mjs";
 import { StorageError, parseUpload, planObject, uuid } from "./objects.mjs";
 import { lockUpload, lockVersion, queueDeletion, requireStorageAdmin } from "./postgres.mjs";
 import { discardUploadSession, openDraftUploadSession, sessionView } from "./session-records.mjs";
@@ -65,6 +65,16 @@ async function storeVerified(db, version, item, file) {
         [version.id, bucket, key, file.mimeType, file.size, file.checksum],
       );
       break;
+    case "sample":
+      // One object per manifest field (samples/<field>.webp), finalized together with the rest of the package.
+      await db.query(
+        `INSERT INTO public.template_assets
+         (template_version_id, bucket, object_key, asset_type, mime_type, file_size, checksum)
+         VALUES ($1,$2,$3,'SAMPLE_PHOTO',$4,$5,$6)
+         ON CONFLICT (template_version_id, bucket, object_key) DO NOTHING`,
+        [version.id, bucket, key, file.mimeType, file.size, file.checksum],
+      );
+      break;
     case "css":
       await db.query("UPDATE public.template_versions SET css_key=$2, css_checksum=$3, updated_at=now() WHERE id=$1", [version.id, key, file.checksum]);
       break;
@@ -112,8 +122,9 @@ export function createUploadService({ transact, storage, limits }) {
         const actual = !binding.replace && existing && isDeepStrictEqual(existing.input, input) ? { ...existing, input } : proposed;
         const next = [...retained, actual];
         if (next.filter(item => item.input.kind === "section").length > limits.maxSections ||
-            next.filter(item => item.input.kind === "font").length > limits.maxFonts) {
-          throw new StorageError("UPLOAD_LIMIT", "Jumlah section atau font melewati batas.");
+            next.filter(item => item.input.kind === "font").length > limits.maxFonts ||
+            next.filter(item => item.input.kind === "sample").length > maxSamplePhotos) {
+          throw new StorageError("UPLOAD_LIMIT", "Jumlah section, font, atau foto contoh melewati batas.");
         }
         if (existing && existing.stagingKey !== actual.stagingKey) {
           await queueDeletion(db, session.id, "DELETE_STAGE", buckets.staging, existing.stagingKey, existing.reapAfter);

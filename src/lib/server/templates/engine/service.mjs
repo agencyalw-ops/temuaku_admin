@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { buckets } from "../../storage/config.mjs";
 import { customerMediaKey } from "../../storage/objects.mjs";
-import { EngineError, personalize } from "./manifest.mjs";
+import { EngineError, personalize, previewContext } from "./manifest.mjs";
 import { checkedStorageUrl, createPackageLoader } from "./package.mjs";
 import { renderDocument } from "./render.mjs";
 
@@ -105,10 +105,8 @@ export function createTemplateEngine({ storage, storageUrl, limits, loadVersion,
     async preview(actorId, versionId, sectionKey) {
       await requireAdmin(actorId);
       const information = await versionFor(versionId, false, sectionKey);
-      const sample = personalize(information.manifest, {}, { preview: true });
       return renderDocument(information, {
-        sectionKey, hiddenSections: [], origin, mode: "preview",
-        context: { ...sample, gallery: [...information.imageUrls.values()], music: null },
+        sectionKey, hiddenSections: [], origin, mode: "preview", context: previewContext(information),
       });
     },
 
@@ -116,7 +114,7 @@ export function createTemplateEngine({ storage, storageUrl, limits, loadVersion,
     // demo text (e.g. the couple names) is ephemeral, limited to the manifest text fields, and escaped by the renderer.
     async demo(versionId, { values = {}, frameAncestors = [] } = {}) {
       const information = await versionFor(versionId, true);
-      const sample = personalize(information.manifest, {}, { preview: true });
+      const sample = previewContext(information);
       for (const definition of information.manifest.fields) {
         const value = values[definition.key];
         if (definition.type !== "text" || typeof value !== "string") continue;
@@ -124,8 +122,7 @@ export function createTemplateEngine({ storage, storageUrl, limits, loadVersion,
         if (text) sample.text.set(definition.key, text);
       }
       return renderDocument(information, {
-        hiddenSections: [], origin, mode: "demo", frameAncestors,
-        context: { ...sample, gallery: [...information.imageUrls.values()], music: null },
+        hiddenSections: [], origin, mode: "demo", frameAncestors, context: sample,
       });
     },
 

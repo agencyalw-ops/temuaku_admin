@@ -75,7 +75,7 @@ export async function verifyObject(storage, item, limits) {
   let mimeType = input.mimeType;
   let metadata = {};
   try {
-    if (input.kind === "image") {
+    if (input.kind === "image" || input.kind === "sample") {
       const image = sharp(bytes, { failOn: "warning", limitInputPixels: limits.maxImageWidth * limits.maxImageHeight });
       const info = await image.metadata();
       if ("image/" + info.format !== input.mimeType || !info.width || !info.height || (info.pages ?? 1) !== 1 ||

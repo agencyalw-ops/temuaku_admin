@@ -265,6 +265,8 @@ model TemplateAsset {
   templateVersionId String          @map("template_version_id") @db.Uuid
   bucket            String
   objectKey         String          @map("object_key")
+  /// FONT (template-files, font/woff2) or SAMPLE_PHOTO (template-images, image/webp, key .../samples/{field}.webp):
+  /// sample photo for a customer photo field, used only in previews, the catalog demo and the catalog card.
   assetType         String          @map("asset_type")
   mimeType          String          @map("mime_type")
   fileSize          BigInt          @map("file_size")

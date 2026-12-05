@@ -27,7 +27,8 @@ const section = z.object({
   required: z.boolean(),
   enabled: z.boolean(),
 });
-const image = z.object({ slot, key: z.string(), filename: z.string() });
+// label: name shown on the admin image input ("Foto cover"); not rendered.
+const image = z.object({ slot, key: z.string(), filename: z.string(), label: z.string().trim().min(1).max(80).optional() });
 export const templateManifest = z.object({
   schemaVersion: z.literal(2),
   name: z.string().min(1).max(120),
@@ -171,4 +172,14 @@ export function personalize(manifest, input, { preview = false, draft = false, m
   }
   text.set("event_date_iso", eventDate ?? "");
   return { text, photos, audio, photoIds, audioIds, eventDate, maps };
+}
+
+// Sample data for the admin preview, the public demo and validation: sample text, the design images as gallery, and
+// the version's sample photos (if uploaded) in place of customer photo fields. Never used for a real invitation.
+export function previewContext(information) {
+  const sample = personalize(information.manifest, {}, { preview: true });
+  for (const [field, url] of information.sampleUrls ?? []) {
+    if (sample.photos.has(field) && !sample.photos.get(field).length) sample.photos.set(field, [url]);
+  }
+  return { ...sample, gallery: [...information.imageUrls.values()], music: null };
 }

@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { draftMetadata } from "../templates/drafts.mjs";
+import { sampleField } from "../storage/objects.mjs";
+
+export { sampleField };
 
 export const uuid = z.uuid().transform(value => value.toLowerCase());
 const key = z.string().min(1).max(100).regex(/^[a-zA-Z0-9_:-]+$/);
@@ -46,6 +49,7 @@ export const uploadUrl = z.discriminatedUnion("kind", [
   fileInput.extend({kind:z.literal("section"),sectionKey:slug}).strict(),
   fileInput.extend({kind:z.literal("image"),slot}).strict(),
   fileInput.extend({kind:z.literal("font"),name:slug}).strict(),
+  fileInput.extend({kind:z.literal("sample"),field:sampleField}).strict(),
   fileInput.extend({kind:z.literal("css")}).strict(),
   fileInput.extend({kind:z.literal("manifest")}).strict(),
 ]);

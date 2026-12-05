@@ -19,7 +19,7 @@ test("a file that follows the standard is split, kept, and only lightly adjusted
       <div data-component="countdown"></div><a class="senja-button" href="{{maps_url}}" target="_blank" rel="noopener noreferrer">Peta</a></section>`);
   assert.deepEqual(result.sections.map(row => [row.key, row.type]), [["cover", "COVER"], ["gallery", "GALLERY"], ["closing", "CLOSING"]]);
   assert.equal(result.sections[1].name, "Momen");
-  assert.deepEqual(result.images, [{ slot: 1, source: null, alt: "Sampul", uses: 1, existing: true }]);
+  assert.deepEqual(result.images, [{ slot: 1, source: null, alt: "Sampul", uses: 1, existing: true, label: "Sampul", section: "cover" }]);
   assert.deepEqual(result.components, ["countdown", "gallery", "music_player", "google_maps"]);
   assert.deepEqual(result.fields.map(row => [row.key, row.type]),
     [["groom_name", "text"], ["bride_name", "text"], ["event_location", "location"], ["event_date", "datetime"]]);
@@ -33,7 +33,7 @@ test("images without a URL are mapped to free slots; reused sources share one sl
   assert.deepEqual(result.images.map(row => [row.slot, row.source, row.uses, row.existing]),
     [[1, null, 1, false], [2, null, 1, true], [3, "hero.jpg", 2, false]]);
   assert.match(result.sections[0].html, /<img alt="b" src="\{\{image_1\}\}">/);
-  assert.deepEqual(result.fields, [{ key: "bride_photo", type: "image", label: "Bride Photo", required: false }]);
+  assert.deepEqual(result.fields, [{ key: "bride_photo", type: "image", label: "Foto mempelai wanita", required: false }]);
   const crowded = importTemplateHtml("<section>" + "abcd".split("").map(name => `<img src="${name}.png">`).join("") + "</section>");
   assert.equal(crowded.valid, false);
 });
@@ -108,4 +108,14 @@ test("wrappers that scope the CSS stay around every section, ids become classes"
   assert.ok(result.changes.some(text => text.includes("dipertahankan") && text.includes("<main.raras>")));
   // A plain <body> adds no wrapper.
   assert.equal(valid(`<body><section data-section="a"><p>x</p></section></body>`).sections[0].html, `<section data-section="a"><p>x</p></section>`);
+});
+
+test("image inputs are named after their section; customer photos after their alt text", () => {
+  const result = valid(`<section data-section="cover"><img src="cover.jpg" alt=""><h1>{{groom_name}}</h1></section>
+    <section data-section="couple"><img src="{{groom_photo}}" alt="Mempelai pria"><img src="{{best_man_photo}}" alt="Pendamping pria"></section>
+    <section data-section="gallery"><img src="art.jpg" alt=""><img src="art2.jpg" alt=""></section>`);
+  assert.deepEqual(result.images.map(row => [row.slot, row.label, row.section]),
+    [[1, "Foto cover", "cover"], [2, "Foto galeri", "gallery"], [3, "Foto galeri 2", "gallery"]]);
+  assert.deepEqual(result.fields.filter(field => field.type === "image").map(field => [field.key, field.label, field.required]),
+    [["groom_photo", "Foto mempelai pria", false], ["best_man_photo", "Foto pendamping pria", false]]);
 });

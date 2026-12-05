@@ -13,7 +13,11 @@ export const uploadKinds = {
   manifest: { ext: "json", types: ["application/json"] },
   image: { ext: "webp", types: ["image/webp", "image/jpeg", "image/png"] },
   font: { ext: "woff2", types: ["font/woff2"] },
+  sample: { ext: "webp", types: ["image/webp", "image/jpeg", "image/png"] },
 };
+
+// Sample photos per version (one per customer photo field of the manifest).
+export const maxSamplePhotos = 6;
 
 export const signedUploadLifetimeMs = 2 * 60 * 60 * 1000;
 const positiveInteger = z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().positive());

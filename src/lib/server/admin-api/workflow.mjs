@@ -1,6 +1,6 @@
 import { checksum } from "../storage/verify.mjs";
 import { createPackageLoader, loadVersionSnapshot } from "../templates/engine/package.mjs";
-import { EngineError, personalize } from "../templates/engine/manifest.mjs";
+import { EngineError, previewContext } from "../templates/engine/manifest.mjs";
 import { renderDocument } from "../templates/engine/render.mjs";
 import { ApiError } from "./http.mjs";
 import { audit, draftVersion, lockCollection, publicVersion, revision, templateById, versionById } from "./db.mjs";
@@ -28,9 +28,7 @@ export function createPackageInspector({ storage, limits, origin }) {
     if (findings.length) return { findings };
     try {
       const loaded = await load(snapshot);
-      const sample = personalize(loaded.manifest, {}, {preview:true});
-      renderDocument(loaded,{origin,mode:"preview",hiddenSections:[],
-        context:{...sample,gallery:[...loaded.imageUrls.values()],music:null}});
+      renderDocument(loaded,{origin,mode:"preview",hiddenSections:[],context:previewContext(loaded)});
     } catch (error) {
       if (!(error instanceof EngineError)) throw error;
       return {findings:[finding("package",error.code,error.message)]};

@@ -3,7 +3,7 @@ import { planObject } from "../storage/objects.mjs";
 import { lockUpload } from "../storage/postgres.mjs";
 import { openDraftUploadSession } from "../storage/session-records.mjs";
 import { checksum, promoteObject } from "../storage/verify.mjs";
-import { loadVersionSnapshot } from "../templates/engine/package.mjs";
+import { loadVersionSnapshot, sampleFieldOf } from "../templates/engine/package.mjs";
 import { ApiError } from "./http.mjs";
 import { audit, lockCollection, publicVersion, templateById, versionById } from "./db.mjs";
 
@@ -25,7 +25,12 @@ function cloneFiles(source) {
     buckets.files,section.file,section.checksum);
   }
   for (const image of source.images) add({kind:"image",slot:image.slot,mimeType:image.mime},image.bucket,image.key,image.checksum);
-  for (const font of source.assets) {
+  for (const asset of source.assets.filter(item=>item.type==="SAMPLE_PHOTO")) {
+    const field=sampleFieldOf(asset,prefix);
+    if (!field || asset.mime!=="image/webp") throw new ApiError(422,"BASE_VERSION_UNVERIFIED","Foto contoh versi sumber tidak valid.");
+    add({kind:"sample",field,mimeType:asset.mime},asset.bucket,asset.key,asset.checksum);
+  }
+  for (const font of source.assets.filter(item=>item.type!=="SAMPLE_PHOTO")) {
     const name=font.key.slice(prefix.length).match(/^assets\/([a-z0-9-]+)\.woff2$/)?.[1];
     if (!name || font.mime!=="font/woff2") throw new ApiError(422,"BASE_VERSION_UNVERIFIED","Font versi sumber tidak valid.");
     add({kind:"font",name,mimeType:font.mime},font.bucket,font.key,font.checksum);

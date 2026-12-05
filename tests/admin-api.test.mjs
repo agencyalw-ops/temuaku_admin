@@ -57,7 +57,7 @@ test("admin API integration on PostgreSQL", async t=>{
     "migrations/20261205000000_admin_editor_state/migration.sql","migrations/20261206000000_business_operations/migration.sql",
     "migrations/20261207000000_business_policies/migration.sql","migrations/20261208000000_voucher_checkout/migration.sql",
     "migrations/20261209000000_admin_operations/migration.sql",
-  "migrations/20261210000000_security_hardening/migration.sql", "migrations/20261211000000_user_accounts/migration.sql", "migrations/20261212000000_user_backend_schema/migration.sql", "migrations/20261213000000_user_publication/migration.sql", "migrations/20261214000000_template_preview_shots/migration.sql"]){
+  "migrations/20261210000000_security_hardening/migration.sql", "migrations/20261211000000_user_accounts/migration.sql", "migrations/20261212000000_user_backend_schema/migration.sql", "migrations/20261213000000_user_publication/migration.sql", "migrations/20261214000000_template_preview_shots/migration.sql", "migrations/20261215000000_template_sample_photos/migration.sql"]){
     await db.exec(await readFile(new URL("../prisma/"+filename,import.meta.url),"utf8"));
   }
   for(const [actor,role] of [[admin,"SUPER_ADMIN"],[customer,"USER"]]){
@@ -159,14 +159,20 @@ test("admin API integration on PostgreSQL", async t=>{
       images:{maxSlots:3,thumbnailSlot:1,slots:[{slot:1,key:"image_1",filename:"image-01.webp"}]},
       sections:[{key:"cover",file:"sections/cover.html",order:2,required:true,enabled:true},
         {key:"closing",file:"sections/closing.html",order:1,required:false,enabled:true}],
-      fields:[{key:"groom_name",type:"text",required:true}],components:[]};
+      fields:[{key:"groom_name",type:"text",required:true},{key:"groom_photo",type:"image",required:false,label:"Foto mempelai pria"},
+        {key:"bride_photo",type:"image",required:false}],components:[]};
+    await request("POST",base+"/upload-url",{body:{sessionId:draft.uploadSession.id,kind:"sample",field:"Bad-Field",mimeType:"image/jpeg",size:128},status:422});
+    await request("POST",base+"/upload-url",{body:{sessionId:draft.uploadSession.id,kind:"sample",field:"groom_photo",mimeType:"font/woff2",size:128},status:422});
     let selectedImagePath;
     for (const [info,source] of [
-      [{kind:"section",sectionKey:"cover",mimeType:"text/html"},'<section><h1>{{groom_name}}</h1><img src="{{image_1}}" alt=""></section>'],
+      [{kind:"section",sectionKey:"cover",mimeType:"text/html"},
+        '<section><h1>{{groom_name}}</h1><img src="{{image_1}}" alt=""><img src="{{groom_photo}}" alt="Pria"><img src="{{bride_photo}}" alt="Wanita"></section>'],
       [{kind:"section",sectionKey:"closing",mimeType:"text/html"},"<section>Selesai</section>"],
       [{kind:"css",mimeType:"text/css"},"section{color:#123}"],
       [{kind:"manifest",mimeType:"application/json"},JSON.stringify(json)],
       [{kind:"image",slot:1,mimeType:"image/jpeg"},jpeg],
+      [{kind:"sample",field:"groom_photo",mimeType:"image/jpeg"},jpeg],
+      [{kind:"sample",field:"bride_photo",mimeType:"image/jpeg"},jpeg],
     ]){
       const bytes=Buffer.from(source);
       const signed=await request("POST",base+"/upload-url",{body:{sessionId:draft.uploadSession.id,...info,size:bytes.length}});
@@ -183,7 +189,12 @@ test("admin API integration on PostgreSQL", async t=>{
     }
     const resumed=(await request("GET",base+"/upload-session")).data;
     assert.equal(resumed.id,draft.uploadSession.id);
-    assert.equal(resumed.objects.filter(item=>item.uploaded).length,5);
+    assert.equal(resumed.objects.filter(item=>item.uploaded).length,7);
+    assert.match(resumed.objects.find(item=>item.field==="groom_photo").previewUrl,/^https:\/\//);
+    // Removing a staged sample photo drops it from the session before anything is finalized.
+    await request("DELETE",base+"/samples/bride_photo",{status:204});
+    await request("DELETE",base+"/samples/Bad-Field",{status:422});
+    assert.deepEqual((await request("GET",base+"/upload-session")).data.objects.filter(item=>item.kind==="sample").map(item=>item.field),["groom_photo"]);
     assert.match(resumed.objects.find(item=>item.slot===1).previewUrl,/^https:\/\//);
     assert.equal(resumed.objects.find(item=>item.sectionKey==="cover").kind,"section");
     await request("PUT",base+"/sections/reorder",{body:{sectionIds:[close.id,cover.id]}});
@@ -197,6 +208,9 @@ test("admin API integration on PostgreSQL", async t=>{
     assert.deepEqual((await request("GET",base+"/sections")).data.map(row=>row.sectionKey),["closing","cover"]);
     assert.equal((await request("GET",base+"/upload-session")).data.status,"COMPLETED");
     assert.equal((await request("GET","templates")).data[0].thumbnailUrl,image.url);
+    const {data:samples}=await request("GET",base+"/samples");
+    assert.deepEqual(samples.map(row=>row.field),["groom_photo"]);
+    assert.match(samples[0].url,/\/template-images\/.+\/samples\/groom_photo\.webp$/);
   });
 
   await t.test("validates and publishes with revision checks and immutable replay",async()=>{
@@ -213,6 +227,9 @@ test("admin API integration on PostgreSQL", async t=>{
     await request("POST",base+"/sections",{body:{sectionKey:"new",name:"New",type:"CUSTOM"},status:409});
     const preview=await request("GET",base+"/preview?section=cover");
     assert.match(preview,/Aditya/);
+    // Preview: the sample photo fills groom_photo; bride_photo has no sample and is hidden instead of broken.
+    assert.match(preview,/samples\/groom_photo\.webp/);
+    assert.match(preview,/<img hidden="" alt="Wanita">/);
     latest=first.data.currentVersionId;
   });
 
@@ -227,6 +244,7 @@ test("admin API integration on PostgreSQL", async t=>{
     assert.equal(results.meta.total,2);
     const validation=(await request("POST","template-versions/"+clone.id+"/validate")).data;
     assert.equal(validation.valid,true);
+    assert.deepEqual((await request("GET","template-versions/"+clone.id+"/samples")).data.map(row=>row.field),["groom_photo"]);
     await request("POST","template-versions/"+clone.id+"/publish",{body:{idempotencyKey:"publish-2",expectedRevision:validation.version.revision}});
     const reviewed=await request("GET",path);
     assert.equal(reviewed.data.find(row=>row.id===latest).status,"RETIRED");
@@ -278,7 +296,9 @@ test("admin API integration on PostgreSQL", async t=>{
     assert.equal(preserved.versions.find(row=>row.id===latest).status,"PUBLISHED");
   });
 
-  await t.test("PRD 07: editor state, version inspection, dependency checks, and session metadata",async()=>{
+  await t.test("PRD 07: editor state, version inspection, dependency checks, and session metadata",async sub=>{
+    // The upload flow above used most of this minute's mutation budget; start a fresh rate-limit window.
+    sub.mock.timers.enable({apis:["Date"],now:Date.now()+61_000});
     const fresh=(await request("POST","templates",{key:"draft-editor",status:201,
       body:{name:"Sage",categoryId,description:"Draft editor"}})).data;
     const base="template-versions/"+fresh.version.id;
@@ -303,7 +323,8 @@ test("admin API integration on PostgreSQL", async t=>{
 
     const session=(await request("GET","storage/sessions/"+draft.uploadSession.id)).data;
     assert.equal(session.templateName,"Ivory");
-    assert.equal(session.objects.length,5);
+    assert.equal(session.objects.length,6);
+    assert.deepEqual(inspected.assets.map(row=>row.assetType),["SAMPLE_PHOTO"]);
     assert.ok(session.objects.every(item=>item.kind&&item.key&&item.stagingKey&&item.mimeType));
     await request("GET","storage/sessions/"+unknown,{status:404});
 
@@ -331,7 +352,7 @@ test("admin API integration on PostgreSQL", async t=>{
 
   await t.test("vouchers: admin creates NATAL34, validates terms, and keeps redeemed history",async sub=>{
     // Earlier subtests used this minute's mutation budget; start a fresh rate-limit window.
-    sub.mock.timers.enable({apis:["Date"],now:Date.now()+61_000});
+    sub.mock.timers.enable({apis:["Date"],now:Date.now()+122_000});
     const shift=days=>new Date(Date.now()+days*86400000).toISOString();
     const body={code:" natal34 ",description:"Diskon Natal 34%",discountType:"PERCENT",value:"34",
       validFrom:shift(1),validUntil:shift(8),usageLimit:100,perUserLimit:1,eligibility:{orderTypes:["PURCHASE"]}};

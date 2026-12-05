@@ -71,7 +71,10 @@ function mergeManifest(current,result) {
   const fields=Array.isArray(draft.fields)?draft.fields.filter(field=>field&&typeof field.key==="string"):[];
   for (const field of result.fields) if (!fields.some(item=>item.key===field.key)) fields.push(field);
   const components=[...new Set([...(Array.isArray(draft.components)?draft.components:[]),...result.components])];
-  return JSON.stringify({...draft,...(fields.length?{fields}:{}),components},null,2);
+  // Slot names ("Foto cover") travel in the manifest so the image step and later versions keep them.
+  const images={...(draft.images&&typeof draft.images==="object"?draft.images:{}),
+    slots:result.images.map(({slot,label})=>({slot,key:"image_"+slot,filename:"image-0"+slot+".webp",...(label?{label}:{})}))};
+  return JSON.stringify({...draft,...(fields.length?{fields}:{}),components,images},null,2);
 }
 
 function Report({ result, sections, replace, setReplace }) {
@@ -83,13 +86,14 @@ function Report({ result, sections, replace, setReplace }) {
     </>}
     {result.valid&&<>
       <p role="status"><Badge tone="green">Sesuai standar</Badge> {result.sections.length} section, CSS {Math.ceil(result.css.length/1024)} KB
-        {result.images.length?", gambar slot "+result.images.map(item=>item.slot).join(", "):", tanpa gambar desain"}.</p>
+        {result.images.length?", gambar: "+result.images.map(item=>item.label??"slot "+item.slot).join(", "):", tanpa gambar desain"}
+        {result.fields.some(field=>field.type==="image")&&"; foto pembeli: "+result.fields.filter(field=>field.type==="image").map(field=>field.label).join(", ")}.</p>
       <ol className="ta-live-list">{result.sections.map(section=><li key={section.key}>
         <div className="ta-live-controls"><strong>{section.name}</strong><code>{section.key}</code><Badge>{section.type}</Badge>
           {sections.some(row=>row.sectionKey===section.key)&&<Badge tone="amber">HTML diganti</Badge>}</div>
       </li>)}</ol>
       {!!result.images.length&&<ul className="ta-live-list">{result.images.map(image=><li key={image.slot}>
-        <strong>Slot {image.slot}</strong> <code>{"{{image_"+image.slot+"}}"}</code>{" "}
+        <strong>{image.label??"Slot "+image.slot}</strong> <code>{"{{image_"+image.slot+"}}"}</code>{" "}
         <span className="ta-muted">{image.uses}× dipakai{image.alt?" · "+image.alt:""}{image.source?" · asal "+image.source:""}</span>
       </li>)}</ul>}
       {(!!result.fields.length||!!result.components.length)&&<p className="ta-muted">

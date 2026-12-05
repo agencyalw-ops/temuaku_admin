@@ -30,6 +30,8 @@ Standar file:
 
 - Setiap `<section>` atau elemen dengan `data-section` menjadi satu section. Kunci diambil dari `data-section`, lalu `id`, lalu nama kelas yang dikenal. Konten di luar section (misalnya `<nav>` atau `<footer>`) menjadi section tersendiri. Tanpa penanda, seluruh body menjadi satu section.
 - Gambar desain memakai `<img>`. `src="{{image_1}}"` sampai `{{image_3}}` dipertahankan. `<img>` tanpa URL atau dengan URL lain diarahkan ke slot kosong, dan `src` yang sama memakai satu slot. Upload gambarnya di tahap **Gambar**; slot yang dipakai HTML diberi tanda **Dipakai HTML**. Template dapat divalidasi dan dipratinjau setelah semua slot itu terisi.
+- Tahap **Gambar** menamai tiap input menurut tempat gambarnya dipakai: alt gambar, atau section pertama yang memakainya ("Foto cover", "Foto galeri"; nama kembar diberi nomor). Nama ini ikut disimpan di manifest (`images.slots[].label`) sehingga tetap tampil setelah halaman dibuka ulang atau di versi berikutnya.
+- `<img src="{{groom_photo}}">` (placeholder selain `image_N`) adalah foto pembeli: menjadi field `image` opsional di manifest dan diupload pembeli sendiri. Label diambil dari nama baku (`groom_photo` → "Foto mempelai pria", `bride_photo` → "Foto mempelai wanita") atau dari alt-nya. Di tahap Gambar setiap foto pembeli mendapat input **foto contoh** opsional yang hanya dipakai di pratinjau admin, demo katalog, dan screenshot kartu katalog. Foto pembeli yang kosong (tanpa foto contoh di pratinjau) disembunyikan, bukan tampil sebagai gambar rusak.
 - Placeholder teks `{{nama_field}}` menjadi saran `fields`. `data-component` dan `data-action` menjadi `components`. Tautan Google Maps diganti `{{maps_url}}` (komponen `google_maps`).
 
 Penyesuaian otomatis selalu dilaporkan:

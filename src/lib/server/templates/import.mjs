@@ -23,6 +23,12 @@ const fieldKey = /^[a-z][a-z0-9_]*$/;
 const knownLabels = {
   groom_name: "Nama mempelai pria", bride_name: "Nama mempelai wanita", event_date: "Tanggal acara",
   event_location: "Lokasi acara", venue_name: "Nama tempat acara", mempelai: "Nama mempelai",
+  groom_photo: "Foto mempelai pria", bride_photo: "Foto mempelai wanita", couple_photo: "Foto pasangan",
+};
+// Names for design image slots, from the section the image first appears in.
+const imageLabels = {
+  COVER: "Foto cover", COUPLE: "Foto pasangan", COUNTDOWN: "Foto hitung mundur", EVENT: "Foto acara",
+  GALLERY: "Foto galeri", LOCATION: "Foto lokasi", STORY: "Foto cerita", CLOSING: "Foto penutup",
 };
 const labelFor = key => knownLabels[key] ?? titleCase(key.replace(/_/g, "-"));
 const sectionTypes = [
@@ -89,8 +95,8 @@ function mapsUrl(value) {
 function createContext() {
   return {
     issues: [], changes: [], removedTags: new Map(), unwrappedTags: new Map(), removedAttributes: new Map(),
-    links: 0, mapLinks: 0, inline: [], textFields: new Map(), photoFields: new Set(), components: new Set(),
-    usesMaps: false, comments: 0, wrapperIds: new Map(),
+    links: 0, mapLinks: 0, inline: [], textFields: new Map(), components: new Set(),
+    usesMaps: false, comments: 0, wrapperIds: new Map(), photoFields: new Map(),
   };
 }
 
@@ -128,8 +134,10 @@ function assignImages(ctx, body) {
     const known = /^\{\{image_([1-3])\}\}$/.exec(src)?.[1];
     let slot = known ? Number(known) : null;
     if (!slot && mediaPlaceholder.test(src)) {
-      // A customer photo field such as {{bride_photo}}: filled per invitation, not a design slot.
-      ctx.photoFields.add(src.slice(2, -2));
+      // A customer photo field such as {{bride_photo}}: filled per invitation, not a design slot. Its alt text names
+      // the field when no standard label exists.
+      const key = src.slice(2, -2);
+      if (!ctx.photoFields.get(key)) ctx.photoFields.set(key, (attribute(node, "alt") ?? "").trim().slice(0, 80));
       continue;
     }
     if (!slot) {
@@ -155,6 +163,22 @@ function assignImages(ctx, body) {
     ctx.changes.push(converted + " elemen <img> diarahkan ke " + assigned + " slot gambar ({{image_N}}). Upload filenya di tahap Gambar.");
   }
   return [...slots.values()].sort((a, b) => a.slot - b.slot);
+}
+
+// Each design slot is named after the section it first appears in ("Foto cover", "Foto galeri"); an alt text wins.
+// The wizard shows the name on the image inputs and keeps it in the manifest (images.slots[].label).
+function nameImages(images, sections) {
+  const taken = new Map();
+  for (const image of images) {
+    const section = sections.find(item => item.html.includes("{{image_" + image.slot + "}}"));
+    const alt = image.alt && !image.alt.includes("{{") ? image.alt.charAt(0).toUpperCase() + image.alt.slice(1) : "";
+    let label = alt || (section ? imageLabels[section.type] ?? "Foto " + section.name : "Gambar " + image.slot);
+    const count = (taken.get(label) ?? 0) + 1;
+    taken.set(label, count);
+    if (count > 1) label += " " + count;
+    image.label = label.slice(0, 80);
+    image.section = section?.key ?? null;
+  }
 }
 
 function cleanAttributes(ctx, node) {
@@ -428,8 +452,12 @@ function suggestFields(ctx) {
     const required = ["groom_name", "bride_name", "event_date"].includes(key);
     fields.push({ key, type, label: labelFor(key), required });
   }
-  for (const key of ctx.photoFields) {
-    if (!ctx.textFields.has(key)) fields.push({ key, type: "image", label: labelFor(key), required: false });
+  for (const [key, alt] of ctx.photoFields) {
+    if (ctx.textFields.has(key)) continue;
+    const named = alt && !alt.includes("{{") ? (/^(foto|photo)\b/i.test(alt) ? alt.charAt(0).toUpperCase() + alt.slice(1)
+      : "Foto " + alt.charAt(0).toLowerCase() + alt.slice(1)) : "";
+    const label = knownLabels[key] ?? (named || labelFor(key));
+    fields.push({ key, type: "image", label, required: false });
   }
   if (ctx.usesMaps) {
     ctx.components.add("google_maps");
@@ -495,6 +523,7 @@ export function importTemplateHtml(text, { maxSections = 12 } = {}) {
   catch (error) { issue(ctx, "CSS: " + error.message); }
 
   const fields = suggestFields(ctx);
+  nameImages(images, sections);
   const result = {
     valid: ctx.issues.length === 0, issues: ctx.issues, changes: ctx.changes,
     title: title ? textOf(title).trim().slice(0, 120) : null,

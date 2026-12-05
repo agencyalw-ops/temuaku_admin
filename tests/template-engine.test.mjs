@@ -234,3 +234,32 @@ test("loads the engine snapshot with checksums from PostgreSQL and checks the ad
   assert.equal(snapshot.manifest_checksum, digest);
   assert.deepEqual(snapshot.sections, []);
 });
+
+test("sample photos stand in for empty customer photos in preview and demo only; empty photos are hidden", async () => {
+  const f = fixture();
+  const photo = img => elements(parse(img), "img").find(node => node.attrs.some(item => item.name === "alt" && item.value === ""
+    && !node.attrs.some(entry => entry.name === "src" && entry.value.includes("image-01"))));
+  // Without a sample the empty photo is hidden instead of rendering a broken image.
+  const plain = photo((await f.engine.preview(ids.admin, ids.version)).html);
+  assert.ok(plain.attrs.some(item => item.name === "hidden"));
+  assert.equal(plain.attrs.some(item => item.name === "src"), false);
+
+  const key = prefix + "samples/bride_photo.webp";
+  f.version.assets = [{ type: "SAMPLE_PHOTO", bucket: buckets.images, key, mime: "image/webp",
+    checksum: f.put(buckets.images, key, "sample-webp", "image/webp") }];
+  f.version.checksum = "with-sample";
+  const url = origin + "/storage/v1/object/public/template-images/" + key;
+  for (const html of [(await f.engine.preview(ids.admin, ids.version)).html, (await f.engine.demo(ids.version)).html]) {
+    const node = elements(parse(html), "img").find(item => item.attrs.some(entry => entry.name === "src" && entry.value === url));
+    assert.ok(node, "sample photo rendered");
+    assert.equal(node.attrs.some(item => item.name === "hidden"), false);
+  }
+  // A real invitation never shows the sample.
+  const published = await f.publicRender({ slug: "wedding" });
+  assert.equal(published.html?.includes("samples/bride_photo"), false);
+
+  // A sample for a field the manifest does not declare as a photo is a tampered package.
+  f.version.assets = [{ ...f.version.assets[0], key: prefix + "samples/groom_name.webp" }];
+  f.version.checksum = "tampered";
+  await assert.rejects(f.engine.preview(ids.admin, ids.version), allowedCode("INVALID_PACKAGE"));
+});

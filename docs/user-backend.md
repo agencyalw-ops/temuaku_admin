@@ -424,7 +424,7 @@ Status deliverable PRD §20:
 
 | Deliverable | Lokasi |
 | --- | --- |
-| Skema dan migrasi | `prisma/migrations/20261211000000_user_accounts`, `20261212000000_user_backend_schema`, `20261213000000_user_publication`, `20261214000000_template_preview_shots` (Prisma schema hanya dokumentasi) |
+| Skema dan migrasi | `prisma/migrations/20261211000000_user_accounts`, `20261212000000_user_backend_schema`, `20261213000000_user_publication`, `20261214000000_template_preview_shots`, `20261215000000_template_sample_photos` (Prisma schema hanya dokumentasi) |
 | RLS dan kebijakan Storage | Tabel baru: RLS aktif tanpa grant ke `anon`/`authenticated` (diuji `security:test`). Bucket `invitation-media` privat; upload hanya lewat signed URL dari backend ke `customer/{id}/source`. |
 | Service bersama dan handler API | `src/lib/server/user-api/*` (§18), route `src/app/api/{user,catalog,webhooks,preview,internal}`, `src/app/[slug]` |
 | Test | `tests/user/*.test.mjs` (§19) |
@@ -449,8 +449,10 @@ Rencana migrasi (lihat juga `docs/database.md`):
 - Migrasi berjalan berurutan dan masing-masing dalam satu transaksi. Jika gagal: `npx prisma migrate status`, periksa skema, lalu `migrate resolve --rolled-back` hanya untuk migrasi yang benar-benar sudah di-rollback.
 - Semuanya aditif terhadap data yang ada. `20261213` mengisi slug untuk undangan yang sudah pernah terbit sebelum menambahkan CHECK.
 - `20261214_template_preview_shots` wajib diterapkan **sebelum** kode ini dideploy: API katalog membaca tabel itu, jadi tanpa migrasi semua endpoint daftar katalog gagal.
+- `20261215_template_sample_photos` hanya mengganti CHECK `template_assets_metadata_check` (menambah `SAMPLE_PHOTO`). Terapkan sebelum deploy: tanpa migrasi ini, finalisasi upload yang berisi foto contoh ditolak database. Fitur lain tidak terpengaruh.
 
 Rollback bila migrasi berhasil tetapi harus diurungkan. Utamakan pemulihan backup atau migrasi korektif; langkah manual hanya untuk dev:
+- `20261215_template_sample_photos`: hapus baris `template_assets` ber-`asset_type = 'SAMPLE_PHOTO'` pada versi draft (versi terbit tidak dapat diubah, jadi tolak rollback bila sudah ada versi terbit yang memakainya), lalu kembalikan CHECK ke `asset_type = 'FONT' AND mime_type = 'font/woff2' AND file_size > 0`.
 - `20261214_template_preview_shots`: `DROP TABLE public.template_preview_shots`, lalu hapus objek `previews/` di bucket `template-images`.
 - `20261213_user_publication`: hapus CHECK `invitations_published_slug_check`; hapus `trash_invitation`, `restore_invitation`, `normalize_slug_base`, `is_reserved_slug`; buat ulang `publish_invitation(uuid, uuid, timestamptz)` dari `20261207000000_business_policies`. Slug yang sudah dibuat tetap ada (permanen menurut kebijakan).
 - `20261212_user_backend_schema`: lihat "Rollback §04" di bawah.

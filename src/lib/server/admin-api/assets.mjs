@@ -62,11 +62,11 @@ export function createAssetApi({ secured, upload, storage, limits }) {
       const expired=Date.parse(view.expiresAt)<=Date.now();
       const objects=[];
       for (const item of session.planned_objects) {
-        const {kind,slot,section,name}=item.input;
+        const {kind,slot,section,name,field}=item.input;
         const uploaded=session.status==="COMPLETED" || (!expired && await storage.objectExists(buckets.staging,item.stagingKey));
-        const previewUrl=uploaded&&kind==="image"&&session.status==="OPEN"
+        const previewUrl=uploaded&&["image","sample"].includes(kind)&&session.status==="OPEN"
           ? await storage.createSignedDownloadUrl(buckets.staging,item.stagingKey,120) : null;
-        objects.push({kind,slot,sectionKey:section?.sectionKey,name,uploaded,previewUrl});
+        objects.push({kind,slot,sectionKey:section?.sectionKey,name,field,uploaded,previewUrl});
       }
       return {...view,expired,objects};
     }),
@@ -230,6 +230,32 @@ export function createAssetApi({ secured, upload, storage, limits }) {
       await versionById(db,id);
       const {rows}=await db.query("SELECT "+imageFields+" FROM public.template_images WHERE template_version_id=$1 ORDER BY slot",[id]);
       return rows.map(row=>imageView(row,storage));
+    }),
+
+    // Sample photos for customer photo fields ({{groom_photo}}): shown only in previews, the demo and the catalog card.
+    samples: (actor,id) => secured(actor,async db=>{
+      await versionById(db,id);
+      const {rows}=await db.query(
+        `SELECT object_key,file_size::text,checksum FROM public.template_assets
+         WHERE template_version_id=$1 AND asset_type='SAMPLE_PHOTO' ORDER BY object_key`,[id],
+      );
+      return rows.map(row=>({
+        field:row.object_key.match(/\/samples\/([a-z][a-z0-9_]*)\.webp$/)?.[1]??null,fileSize:row.file_size,checksum:row.checksum,
+        url:storage.resolvePublicImageUrl(row.object_key),
+      }));
+    }),
+
+    deleteSample: (actor,id,field) => secured(actor,async db=>{
+      const {version}=await draftVersion(db,id,{allowOpenUpload:true});
+      await withoutStagedItem(db,id,item=>item.input?.kind==="sample"&&item.input.field===field);
+      const key=version.template_id+"/"+version.version+"/samples/"+field+".webp";
+      const {rows:[asset]}=await db.query(
+        `DELETE FROM public.template_assets WHERE template_version_id=$1 AND bucket=$2 AND object_key=$3 AND asset_type='SAMPLE_PHOTO'
+         RETURNING id,bucket,object_key,checksum`,[id,buckets.images,key],
+      );
+      if (asset) await orphan(db,id,asset.bucket,asset.object_key,asset.checksum);
+      await touchVersion(db,id);
+      await audit(db,actor,"DELETE_TEMPLATE_SAMPLE","template_version",id,{before:{field,attached:Boolean(asset)}});
     }),
 
     async attachImage(actor,id,slot,{sessionId,stagingKey}) {

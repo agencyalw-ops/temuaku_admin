@@ -4,6 +4,7 @@ import { ApiError, jsonData, readJson } from "./http.mjs";
 import * as schemas from "./schemas.mjs";
 
 const imageSlot = z.string().regex(/^[1-3]$/).transform(Number);
+const paramSchemas = { slot: imageSlot, field: schemas.sampleField };
 const requestKey = z.string().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/);
 
 function query(request, schema) {
@@ -88,6 +89,11 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, voucher
     route("GET","template-versions/:id/images",async ({actor,id}) => success(await assets.images(actor,id))),
     route("PUT","template-versions/:id/images/:slot",async ({actor,id,slot,request}) =>
       success(await assets.attachImage(actor,id,slot,await readJson(request,schemas.attach)))),
+    route("GET","template-versions/:id/samples",async ({actor,id}) => success(await assets.samples(actor,id))),
+    route("DELETE","template-versions/:id/samples/:field",async ({actor,id,field}) => {
+      await assets.deleteSample(actor,id,field);
+      return noContent;
+    }),
     route("DELETE","template-versions/:id/images/:slot",async ({actor,id,slot}) => {
       await assets.deleteImage(actor,id,slot);
       return noContent;
@@ -178,7 +184,7 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, voucher
       const params={};
       for (const [index,part] of registered.parts.entries()) if (part.startsWith(":")) {
         const name=part.slice(1);
-        params[name]=(name==="slot"?imageSlot:schemas.uuid).parse(path[index]);
+        params[name]=(paramSchemas[name]??schemas.uuid).parse(path[index]);
       }
       return registered.handler({request,actor,...params});
     }
