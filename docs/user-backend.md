@@ -291,6 +291,40 @@ Di luar cakupan worker pelanggan:
 - Refund diproses oleh layanan admin (gateway refund + rekonsiliasi hasil).
 - Penyapuan objek yatim tanpa catatan database belum ada. Semua objek pelanggan berasal dari reservasi atau baris media yang tercatat, sehingga job di atas sudah menutup jalur normal.
 
+## §17 Integrasi frontend pelanggan
+
+Frontend pelanggan ada di repo terpisah (`D:\ADATEMU\adatemu`, branch `user-backend`, commit "user 17: integrasi frontend pelanggan"). Desain yang sudah disetujui dipertahankan; hanya sumber datanya yang diganti.
+
+| Bagian UI | Endpoint |
+| --- | --- |
+| Beranda: koleksi tujuh slide, template terbaru | `GET /api/catalog/collection`, `/templates`, `/categories` (cache server beberapa menit) |
+| Katalog, detail, pilih paket | `GET /api/catalog/templates[/slug]` (cari, kategori, urutan, halaman lewat URL) |
+| Preview demo | iframe `GET /api/catalog/templates/[slug]/preview` |
+| Masuk, daftar, Google, callback, lupa/atur sandi | Supabase Auth langsung (PKCE), lalu bearer token ke `/api/user/*` |
+| Checkout | `checkout/quote` → `orders` (idempoten) → `orders/[id]/payment` → redirect Snap |
+| Kembali dari Snap | finish URL `/dashboard?order=[id]` → `/pesanan/[id]` → `payment/refresh` → status dari `GET orders/[id]` |
+| Dashboard | `dashboard` (agregat nyata), aksi `invitations/[id]/{unpublish,trash,restore}` |
+| Pesanan, invoice, refund | `orders`, `orders/[id]`, `orders/[id]/invoice`, `orders/[id]/refund/quote`, `orders/[id]/refunds`, `refunds[/id]` |
+| Editor `/editor/[id]` | `invitations/[id]/editor`, `content`, `reset`, `media/*`, `preview`, `publish` |
+| Perpanjangan `/undangan/[id]/perpanjang` | `extension/quote`, `extension/orders`, lalu pembayaran biasa |
+| Pratinjau pemilik `/undangan/[id]/preview` | iframe tautan bertanda tangan dari `invitations/[id]/preview` |
+| Profil | `profile`, `auth/logout` (lokal/global), `account/deletion` |
+
+Aturan yang dijaga frontend:
+- Status lunas dan terbit hanya ditampilkan dari respons backend. Halaman "selesai" Snap hanya memicu `payment/refresh`.
+- Tautan publik (salin/bagikan) hanya muncul jika `publicUrl` tidak null, yaitu setelah terbit.
+- Tombol aksi mengikuti `actions.*`. Alasan dari backend ditampilkan untuk aksi yang tidak tersedia (template dihapus, batas aktivasi lewat, refund diproses, retensi habis).
+- Editor mengirim seluruh isian dengan `revision`. `409 STALE_REVISION` menampilkan banner "Muat versi terbaru"; tidak ada penimpaan diam-diam.
+- Upload memakai XHR ke signed URL (progres), lalu `media/complete`. Upload gagal membatalkan sesi dan bisa dicoba lagi.
+- Satu idempotency key per niat (klik bayar, terbit, refund), dipakai ulang saat retry.
+- Data mock template dan draf localStorage dihapus. Saat API gagal, UI menampilkan keadaan "tidak tersedia".
+- Favorit tetap disimpan di browser (tidak ada endpoint favorit). Filter harga dihapus karena backend tidak mendukungnya.
+
+Konfigurasi yang harus cocok:
+- Backend: `USER_APP_ORIGINS` memuat origin frontend (CORS dan `frame-ancestors` untuk pratinjau); `USER_APP_URL` = origin frontend (finish URL Snap).
+- Frontend: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (lihat `.env.example` di repo frontend).
+- Supabase Auth: Site URL = origin frontend; Redirect URLs memuat `{origin}/auth/callback`. Provider Google diaktifkan bila dipakai.
+
 Rollback §04: migrasi ini aditif. Untuk mundur, hapus tabel baru, trigger `a_track_invitation_revision`/`record_invitation_events`/`record_extension_event`, kolom `revision`/`checksum`, lalu kembalikan `confirm_order_payment` dari migrasi `20261208000000`. Slug NULL harus diisi sebelum `slug` dibuat NOT NULL lagi. Jalankan dulu di database dev dan buat backup sebelum produksi.
 
 Uji: `npm run user:test`.
