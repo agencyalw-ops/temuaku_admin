@@ -12,9 +12,10 @@ const serverKey = "SB-Mid-server-test-key";
 function fakeGateway() {
   const transactions = new Map();
   const created = [];
+  const cancelled = [];
   let mode = "ok";
   return {
-    serverKey, transactions, created,
+    serverKey, transactions, created, cancelled, environment: "sandbox", clientKey: "SB-Mid-client-test",
     set mode(value) { mode = value; },
     async createTransaction(input) {
       created.push(input);
@@ -25,6 +26,13 @@ function fakeGateway() {
     async status(orderId) {
       if (mode === "status-down") throw new GatewayError("ambiguous", "down");
       return transactions.get(orderId) ?? null;
+    },
+    async cancel(orderId) {
+      cancelled.push(orderId);
+      const current = transactions.get(orderId);
+      if (mode === "uncancellable" || !current || current.transaction_status !== "pending") return { statusCode: "412" };
+      transactions.set(orderId, transaction(orderId, "cancel", grossAmount(current.gross_amount)));
+      return { statusCode: "200", transactionStatus: "cancel" };
     },
   };
 }
@@ -197,6 +205,47 @@ test("§06 checkout, Midtrans Snap payment, webhook and reconciliation", async t
     assert.deepEqual([expired.status, expired.json.error.code], [409, "INVALID_STATE"]);
   });
 
+  await t.test("changing the payment method cancels the pending transaction and opens a new Snap session", async () => {
+    const bob = { token: "bob.verified.token" };
+    const created = await call("POST", "orders", { ...bob, body: { templateId, bundleId: bundle, idempotencyKey: "bob-order-0004" }, status: 201 });
+    const target = created.json.data;
+    const first = await call("POST", `orders/${target.id}/payment`, { ...bob, status: 200 });
+    // Popup data: client key and the Snap.js URL of the environment.
+    assert.deepEqual(first.json.data.attempt.snap,
+      { clientKey: "SB-Mid-client-test", environment: "sandbox", scriptUrl: "https://app.sandbox.midtrans.com/snap/snap.js" });
+    const ref1 = target.reference + "-1";
+
+    // No method chosen yet: the same session comes back and nothing is cancelled.
+    const same = await call("POST", `orders/${target.id}/payment/change`, { ...bob, status: 200 });
+    assert.equal(same.json.data.attempt.reference, ref1);
+    assert.deepEqual(gateway.cancelled, []);
+
+    // GoPay chosen (pending): cancelled at Midtrans, then a new attempt with its own Snap token.
+    gateway.transactions.set(ref1, transaction(ref1, "pending", 99000, { payment_type: "gopay" }));
+    const changed = await call("POST", `orders/${target.id}/payment/change`, { ...bob, status: 200 });
+    assert.deepEqual(gateway.cancelled, [ref1]);
+    assert.equal(changed.json.data.attempt.reference, target.reference + "-2");
+    assert.equal(changed.json.data.attempt.token, "snap-" + target.reference + "-2");
+    assert.equal((await one(db, "SELECT status FROM public.payment_attempts WHERE attempt_ref=$1", [ref1])).status, "CANCELLED");
+
+    // Midtrans refuses to cancel (e.g. the method does not allow it): the order stays on that method.
+    const ref2 = target.reference + "-2";
+    gateway.transactions.set(ref2, transaction(ref2, "pending", 99000));
+    gateway.mode = "uncancellable";
+    const refused = await call("POST", `orders/${target.id}/payment/change`, bob);
+    gateway.mode = "ok";
+    assert.deepEqual([refused.status, refused.json.error.code], [409, "PAYMENT_PENDING"]);
+    assert.equal((await one(db, "SELECT count(*)::int AS n FROM public.payment_attempts WHERE order_id=$1", [target.id])).n, 2);
+
+    // Paid just before the change: the payment wins, nothing new is opened.
+    gateway.transactions.set(ref2, transaction(ref2, "settlement", 99000));
+    const paid = await call("POST", `orders/${target.id}/payment/change`, { ...bob, status: 200 });
+    assert.equal(paid.json.data.status, "PAID");
+    assert.equal(await invitationsOf(target.id), 1);
+    assert.equal((await one(db, "SELECT count(*)::int AS n FROM public.payment_attempts WHERE order_id=$1", [target.id])).n, 2);
+    assert.equal((await call("POST", `orders/${target.id}/payment/change`, { token: "alice.verified.token" })).status, 404);
+  });
+
   await t.test("pending orders per customer are bounded", async () => {
     for (let index = 0; index < 6; index++) {
       const response = await call("POST", "orders", { body: { templateId, bundleId: bundle, idempotencyKey: "many-orders-" + index } });
@@ -229,6 +278,11 @@ test("§06 checkout, Midtrans Snap payment, webhook and reconciliation", async t
     // Keys may contain characters such as "~".
     assert.equal(midtransConfig({ MIDTRANS_SERVER_KEY: "SB-Mid-server-ab~Cd~eF" }).serverKey, "SB-Mid-server-ab~Cd~eF");
     assert.throws(() => midtransConfig({ MIDTRANS_SERVER_KEY: "SB-Mid-server-ab cd" }));
+    // Client key (Snap popup): optional, must belong to the same environment; a wrong one is ignored, never fatal.
+    assert.equal(midtransConfig({ MIDTRANS_SERVER_KEY: serverKey, MIDTRANS_CLIENT_KEY: " SB-Mid-client-a~b " }).clientKey, "SB-Mid-client-a~b");
+    assert.deepEqual(midtransConfig({ MIDTRANS_SERVER_KEY: serverKey, MIDTRANS_CLIENT_KEY: "Mid-client-prod" }),
+      { environment: "sandbox", serverKey, clientKeyRejected: true });
+    assert.equal(midtransConfig({ MIDTRANS_SERVER_KEY: serverKey, MIDTRANS_CLIENT_KEY: serverKey }).clientKey, undefined);
     assert.ok(merchantReference().length + 3 <= 50);
     assert.ok(bob);
   });

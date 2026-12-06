@@ -1,6 +1,7 @@
 // User Backend PRD §06: Midtrans Snap adapter (server-side only).
 // - Snap:   POST {app}/snap/v1/transactions            (Basic auth: server key + ":")
 // - Status: GET  {api}/v2/{order_id}/status
+// - Cancel: POST {api}/v2/{order_id}/cancel           (a pending transaction, so the customer can pick another method)
 // - Notification signature: SHA512(order_id + status_code + gross_amount + server key)
 // Sandbox and production use different hosts and key prefixes; a key of the wrong environment is refused.
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -33,8 +34,17 @@ export function midtransConfig(env) {
   if ((environment === "sandbox") !== sandboxKey || !/^(SB-)?Mid-server-[^\s"\'`]+$/.test(serverKey)) {
     throw new Error("MIDTRANS_SERVER_KEY tidak cocok dengan MIDTRANS_ENV (" + environment + ").");
   }
-  return { environment, serverKey };
+  // Public key for Snap.js (payment popup on the customer site). Optional: without it the customer app redirects to Snap.
+  const clientKey = envValue(env.MIDTRANS_CLIENT_KEY);
+  const validClient = clientKey && /^(SB-)?Mid-client-[^\s"'`]+$/.test(clientKey) && clientKey.startsWith("SB-") === sandboxKey;
+  return { environment, serverKey, ...(validClient && { clientKey }), ...(clientKey && !validClient && { clientKeyRejected: true }) };
 }
+
+// Snap.js for the popup, by environment. The customer app only loads one of these two URLs.
+export const snapScripts = {
+  sandbox: "https://app.sandbox.midtrans.com/snap/snap.js",
+  production: "https://app.midtrans.com/snap/snap.js",
+};
 
 export function notificationSignature({ order_id, status_code, gross_amount }, serverKey) {
   return createHash("sha512").update(String(order_id) + String(status_code) + String(gross_amount) + serverKey).digest("hex");
@@ -64,7 +74,7 @@ export function classifyTransaction({ transaction_status: status, fraud_status: 
   return "UNKNOWN";
 }
 
-export function createMidtrans({ environment, serverKey, fetch: send = globalThis.fetch, timeoutMs = 15_000 }) {
+export function createMidtrans({ environment, serverKey, clientKey, fetch: send = globalThis.fetch, timeoutMs = 15_000 }) {
   const base = hosts[environment];
   const authorization = "Basic " + Buffer.from(serverKey + ":").toString("base64");
   const headers = { Accept: "application/json", "Content-Type": "application/json", Authorization: authorization };
@@ -84,6 +94,7 @@ export function createMidtrans({ environment, serverKey, fetch: send = globalThi
   return {
     environment,
     serverKey,
+    clientKey,
     // Creates a Snap session. A 4xx answer means Midtrans did not create it; timeouts/5xx are ambiguous.
     async createTransaction({ orderId, amount, customer, item, expiryMinutes, finishUrl }) {
       const gross = Number(amount);
@@ -112,6 +123,14 @@ export function createMidtrans({ environment, serverKey, fetch: send = globalThi
       }
       if (status === 401 || status === 403) throw new GatewayError("rejected", "Kredensial gateway ditolak.", status);
       throw new GatewayError("ambiguous", "Status gateway tidak tersedia.", status);
+    },
+    // Asks Midtrans to cancel a pending transaction. The answer is only a hint: callers re-read the status API, which
+    // decides (a transaction paid in the meantime cannot be cancelled and stays paid).
+    async cancel(orderId) {
+      const { status, body } = await call(base.api + "/v2/" + encodeURIComponent(orderId) + "/cancel", { method: "POST" });
+      if (status === 401 || status === 403) throw new GatewayError("rejected", "Kredensial gateway ditolak.", status);
+      if (status >= 500 || status === 408) throw new GatewayError("ambiguous", "Gateway pembayaran tidak merespons.", status);
+      return { statusCode: String(body?.status_code ?? status), transactionStatus: body?.transaction_status ?? null };
     },
   };
 }

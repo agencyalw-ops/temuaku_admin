@@ -9,7 +9,7 @@
 // - Replays and out-of-order events are idempotent; a paid order is never downgraded by a stale event.
 import { z } from "zod";
 import { UserError } from "./http.mjs";
-import { GatewayError, classifyTransaction, grossAmount, validSignature } from "./midtrans.mjs";
+import { GatewayError, classifyTransaction, grossAmount, snapScripts, validSignature } from "./midtrans.mjs";
 
 const openStates = ["CREATING", "AMBIGUOUS", "OPEN"];
 const minimumWindowMinutes = 15;
@@ -156,87 +156,127 @@ export function createPaymentService({ transact, gateway, finishUrl = () => unde
       attempt: attempt ? {
         reference: attempt.attempt_ref, status: attempt.status, gatewayStatus: attempt.gateway_status, expiresAt: attempt.expires_at,
         token: open ? attempt.snap_token : null, redirectUrl: open ? attempt.redirect_url : null,
+        // Snap popup on the customer site (Snap.js). Absent without a client key: the app redirects to redirectUrl.
+        snap: open && attempt.snap_token && gateway?.clientKey
+          ? { clientKey: gateway.clientKey, environment: gateway.environment, scriptUrl: snapScripts[gateway.environment] } : null,
       } : null,
     };
+  }
+
+  // Returns the payable Snap session of an order, creating one only when no attempt can still be paid.
+  async function startPayment(actor, orderId) {
+    if (!gateway) throw unavailable();
+    for (let round = 0; round < 3; round++) {
+      const plan = await transact(async db => {
+        const order = await lockOrder(db, orderId, actor.id);
+        if (order.status === "PAID") return { done: await paymentView(db, order.id) };
+        if (order.status !== "PENDING") throw new UserError("INVALID_STATE", "Pesanan ini sudah tidak dapat dibayar.");
+        const { rows: [open] } = await db.query(
+          "SELECT *, updated_at < clock_timestamp() - interval '2 minutes' AS stale FROM public.payment_attempts WHERE order_id=$1 AND status = ANY($2) FOR UPDATE",
+          [order.id, openStates],
+        );
+        if (open?.status === "OPEN" && open.snap_token && new Date(open.expires_at) > new Date(order.now.getTime() + 60_000)) {
+          return { done: await paymentView(db, order.id) };
+        }
+        if (open?.status === "OPEN" && !open.snap_token && new Date(open.expires_at) > order.now) {
+          throw new UserError("PAYMENT_PENDING", "Pembayaran sedang diproses. Ikuti instruksi pembayaran yang sudah Anda pilih.");
+        }
+        if (open?.status === "CREATING" && !open.stale) {
+          throw new UserError("PAYMENT_PENDING", "Pembayaran sedang disiapkan. Coba lagi sebentar.");
+        }
+        if (open) return { check: open.attempt_ref };
+
+        const { rows: [window] } = await db.query(
+          `SELECT floor(extract(epoch FROM ($1::timestamptz + make_interval(mins => public.platform_setting_integer('order.pending_ttl_minutes', 1440, 15, 10080))
+             - clock_timestamp())) / 60)::integer AS minutes`, [order.created_at],
+        );
+        if (window.minutes < minimumWindowMinutes) {
+          throw new UserError("INVALID_STATE", "Waktu pembayaran pesanan ini sudah habis. Silakan buat pesanan baru.");
+        }
+        const { rows: [{ next }] } = await db.query(
+          "SELECT coalesce(max(attempt_number), 0) + 1 AS next FROM public.payment_attempts WHERE order_id=$1", [order.id],
+        );
+        if (next > 20) throw new UserError("LIMIT_REACHED", "Batas percobaan pembayaran tercapai. Silakan buat pesanan baru.");
+        const { rows: [attempt] } = await db.query(
+          `INSERT INTO public.payment_attempts (order_id, attempt_number, attempt_ref, amount_idr, expires_at)
+           VALUES ($1,$2,$3,$4, clock_timestamp() + make_interval(mins => $5)) RETURNING *`,
+          [order.id, next, order.merchant_order_ref + "-" + next, order.amount_idr, window.minutes],
+        );
+        return { create: { attempt, order, minutes: window.minutes } };
+      });
+      if (plan.done) return plan.done;
+      if (plan.check) {
+        await reconcileAttempt(plan.check, { abandonIfMissing: true });
+        continue;
+      }
+
+      const { attempt, order, minutes } = plan.create;
+      try {
+        const snap = await gateway.createTransaction({
+          orderId: attempt.attempt_ref, amount: BigInt(order.amount_idr), expiryMinutes: minutes, finishUrl: finishUrl(order.id),
+          customer: { name: actor.name || actor.email.split("@")[0], email: actor.email },
+          item: { id: order.bundle_id, name: order.template_name_snapshot + " - " + order.bundle_name_snapshot },
+        });
+        return await transact(async db => {
+          await db.query(
+            `UPDATE public.payment_attempts SET status='OPEN', snap_token=$2, redirect_url=$3, updated_at=clock_timestamp()
+             WHERE id=$1 AND status='CREATING'`, [attempt.id, snap.token, snap.redirectUrl],
+          );
+          return paymentView(db, order.id);
+        });
+      } catch (error) {
+        if (!(error instanceof GatewayError)) throw error;
+        await transact(db => db.query(
+          "UPDATE public.payment_attempts SET status=$2, updated_at=clock_timestamp() WHERE id=$1 AND status='CREATING'",
+          [attempt.id, error.kind === "rejected" ? "FAILED" : "AMBIGUOUS"],
+        ));
+        log.error("snap request failed", { attemptRef: attempt.attempt_ref, kind: error.kind, status: error.status });
+        throw unavailable();
+      }
+    }
+    throw new UserError("PAYMENT_PENDING", "Status pembayaran sedang diperiksa. Coba lagi sebentar.");
   }
 
   return {
     applyStatus,
     reconcileAttempt,
     paymentView,
+    startPayment,
 
-    // Returns the payable Snap session of an order, creating one only when no attempt can still be paid.
-    async startPayment(actor, orderId) {
+    // "Ganti metode pembayaran": once a method is chosen in Snap, the transaction is bound to it. A pending transaction
+    // is cancelled at Midtrans and a new Snap session (new attempt reference) is opened. The status API decides what
+    // happened: paid in the meantime -> the paid order is returned and nothing is cancelled locally; still pending
+    // (Midtrans refused to cancel) -> the customer is told to finish or wait; no method chosen yet -> the same session.
+    async changeMethod(actor, orderId) {
       if (!gateway) throw unavailable();
-      for (let round = 0; round < 3; round++) {
-        const plan = await transact(async db => {
-          const order = await lockOrder(db, orderId, actor.id);
-          if (order.status === "PAID") return { done: await paymentView(db, order.id) };
-          if (order.status !== "PENDING") throw new UserError("INVALID_STATE", "Pesanan ini sudah tidak dapat dibayar.");
-          const { rows: [open] } = await db.query(
-            "SELECT *, updated_at < clock_timestamp() - interval '2 minutes' AS stale FROM public.payment_attempts WHERE order_id=$1 AND status = ANY($2) FOR UPDATE",
-            [order.id, openStates],
-          );
-          if (open?.status === "OPEN" && open.snap_token && new Date(open.expires_at) > new Date(order.now.getTime() + 60_000)) {
-            return { done: await paymentView(db, order.id) };
+      const current = await transact(async db => {
+        const order = await lockOrder(db, orderId, actor.id);
+        if (order.status === "PAID") return { done: await paymentView(db, order.id) };
+        if (order.status !== "PENDING") throw new UserError("INVALID_STATE", "Pesanan ini sudah tidak dapat dibayar.");
+        const { rows: [open] } = await db.query(
+          "SELECT attempt_ref FROM public.payment_attempts WHERE order_id=$1 AND status = ANY($2) ORDER BY attempt_number DESC LIMIT 1",
+          [order.id, openStates],
+        );
+        return { reference: open?.attempt_ref ?? null };
+      });
+      if (current.done) return current.done;
+      if (current.reference) {
+        const before = await lookup(current.reference);
+        if (before && classifyTransaction(before) === "PENDING") {
+          try {
+            await gateway.cancel(current.reference);
+          } catch (error) {
+            if (!(error instanceof GatewayError)) throw error;
+            if (error.kind === "rejected") throw unavailable();
           }
-          if (open?.status === "OPEN" && !open.snap_token && new Date(open.expires_at) > order.now) {
-            throw new UserError("PAYMENT_PENDING", "Pembayaran sedang diproses. Ikuti instruksi pembayaran yang sudah Anda pilih.");
-          }
-          if (open?.status === "CREATING" && !open.stale) {
-            throw new UserError("PAYMENT_PENDING", "Pembayaran sedang disiapkan. Coba lagi sebentar.");
-          }
-          if (open) return { check: open.attempt_ref };
-
-          const { rows: [window] } = await db.query(
-            `SELECT floor(extract(epoch FROM ($1::timestamptz + make_interval(mins => public.platform_setting_integer('order.pending_ttl_minutes', 1440, 15, 10080))
-               - clock_timestamp())) / 60)::integer AS minutes`, [order.created_at],
-          );
-          if (window.minutes < minimumWindowMinutes) {
-            throw new UserError("INVALID_STATE", "Waktu pembayaran pesanan ini sudah habis. Silakan buat pesanan baru.");
-          }
-          const { rows: [{ next }] } = await db.query(
-            "SELECT coalesce(max(attempt_number), 0) + 1 AS next FROM public.payment_attempts WHERE order_id=$1", [order.id],
-          );
-          if (next > 20) throw new UserError("LIMIT_REACHED", "Batas percobaan pembayaran tercapai. Silakan buat pesanan baru.");
-          const { rows: [attempt] } = await db.query(
-            `INSERT INTO public.payment_attempts (order_id, attempt_number, attempt_ref, amount_idr, expires_at)
-             VALUES ($1,$2,$3,$4, clock_timestamp() + make_interval(mins => $5)) RETURNING *`,
-            [order.id, next, order.merchant_order_ref + "-" + next, order.amount_idr, window.minutes],
-          );
-          return { create: { attempt, order, minutes: window.minutes } };
-        });
-        if (plan.done) return plan.done;
-        if (plan.check) {
-          await reconcileAttempt(plan.check, { abandonIfMissing: true });
-          continue;
         }
-
-        const { attempt, order, minutes } = plan.create;
-        try {
-          const snap = await gateway.createTransaction({
-            orderId: attempt.attempt_ref, amount: BigInt(order.amount_idr), expiryMinutes: minutes, finishUrl: finishUrl(order.id),
-            customer: { name: actor.name || actor.email.split("@")[0], email: actor.email },
-            item: { id: order.bundle_id, name: order.template_name_snapshot + " - " + order.bundle_name_snapshot },
-          });
-          return await transact(async db => {
-            await db.query(
-              `UPDATE public.payment_attempts SET status='OPEN', snap_token=$2, redirect_url=$3, updated_at=clock_timestamp()
-               WHERE id=$1 AND status='CREATING'`, [attempt.id, snap.token, snap.redirectUrl],
-            );
-            return paymentView(db, order.id);
-          });
-        } catch (error) {
-          if (!(error instanceof GatewayError)) throw error;
-          await transact(db => db.query(
-            "UPDATE public.payment_attempts SET status=$2, updated_at=clock_timestamp() WHERE id=$1 AND status='CREATING'",
-            [attempt.id, error.kind === "rejected" ? "FAILED" : "AMBIGUOUS"],
-          ));
-          log.error("snap request failed", { attemptRef: attempt.attempt_ref, kind: error.kind, status: error.status });
-          throw unavailable();
+        const { outcome } = await reconcileAttempt(current.reference, { abandonIfMissing: true });
+        if (["PAID", "REPLAYED", "DUPLICATE_SETTLEMENT", "LATE_SETTLEMENT"].includes(outcome)) return transact(db => paymentView(db, orderId));
+        if (outcome === "PENDING") {
+          throw new UserError("PAYMENT_PENDING", "Metode pembayaran ini tidak dapat diganti. Selesaikan pembayarannya atau tunggu sampai kedaluwarsa.");
         }
       }
-      throw new UserError("PAYMENT_PENDING", "Status pembayaran sedang diperiksa. Coba lagi sebentar.");
+      return startPayment(actor, orderId);
     },
 
     // Browser "success" callbacks only trigger this refresh; entitlement still comes from the gateway status API.

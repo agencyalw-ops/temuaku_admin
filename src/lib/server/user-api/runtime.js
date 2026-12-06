@@ -28,6 +28,7 @@ export function userServices() {
     let payment = null;
     try { payment = midtransConfig(env); }
     catch (error) { createLogger("payments").error("midtrans config rejected", { reason: error.message }); }
+    if (payment?.clientKeyRejected) createLogger("payments").error("MIDTRANS_CLIENT_KEY ignored: not a client key of this environment");
     const appUrl = env.USER_APP_URL ? URL.parse(env.USER_APP_URL.trim())?.origin ?? null : null;
     if (env.USER_APP_URL && !appUrl) createLogger("config").error("USER_APP_URL is not a full URL (https://…)");
     // Public invitations are served by this backend at /{slug}; INVITATION_BASE_URL may point at the customer domain.
