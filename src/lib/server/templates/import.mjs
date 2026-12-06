@@ -24,6 +24,9 @@ const knownLabels = {
   groom_name: "Nama mempelai pria", bride_name: "Nama mempelai wanita", event_date: "Tanggal acara",
   event_location: "Lokasi acara", venue_name: "Nama tempat acara", mempelai: "Nama mempelai",
   groom_photo: "Foto mempelai pria", bride_photo: "Foto mempelai wanita", couple_photo: "Foto pasangan",
+  groom_parents: "Orang tua mempelai pria", bride_parents: "Orang tua mempelai wanita", quote_text: "Kutipan atau ayat",
+  quote_source: "Sumber kutipan", reception_date: "Tanggal resepsi", reception_location: "Lokasi resepsi", love_story: "Cerita cinta",
+  bank_name: "Nama bank", account_number: "Nomor rekening", account_holder: "Nama pemilik rekening",
 };
 // Names for design image slots, from the section the image first appears in.
 const imageLabels = {
@@ -448,7 +451,8 @@ function suggestFields(ctx) {
   const fields = [];
   for (const key of ctx.textFields.keys()) {
     const type = /(^|_)(date|tanggal|waktu|datetime)($|_)/.test(key) ? "datetime"
-      : /(^|_)(location|lokasi|alamat|address)($|_)/.test(key) ? "location" : "text";
+      : /(^|_)(location|lokasi|alamat|address)($|_)/.test(key) ? "location"
+      : /_text$|(^|_)(story|cerita|kisah|message|pesan)($|_)/.test(key) ? "textarea" : "text";
     const required = ["groom_name", "bride_name", "event_date"].includes(key);
     fields.push({ key, type, label: labelFor(key), required });
   }
@@ -467,6 +471,13 @@ function suggestFields(ctx) {
   }
   if (ctx.components.has("countdown") && !fields.some(field => field.type === "datetime")) {
     fields.push({ key: "event_date", type: "datetime", label: "Tanggal acara", required: true });
+  }
+  // The gallery shows the buyer's photos and the player the buyer's music: without these fields both stay empty.
+  if (ctx.components.has("gallery") && !fields.some(field => field.type === "images") && !ctx.textFields.has("gallery_photos")) {
+    fields.push({ key: "gallery_photos", type: "images", label: "Foto galeri", required: false });
+  }
+  if (ctx.components.has("music_player") && !fields.some(field => field.type === "audio") && !ctx.textFields.has("music")) {
+    fields.push({ key: "music", type: "audio", label: "Musik latar", required: false });
   }
   return fields;
 }

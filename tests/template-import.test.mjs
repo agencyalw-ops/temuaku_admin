@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { importTemplateHtml } from "../src/lib/server/templates/import.mjs";
 import { validateCss, validateHtml } from "../src/lib/server/storage/verify.mjs";
+import { parseManifest, previewContext } from "../src/lib/server/templates/engine/manifest.mjs";
+import { renderDocument } from "../src/lib/server/templates/engine/render.mjs";
+import { starterTemplateHtml } from "../src/lib/admin/starter-template.mjs";
 
 function valid(html, options) {
   const result = importTemplateHtml(html, options);
@@ -22,7 +25,8 @@ test("a file that follows the standard is split, kept, and only lightly adjusted
   assert.deepEqual(result.images, [{ slot: 1, source: null, alt: "Sampul", uses: 1, existing: true, label: "Sampul", section: "cover" }]);
   assert.deepEqual(result.components, ["countdown", "gallery", "music_player", "google_maps"]);
   assert.deepEqual(result.fields.map(row => [row.key, row.type]),
-    [["groom_name", "text"], ["bride_name", "text"], ["event_location", "location"], ["event_date", "datetime"]]);
+    [["groom_name", "text"], ["bride_name", "text"], ["event_location", "location"], ["event_date", "datetime"],
+      ["gallery_photos", "images"], ["music", "audio"]]);
   assert.equal(result.css, ".senja-section{padding:2rem}");
   assert.deepEqual(result.changes, ["Atribut tidak didukung dihapus: target, rel."]);
 });
@@ -118,4 +122,36 @@ test("image inputs are named after their section; customer photos after their al
     [[1, "Foto cover", "cover"], [2, "Foto galeri", "gallery"], [3, "Foto galeri 2", "gallery"]]);
   assert.deepEqual(result.fields.filter(field => field.type === "image").map(field => [field.key, field.label, field.required]),
     [["groom_photo", "Foto mempelai pria", false], ["best_man_photo", "Foto pendamping pria", false]]);
+});
+
+test("the starter template (Template dasar) imports without issues and renders with sample values", () => {
+  const result = valid(starterTemplateHtml);
+  assert.equal(result.title, "Template Dasar Temuaku");
+  assert.deepEqual(result.sections.map(row => [row.key, row.type]), [["cover", "COVER"], ["ayat", "CUSTOM"], ["mempelai", "COUPLE"],
+    ["hitung-mundur", "COUNTDOWN"], ["acara", "EVENT"], ["galeri", "GALLERY"], ["cerita", "STORY"], ["amplop", "CUSTOM"], ["penutup", "CLOSING"]]);
+  assert.deepEqual(result.images.map(row => [row.slot, row.label, row.section]), [[1, "Foto cover", "cover"], [2, "Foto penutup", "penutup"]]);
+  assert.deepEqual(result.components, ["opening", "countdown", "gallery", "music_player", "google_maps", "animations"]);
+  assert.deepEqual(Object.fromEntries(result.fields.map(row => [row.key, row.type])), {
+    mempelai: "text", event_date: "datetime", quote_text: "textarea", quote_source: "text", groom_name: "text", groom_parents: "text",
+    bride_name: "text", bride_parents: "text", event_location: "location", reception_date: "datetime", reception_location: "location",
+    love_story: "textarea", bank_name: "text", account_number: "text", account_holder: "text", groom_photo: "image", bride_photo: "image",
+    gallery_photos: "images", music: "audio",
+  });
+  assert.equal(result.changes.some(text => /dihapus|diganti/.test(text)), false, result.changes.join("; "));
+
+  const manifest = parseManifest({
+    schemaVersion: 2, name: result.title, stylesheet: "style.css", components: result.components, fields: result.fields,
+    images: { maxSlots: 3, thumbnailSlot: 1, slots: result.images.map(({ slot, label }) => ({ slot, key: "image_" + slot, filename: "image-0" + slot + ".webp", label })) },
+    sections: result.sections.map((row, index) => ({ key: row.key, file: "sections/" + row.key + ".html", order: index + 1, required: false, enabled: true })),
+  });
+  const origin = "https://storage.test";
+  const imageUrls = new Map([["image_1", origin + "/1.webp"], ["image_2", origin + "/2.webp"]]);
+  const information = { manifest, css: result.css, imageUrls, sections: result.sections.map(row => ({ ...row, enabled: true })) };
+  const { html } = renderDocument(information, { context: previewContext(information), origin, mode: "preview" });
+  assert.match(html, /Aditya &amp; Anindya/);
+  assert.match(html, /Orang tua mempelai pria/);
+  assert.match(html, /data-countdown-target="2027-01-15T03:00:00.000Z"/);
+  assert.match(html, /href="https:\/\/www.google.com\/maps\/search\/\?api=1&amp;query=Jakarta"/);
+  assert.match(html, /class="cover__foto"[^>]*src="https:\/\/storage.test\/1.webp"/);
+  assert.doesNotMatch(html, /\{\{/);
 });

@@ -5,6 +5,7 @@ import { useFeedback } from "../interactions";
 import { Badge, Button } from "../ui";
 import { adminRequest } from "./request";
 import { uploadFile } from "./common";
+import { starterTemplateFilename, starterTemplateHtml } from "../../../lib/admin/starter-template.mjs";
 
 export const importMaxBytes=1024*1024;
 const storageKey=versionId=>"template-import:"+versionId;
@@ -118,6 +119,33 @@ function Report({ result, sections, replace, setReplace }) {
   </div>;
 }
 
+// "Template dasar": a complete invitation (cover, mempelai, acara + Maps, galeri, amplop, musik) that follows every import
+// rule. Copy or download it to edit, or import it as is.
+function StarterTemplate({ disabled, onUse }) {
+  const notify=useFeedback();
+  async function copy() {
+    try { await navigator.clipboard.writeText(starterTemplateHtml); notify("HTML template dasar disalin."); }
+    catch { notify("Tidak dapat menyalin otomatis. Gunakan tombol Unduh.",false); }
+  }
+  function download() {
+    const url=URL.createObjectURL(new Blob([starterTemplateHtml],{type:"text/html"}));
+    const link=document.createElement("a");
+    link.href=url; link.download=starterTemplateFilename;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  return <div className="ta-live-stack">
+    <p className="ta-muted">Belum punya file? Mulai dari <strong>template dasar</strong>: undangan lengkap dengan nama, foto, tanggal, hitung mundur,
+      Google Maps, galeri, amplop digital, dan musik. Salin atau unduh, ubah teks, warna, dan tata letaknya, lalu upload di sini.
+      Petunjuk placeholder ada di komentar bagian atas file.</p>
+    <div className="ta-form-actions">
+      <Button onClick={copy}>Salin HTML</Button>
+      <Button onClick={download}>Unduh {starterTemplateFilename}</Button>
+      <Button disabled={disabled} onClick={onUse}>Pakai langsung</Button>
+    </div>
+  </div>;
+}
+
 export function ImportPanel({ base, versionId, sections, context, next }) {
   const notify=useFeedback();
   const [file,setFile]=useState(null);
@@ -187,6 +215,7 @@ export function ImportPanel({ base, versionId, sections, context, next }) {
     <div className="ta-live-controls"><strong>Impor dari 1 file HTML</strong><Badge tone="teal">Cepat</Badge></div>
     <p className="ta-muted">Upload satu file .html berisi markup dan CSS di dalam &lt;style&gt;. Setiap &lt;section&gt; atau elemen dengan
       data-section menjadi section. Gambar tanpa URL diarahkan ke slot 1–3 dan diisi di tahap Gambar. Maksimal 1 MB.</p>
+    <StarterTemplate disabled={busy||context.waitingSession} onUse={()=>analyze([new File([starterTemplateHtml],starterTemplateFilename,{type:"text/html"})])}/>
     <FileUpload label={result?"Pilih file lain":"Upload file HTML"} accept=".html,.htm,text/html" files={file?[file]:[]}
       disabled={busy||context.waitingSession} onChange={analyze}/>
     {problem&&<p className="ta-error-text" role="alert">{problem}</p>}
