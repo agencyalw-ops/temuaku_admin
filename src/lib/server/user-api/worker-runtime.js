@@ -10,11 +10,16 @@ const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 let jobs;
 
 // GET or POST /api/internal/jobs with "Authorization: Bearer <USER_WORKER_SECRET>" (Vercel Cron sends CRON_SECRET the
-// same way, so CRON_SECRET is accepted when USER_WORKER_SECRET is not set). Runs one bounded batch of every job.
+// same way, so CRON_SECRET is accepted when USER_WORKER_SECRET is not set). Runs one bounded batch of every job, or with
+// ?check=1 only answers whether the secret is set up and matches.
 export async function handleWorker(request) {
   const secret = process.env.USER_WORKER_SECRET || process.env.CRON_SECRET;
   if (!secret) return Response.json({ error: { code: "WORKER_NOT_CONFIGURED", message: "Secret worker belum diatur." } }, { status: 503, headers });
+  // A short secret would reject every caller with 401; say what is wrong instead (the length only, never the value).
+  if (secret.length < 32) return Response.json({ error: { code: "WORKER_SECRET_TOO_SHORT", message: "Secret worker di server kurang dari 32 karakter." } }, { status: 503, headers });
   if (!workerAuthorized(request, secret)) return Response.json({ error: { code: "UNAUTHENTICATED", message: "Kredensial worker tidak valid." } }, { status: 401, headers });
+  // ?check=1 tests the setup (secret present and matching) without running any job.
+  if (new URL(request.url).searchParams.get("check") === "1") return Response.json({ data: { check: "ok" } }, { headers });
   const log = createLogger("user-jobs");
   try {
     if (!jobs) {

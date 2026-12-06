@@ -22,6 +22,7 @@
     "business:test": "node --test tests/business.test.mjs",
     "jobs:run": "node scripts/business-jobs.mjs",
     "jobs:user": "node scripts/user-jobs.mjs",
+    "cron:check": "node scripts/cron-check.mjs",
     "previews:generate": "node scripts/preview-shots.mjs",
     "security:test": "node --test tests/security.test.mjs",
     "security:bundle": "node scripts/check-client-bundle.mjs"

@@ -5,13 +5,20 @@
 # Setup (repository Settings):
 #   Secrets and variables > Actions > Secrets:   CRON_SECRET  = same value as CRON_SECRET in Vercel (>= 32 characters)
 #   Secrets and variables > Actions > Variables: JOBS_URL     = optional, defaults to the production backend below
-# Run it by hand from the Actions tab ("Run workflow") to check the setup.
+# Run it by hand from the Actions tab ("Run workflow"): mode "check" only tests the secret (no job runs), "run" runs a
+# batch like the hourly schedule. From a computer: npm run cron:check (scripts/cron-check.mjs).
 name: User jobs
 
 on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = hanya tes CRON_SECRET (tidak menjalankan job); run = jalankan worker"
+        type: choice
+        options: [check, run]
+        default: check
 
 permissions: {}
 
@@ -28,15 +35,33 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           JOBS_URL: ${{ vars.JOBS_URL || 'https://temuakuadmin.vercel.app/api/internal/jobs' }}
+          MODE: ${{ github.event_name == 'schedule' && 'schedule' || inputs.mode }}
         run: |
-          # Not set up yet: skip quietly instead of failing (and e-mailing) every hour.
+          # Not set up yet: the schedule skips quietly instead of failing (and e-mailing) every hour; a manual run fails.
           if [ -z "$CRON_SECRET" ]; then
-            echo "::warning::Worker dilewati: secret CRON_SECRET belum diisi (Settings > Secrets and variables > Actions)."
+            if [ "$MODE" = "schedule" ]; then
+              echo "::warning::Worker dilewati: secret CRON_SECRET belum diisi (Settings > Secrets and variables > Actions)."
+              exit 0
+            fi
+            echo "::error::Secret CRON_SECRET belum diisi di GitHub (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          url="$JOBS_URL"
+          if [ "$MODE" = "check" ]; then url="${JOBS_URL}?check=1"; fi
+          status=$(curl -sS -o response.json -w '%{http_code}' --max-time 90 --retry 2 --retry-delay 20 --retry-all-errors \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" "$url")
+          echo "HTTP $status"
+          # The worker answers with job counts or an error code only (no customer data).
+          head -c 2000 response.json; echo
+          if [ "$status" = "200" ]; then
+            if [ "$MODE" = "check" ]; then echo "::notice::CRON_SECRET cocok antara GitHub dan Vercel."; fi
             exit 0
           fi
-          status=$(curl -sS -o response.json -w '%{http_code}' --max-time 90 --retry 2 --retry-delay 20 --retry-all-errors \
-            -X POST -H "Authorization: Bearer $CRON_SECRET" "$JOBS_URL")
-          echo "HTTP $status"
-          # The worker answers with job counts only (no customer data).
-          head -c 2000 response.json; echo
-          [ "$status" = "200" ] || { echo "::error::Worker menjawab HTTP $status"; exit 1; }
+          case "$(grep -o '"code":"[A-Z_]*"' response.json | head -1)" in
+            *WORKER_NOT_CONFIGURED*)   hint="CRON_SECRET belum ada di Vercel, atau belum Redeploy setelah diisi." ;;
+            *WORKER_SECRET_TOO_SHORT*) hint="CRON_SECRET di Vercel kurang dari 32 karakter." ;;
+            *UNAUTHENTICATED*)         hint="CRON_SECRET di GitHub berbeda dengan di Vercel." ;;
+            *)                         hint="Lihat log Vercel." ;;
+          esac
+          echo "::error::Worker menjawab HTTP $status: $hint"
+          exit 1

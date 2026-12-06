@@ -271,7 +271,11 @@ Satu batch berisi semua job dijalankan lewat:
 - `GET` atau `POST /api/internal/jobs` dengan header `Authorization: Bearer <USER_WORKER_SECRET>` (≥ 32 karakter; `CRON_SECRET` diterima bila `USER_WORKER_SECRET` kosong, mengikuti konvensi Vercel Cron), atau
 - `npm run jobs:user` untuk scheduler berbasis perintah.
 
-Tanpa secret → `503 WORKER_NOT_CONFIGURED`; secret salah → `401`. Endpoint ini bukan bagian API pelanggan.
+Tanpa secret → `503 WORKER_NOT_CONFIGURED`; secret server < 32 karakter → `503 WORKER_SECRET_TOO_SHORT`; secret salah → `401`. Endpoint ini bukan bagian API pelanggan.
+
+Tes konfigurasi tanpa menjalankan job: tambahkan `?check=1` (jawaban `200 {"data":{"check":"ok"}}` bila secret cocok).
+- Dari komputer: `npm run cron:check` (meminta secret bila `CRON_SECRET` tidak ada di environment; tidak pernah mencetak atau menyimpannya). `npm run cron:check -- --run` menjalankan satu batch. `JOBS_URL` mengganti URL produksi.
+- Dari GitHub: tab Actions > "User jobs" > Run workflow, mode `check` (default) atau `run`. Jalan manual tanpa secret repo gagal dengan pesan jelas; jadwal per jam tanpa secret hanya memberi peringatan.
 
 | Langkah | Isi |
 | --- | --- |
