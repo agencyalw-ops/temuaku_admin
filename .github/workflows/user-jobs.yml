@@ -1,0 +1,41 @@
+# User Backend PRD §16: runs the maintenance worker (/api/internal/jobs) once an hour. The worker reconciles Midtrans
+# payments whose webhook was missed, expires unpaid orders, and runs the other bounded batches (see docs/user-backend.md).
+# The Midtrans webhook stays the primary path; this is the safety net.
+#
+# Setup (repository Settings):
+#   Secrets and variables > Actions > Secrets:   CRON_SECRET  = same value as CRON_SECRET in Vercel (>= 32 characters)
+#   Secrets and variables > Actions > Variables: JOBS_URL     = optional, defaults to the production backend below
+# Run it by hand from the Actions tab ("Run workflow") to check the setup.
+name: User jobs
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: user-jobs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the worker
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          JOBS_URL: ${{ vars.JOBS_URL || 'https://temuakuadmin.vercel.app/api/internal/jobs' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::Secret CRON_SECRET belum diisi (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          status=$(curl -sS -o response.json -w '%{http_code}' --max-time 90 --retry 2 --retry-delay 20 --retry-all-errors \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" "$JOBS_URL")
+          echo "HTTP $status"
+          # The worker answers with job counts only (no customer data).
+          head -c 2000 response.json; echo
+          [ "$status" = "200" ] || { echo "::error::Worker menjawab HTTP $status"; exit 1; }

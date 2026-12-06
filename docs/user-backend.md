@@ -288,7 +288,7 @@ Sifat batch:
 - Run yang tumpang tindih aman (`FOR UPDATE SKIP LOCKED`, lease, unique index job aktif).
 - Laporan berisi hasil per langkah, error per langkah, metrik, dan alert (§15).
 
-Jadwal yang disarankan: setiap 5–15 menit (minimal per jam). Pemicunya bebas (Vercel Cron, GitHub Actions, Supabase `pg_cron` + `pg_net`, atau pinger eksternal); tidak ada asumsi paket cron berbayar. Akses publik tidak bergantung pada job karena kedaluwarsa dicek di setiap permintaan.
+Jadwal yang disarankan: setiap 5–15 menit (minimal per jam). Pemicunya bebas (Vercel Cron, GitHub Actions, Supabase `pg_cron` + `pg_net`, atau pinger eksternal); tidak ada asumsi paket cron berbayar. Akses publik tidak bergantung pada job karena kedaluwarsa dicek di setiap permintaan. Produksi memakai GitHub Actions `.github/workflows/user-jobs.yml` (setiap jam, menit ke-17) dengan secret repo `CRON_SECRET` yang sama dengan `CRON_SECRET` di Vercel; jalankan manual dari tab Actions untuk memeriksa konfigurasi.
 
 Di luar cakupan worker pelanggan:
 - Refund diproses oleh layanan admin (gateway refund + rekonsiliasi hasil).
