@@ -30,7 +30,7 @@ export function midtransConfig(env) {
     throw new Error("MIDTRANS_SERVER_KEY berisi Client Key. Gunakan Server Key (Mid-server-… / SB-Mid-server-…).");
   }
   const sandboxKey = serverKey.startsWith("SB-Mid-server-");
-  if ((environment === "sandbox") !== sandboxKey || !/^(SB-)?Mid-server-[\w-]+$/.test(serverKey)) {
+  if ((environment === "sandbox") !== sandboxKey || !/^(SB-)?Mid-server-[^\s"\'`]+$/.test(serverKey)) {
     throw new Error("MIDTRANS_SERVER_KEY tidak cocok dengan MIDTRANS_ENV (" + environment + ").");
   }
   return { environment, serverKey };
