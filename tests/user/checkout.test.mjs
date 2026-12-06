@@ -223,6 +223,9 @@ test("§06 checkout, Midtrans Snap payment, webhook and reconciliation", async t
     assert.equal(midtransConfig({}), null);
     assert.throws(() => midtransConfig({ MIDTRANS_ENV: "production", MIDTRANS_SERVER_KEY: serverKey }));
     assert.deepEqual(midtransConfig({ MIDTRANS_SERVER_KEY: serverKey }), { environment: "sandbox", serverKey });
+    // Pasted with spaces, a newline or quotes.
+    assert.deepEqual(midtransConfig({ MIDTRANS_ENV: " sandbox\n", MIDTRANS_SERVER_KEY: ` "${serverKey}"\n` }), { environment: "sandbox", serverKey });
+    assert.throws(() => midtransConfig({ MIDTRANS_SERVER_KEY: "SB-Mid-client-abc" }), /Client Key/);
     assert.ok(merchantReference().length + 3 <= 50);
     assert.ok(bob);
   });

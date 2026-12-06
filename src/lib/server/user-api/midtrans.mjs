@@ -19,10 +19,16 @@ export class GatewayError extends Error {
   }
 }
 
+// Values pasted into a hosting dashboard often carry spaces, a newline or quotes around them.
+const envValue = value => String(value ?? "").trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+
 export function midtransConfig(env) {
-  const environment = env.MIDTRANS_ENV === "production" ? "production" : "sandbox";
-  const serverKey = env.MIDTRANS_SERVER_KEY ?? "";
+  const environment = envValue(env.MIDTRANS_ENV).toLowerCase() === "production" ? "production" : "sandbox";
+  const serverKey = envValue(env.MIDTRANS_SERVER_KEY);
   if (!serverKey) return null;
+  if (/^(SB-)?Mid-client-/.test(serverKey)) {
+    throw new Error("MIDTRANS_SERVER_KEY berisi Client Key. Gunakan Server Key (Mid-server-… / SB-Mid-server-…).");
+  }
   const sandboxKey = serverKey.startsWith("SB-Mid-server-");
   if ((environment === "sandbox") !== sandboxKey || !/^(SB-)?Mid-server-[\w-]+$/.test(serverKey)) {
     throw new Error("MIDTRANS_SERVER_KEY tidak cocok dengan MIDTRANS_ENV (" + environment + ").");

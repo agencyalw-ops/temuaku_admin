@@ -23,10 +23,15 @@ export function userServices() {
     const pool = storagePool(env);
     const supabase = storageClient(env);
     const transact = postgresTransaction(pool);
-    const payment = midtransConfig(env);
-    const appUrl = env.USER_APP_URL ? new URL(env.USER_APP_URL).origin : null;
+    // A wrong payment setting must not take the catalog and accounts down with it: payments alone stay unavailable
+    // (503 PAYMENT_UNAVAILABLE) and the reason is logged.
+    let payment = null;
+    try { payment = midtransConfig(env); }
+    catch (error) { createLogger("payments").error("midtrans config rejected", { reason: error.message }); }
+    const appUrl = env.USER_APP_URL ? URL.parse(env.USER_APP_URL.trim())?.origin ?? null : null;
+    if (env.USER_APP_URL && !appUrl) createLogger("config").error("USER_APP_URL is not a full URL (https://…)");
     // Public invitations are served by this backend at /{slug}; INVITATION_BASE_URL may point at the customer domain.
-    const invitationBase = env.INVITATION_BASE_URL || env.APP_ORIGIN ? new URL(env.INVITATION_BASE_URL || env.APP_ORIGIN).origin : "";
+    const invitationBase = URL.parse((env.INVITATION_BASE_URL || env.APP_ORIGIN || "").trim())?.origin ?? "";
     services = {
       env, pool, transact, supabase, storage: createSupabaseStorage(supabase),
       mediaLimits: customerMediaLimits(readStorageLimits(env)),
