@@ -75,6 +75,7 @@ Kode auth:
 | GET | `/api/catalog/templates/[slug]/try-on` | — (Coba edit; tidak menerima isian apa pun) | `{data:{html, defaults}}`: kerangka demo bertanda air dengan penanda `@@tmk:…@@` di tempat setiap nilai, plus nilai contoh. Browser mengisi penanda sendiri. 30/menit per IP. |
 | GET | `/api/catalog/categories` | – | Kategori aktif. |
 | GET | `/api/catalog/collection` | – | `{available, items}` (7 item unggulan berurutan). |
+| GET | `/api/catalog/mobile-featured` | – | `{revision, items}`: 0–3 Template Unggulan mobile berurutan (`position`), bentuk item sama dengan katalog. Template yang tidak lagi tersedia dihilangkan (view `mobile_featured_catalog`), tidak pernah diisi data palsu. Cache tag `published-catalog`, diinvalidasi saat admin menyimpan. |
 | GET | `/api/catalog/bundles` | – | Bundel aktif. |
 
 ## Profil dan akun

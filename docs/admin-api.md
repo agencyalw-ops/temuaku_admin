@@ -46,6 +46,7 @@ Rate limit berlaku untuk admin terverifikasi. Batasnya 120 pembacaan, 60 mutasi,
 | DELETE | `/vouchers/:id` | `reason` wajib. Ditolak `409 VOUCHER_REDEEMED` bila voucher pernah dipakai; nonaktifkan untuk menjaga riwayat. |
 | PUT | `/templates/:id/bundles` | `bundles: [{bundleId,priceOverride?}]` mengganti penetapan paket aktif. |
 | GET/PUT | `/collection` | Baca status dan urutan. PUT menerima tepat tujuh ID template terbit unik. |
+| GET/PUT | `/mobile-featured` | Template Unggulan mobile (terpisah dari The Collection). GET: `{revision, maxCount: 3, templates: [{id, name, position, thumbnailUrl, startingPrice, available, issues}]}`. PUT `{templateIds: [0–3 UUID unik, berurutan], expectedRevision}` mengganti seluruh daftar dalam satu transaksi (kunci baris state, template dikunci FOR SHARE) dan menulis audit `REPLACE_MOBILE_FEATURED`. 422 input tidak valid (lebih dari 3, duplikat, UUID salah), 409 `STALE_REVISION` atau `TEMPLATE_UNAVAILABLE` (tidak terbit, kategori nonaktif, tanpa thumbnail, atau tanpa paket aktif). Daftar kosong mengosongkan bagian di beranda mobile. |
 | GET | `/audit-logs` | Read-only. Filter `action`, `actorId`, dan `resourceType`. |
 | GET | `/storage/sessions` | Daftar sesi upload dengan jumlah objek. |
 | GET | `/storage/sessions/:id` | Metadata objek per sesi (jenis, target, MIME, ukuran, key permanen dan staging, checksum) serta job cleanup terkait. |

@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState } from "react";
 import { AdminCollectionGallery } from "../collection-gallery";
 import { Modal, Tabs, useFeedback } from "../interactions";
@@ -39,6 +40,52 @@ export function LiveCollection() {
           : <NoCoverflowData count={selected.length}/>}
       </Panel>
   </ResourceState>;
+}
+
+// Mobile Page System PRD §5: 0–3 templates for the mobile homepage, separate from The Collection.
+export function LiveMobileFeatured() {
+  const resource=useAdminResource("mobile-featured");
+  const [choice,setChoice]=useState(null);
+  const saved=resource.data?.templates??[];
+  const selected=choice??saved;
+  const op=useOperation();
+  const notify=useFeedback();
+  const unavailable=saved.filter(row=>!row.available);
+
+  return <ResourceState resource={resource}>
+      <Panel title="Template Unggulan Mobile" actions={<Badge tone={saved.some(row=>row.available)?"green":"amber"}>
+        {saved.some(row=>row.available)?"Tampil di beranda mobile":"Tidak tampil (kosong)"}</Badge>}>
+        <div className="ta-live-stack">
+          <p className="ta-muted">Maksimal 3 template terbit yang punya thumbnail dan paket aktif. Terpisah dari The Collection (7 template).
+            Daftar kosong menyembunyikan bagian ini di beranda mobile.</p>
+          {unavailable.length>0&&<div className="ta-live-banner" role="status"><Badge tone="amber">Perlu ditinjau</Badge>
+            {" "}{unavailable.map(row=>(row.name??"Template terhapus")+" ("+row.issues.join(", ")+")").join("; ")} tidak ditampilkan ke pengunjung.
+            {" "}Lepas lalu simpan untuk merapikan daftar.</div>}
+          <CollectionPicker selected={selected} change={setChoice} max={3}/>
+          <OperationError error={op.error} onReload={()=>{ setChoice(null); resource.reload(); }}/>
+          <div className="ta-form-actions"><Button disabled={!choice||op.busy} onClick={()=>setChoice(null)}>Kembalikan</Button>
+            <Button variant="primary" disabled={!choice||selected.length>3||op.busy} onClick={()=>op.execute(async()=>{
+              await adminRequest("mobile-featured",{method:"PUT",body:{templateIds:selected.map(row=>row.id),expectedRevision:resource.data.revision}});
+              resource.reload(); setChoice(null); notify("Template unggulan mobile disimpan.");
+            })}>Simpan</Button></div>
+        </div>
+      </Panel>
+      <Panel title="Pratinjau Mobile">
+        {selected.length ? <ol className="ta-mobile-featured-preview" aria-label="Pratinjau daftar mobile">
+          {selected.map(row=><li key={row.id} data-hidden={row.available===false||undefined}>
+            {row.thumbnailUrl ? <Image src={row.thumbnailUrl} alt="" width={64} height={85} unoptimized/> : <span className="ta-mobile-featured-preview__empty">Tanpa gambar</span>}
+            <div><strong>{row.name}</strong><span>{typeof row.category==="string"?row.category:row.category?.name??""}</span>
+              <span>{row.startingPrice?"Mulai "+formatRupiah(row.startingPrice):"Harga dari paket aktif"}</span>
+              {row.available===false&&<Badge tone="amber">Disembunyikan</Badge>}</div>
+          </li>)}
+        </ol> : <p className="ta-muted">Belum ada template dipilih. Bagian ini tidak tampil di beranda mobile.</p>}
+      </Panel>
+  </ResourceState>;
+}
+
+function formatRupiah(value) {
+  try { return new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(BigInt(value)); }
+  catch { return value; }
 }
 
 function SessionDetail({ id }) {
@@ -125,7 +172,7 @@ export function AuditEntries({ resourceId }) {
     <SearchBar placeholder="Cari aktivitas audit" onSearch={search=>list.filter({search})}>
       <select aria-label="Jenis resource" value={list.filters.resourceType??""} onChange={event=>list.filter({resourceType:event.target.value})}>
         <option value="">Semua resource</option>
-        {["template","template_version","category","bundle","upload_session","storage_job","featured_collection"].map(type=><option key={type}>{type}</option>)}
+        {["template","template_version","category","bundle","upload_session","storage_job","featured_collection","mobile_featured"].map(type=><option key={type}>{type}</option>)}
       </select>
     </SearchBar>
     <ResourceState resource={list.resource} empty="Belum ada aktivitas yang cocok">

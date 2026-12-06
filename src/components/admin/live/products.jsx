@@ -48,7 +48,8 @@ export function CollectionIncomplete({ total }) {
     {" "}<ActionLink href="/admin/templates">Kelola template</ActionLink></div>;
 }
 
-export function CollectionPicker({ selected, change, exclude }) {
+// max: 7 for The Collection, 3 for the mobile "Template Unggulan" (which also hides the seven-template banner).
+export function CollectionPicker({ selected, change, exclude, max=7 }) {
   const list=useList("templates",{status:"PUBLISHED",limit:12});
   const published=usePublishedCount();
   function swap(at,direction) {
@@ -57,7 +58,7 @@ export function CollectionPicker({ selected, change, exclude }) {
     change(next);
   }
   return <div className="ta-live-stack">
-    <p className="ta-muted">{selected.length}/7 template dipilih</p>
+    <p className="ta-muted">{selected.length}/{max} template dipilih</p>
     {!!selected.length&&<ol className="ta-live-list" aria-label="Urutan koleksi">
       {selected.map((row,index)=><li key={row.id} className="ta-live-controls">
         <strong>{index+1}. {row.name}</strong>
@@ -68,11 +69,11 @@ export function CollectionPicker({ selected, change, exclude }) {
     </ol>}
     <SearchBar onSearch={search=>list.filter({search})} placeholder="Cari template terbit"/>
     <ResourceState resource={list.resource} empty="Belum ada template terbit">
-      {!exclude&&<CollectionIncomplete total={published}/>}
+      {!exclude&&max===7&&<CollectionIncomplete total={published}/>}
       <div className="ta-live-option-grid">{(list.resource.data??[]).filter(row=>row.id!==exclude).map(row=>{
         const picked=selected.some(item=>item.id===row.id);
         return <label className="ta-field ta-field-check" key={row.id}><span>{row.name}</span>
-          <input type="checkbox" checked={picked} disabled={!picked&&selected.length===7}
+          <input type="checkbox" checked={picked} disabled={!picked&&selected.length>=max}
             onChange={event=>change(event.target.checked?[...selected,row]:selected.filter(item=>item.id!==row.id))}/>
         </label>;
       })}</div>

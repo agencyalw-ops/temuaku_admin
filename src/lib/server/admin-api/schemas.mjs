@@ -84,6 +84,8 @@ export const bundlePatch = bundleFields.partial().refine(input=>Object.keys(inpu
 export const bundles = z.object({bundles:z.array(z.object({bundleId:uuid,priceOverride:decimal.nullable().default(null)}).strict()).max(200)})
   .strict().refine(({bundles})=>new Set(bundles.map(item=>item.bundleId)).size===bundles.length);
 export const collection = z.object({templateIds:collectionIds}).strict();
+// Mobile "Template Unggulan": 0–3 distinct templates in display order (an empty list clears it).
+export const mobileFeatured = z.object({templateIds:permutation.max(3),expectedRevision:z.number().int().min(0)}).strict();
 export const retry = z.object({reason}).strict();
 export const removal = z.object({reason}).strict();
 export const editorState = z.object({

@@ -128,6 +128,17 @@ export function createCatalogQueries({ db, storageOrigin }) {
       return { available: true, items: rows.map(item) };
     },
 
+    // Mobile "Template Unggulan": 0–3 admin-chosen templates, in order. Unavailable ones are omitted by the view; the
+    // list is never padded. Separate from The Collection above.
+    async mobileFeatured() {
+      const { rows: [state] } = await db.query("SELECT revision::text FROM public.mobile_featured_state WHERE singleton");
+      const { rows } = await db.query(
+        `SELECT * FROM (SELECT ${columns}, x.position FROM public.mobile_featured_catalog x
+         JOIN public.categories c ON c.slug = x.category_slug) x ORDER BY x.position LIMIT 3`,
+      );
+      return { revision: Number(state?.revision ?? 0), items: rows.map(item) };
+    },
+
     async bundles() {
       const { rows } = await db.query(
         `SELECT id, slug, name, description, price, duration_days, activation_window_days, max_photos, max_music_size, extension_enabled, features
@@ -178,6 +189,7 @@ export function createCatalogApi({ queries, demo, tryOnShell, frameAncestors = (
       }, { group: "preview", max: 30 }),
       publicRoute("GET", "categories", async () => ok(await queries.categories())),
       publicRoute("GET", "collection", async () => ok(await queries.collection())),
+      publicRoute("GET", "mobile-featured", async () => ok(await queries.mobileFeatured())),
       publicRoute("GET", "bundles", async () => ok(await queries.bundles())),
     ],
   };

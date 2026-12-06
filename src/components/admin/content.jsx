@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { LiveCollection, Simulation } from "./live/operations";
+import { LiveCollection, LiveMobileFeatured, Simulation } from "./live/operations";
 import { adminMedia, resolveAdminMedia } from "@/lib/admin/media";
 import { byId } from "@/lib/admin/format";
 import { saveContent } from "@/lib/admin/service";
@@ -14,7 +14,7 @@ import { ConfirmDialog, Modal, Tabs, useFeedback } from "./interactions";
 import { readPreview } from "./template-wizard";
 import { Button, IconButton, PageHeader, Panel } from "./ui";
 
-const tabs = [["hero", "Hero beranda"], ["collection", "Koleksi pilihan"], ["banner", "Banner promosi"], ["faq", "FAQ"], ["footer", "Footer"]];
+const tabs = [["hero", "Hero beranda"], ["collection", "Koleksi pilihan"], ["mobile", "Unggulan mobile"], ["banner", "Banner promosi"], ["faq", "FAQ"], ["footer", "Footer"]];
 
 function Faq({ data, transact }) {
   const notify = useFeedback();
@@ -76,8 +76,8 @@ export function ContentPage() {
   const { data, transact } = useAdminData();
   const [tab, setTab] = useState("collection");
   return <div className="ta-page">
-    <PageHeader title="Banner & Konten" description="Atur The Collection dan pratinjau konten lainnya." />
+    <PageHeader title="Banner & Konten" description="Atur The Collection, template unggulan mobile, dan pratinjau konten lainnya." />
     <Tabs label="Bagian konten" items={tabs} value={tab} onChange={setTab} />
-    {tab === "collection" ? <LiveCollection /> : <Simulation>{tab === "faq" ? <Faq {...{ data, transact }} /> : <ContentForm key={tab} type={tab} {...{ data, transact }} />}</Simulation>}
+    {tab === "collection" ? <LiveCollection /> : tab === "mobile" ? <LiveMobileFeatured /> : <Simulation>{tab === "faq" ? <Faq {...{ data, transact }} /> : <ContentForm key={tab} type={tab} {...{ data, transact }} />}</Simulation>}
   </div>;
 }

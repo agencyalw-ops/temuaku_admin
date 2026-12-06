@@ -57,7 +57,7 @@ test("admin API integration on PostgreSQL", async t=>{
     "migrations/20261205000000_admin_editor_state/migration.sql","migrations/20261206000000_business_operations/migration.sql",
     "migrations/20261207000000_business_policies/migration.sql","migrations/20261208000000_voucher_checkout/migration.sql",
     "migrations/20261209000000_admin_operations/migration.sql",
-  "migrations/20261210000000_security_hardening/migration.sql", "migrations/20261211000000_user_accounts/migration.sql", "migrations/20261212000000_user_backend_schema/migration.sql", "migrations/20261213000000_user_publication/migration.sql", "migrations/20261214000000_template_preview_shots/migration.sql", "migrations/20261215000000_template_sample_photos/migration.sql"]){
+  "migrations/20261210000000_security_hardening/migration.sql", "migrations/20261211000000_user_accounts/migration.sql", "migrations/20261212000000_user_backend_schema/migration.sql", "migrations/20261213000000_user_publication/migration.sql", "migrations/20261214000000_template_preview_shots/migration.sql", "migrations/20261215000000_template_sample_photos/migration.sql", "migrations/20261216000000_mobile_featured/migration.sql"]){
     await db.exec(await readFile(new URL("../prisma/"+filename,import.meta.url),"utf8"));
   }
   for(const [actor,role] of [[admin,"SUPER_ADMIN"],[customer,"USER"]]){
@@ -564,5 +564,54 @@ test("admin API integration on PostgreSQL", async t=>{
     assert.equal(log.previous_values.name,"Senja");
     // The published template is untouched.
     assert.equal((await request("GET","templates/"+published.id)).data.status,"PUBLISHED");
+  });
+
+  await t.test("Mobile PRD §5: 0–3 available templates, optimistic revision, audit, separate from The Collection",async sub=>{
+    // Earlier subtests used their minutes' mutation budget; start a fresh rate-limit window.
+    sub.mock.timers.enable({apis:["Date"],now:Date.now()+300_000});
+    const {rows:fixtures}=await db.query("SELECT id FROM public.templates WHERE slug LIKE 'fixture-%' ORDER BY slug");
+    const [f1,f2,f3,f4]=fixtures.map(row=>row.id);
+    const collectionBefore=(await request("GET","collection")).data.templates.map(row=>row.id);
+    const empty=(await request("GET","mobile-featured")).data;
+    assert.deepEqual([empty.revision,empty.maxCount,empty.templates],[0,3,[]]);
+    await request("GET","mobile-featured",{token:"user.jwt.test",status:403});
+    await request("GET","mobile-featured",{token:null,status:401});
+    await request("PUT","mobile-featured",{body:{templateIds:[f1,f2,f3,f4],expectedRevision:0},status:422});
+    await request("PUT","mobile-featured",{body:{templateIds:[f1,f1],expectedRevision:0},status:422});
+    await request("PUT","mobile-featured",{body:{templateIds:[f1]},status:422});
+    await request("PUT","mobile-featured",{body:{templateIds:["not-a-uuid"],expectedRevision:0},status:422});
+    // Published with a thumbnail, but no active bundle: not purchasable, so rejected.
+    await request("PUT","templates/"+f1+"/bundles",{body:{bundles:[]}});
+    const blocked=await request("PUT","mobile-featured",{body:{templateIds:[f1],expectedRevision:0},status:409});
+    assert.equal(blocked.error.code,"TEMPLATE_UNAVAILABLE");
+    assert.match(blocked.error.message,/paket aktif/);
+    assert.equal((await request("PUT","mobile-featured",{body:{templateIds:[unknown],expectedRevision:0},status:409})).error.code,"TEMPLATE_UNAVAILABLE");
+    for(const id of [f1,f2,f3]) await request("PUT","templates/"+id+"/bundles",{body:{bundles:[{bundleId}]}});
+    const before=invalidated;
+    const saved=(await request("PUT","mobile-featured",{body:{templateIds:[f2,f1,f3],expectedRevision:0}})).data;
+    assert.equal(saved.revision,1);
+    assert.deepEqual(saved.templates.map(row=>[row.id,row.position,row.available]),[[f2,1,true],[f1,2,true],[f3,3,true]]);
+    assert.ok(saved.templates.every(row=>row.thumbnailUrl&&row.startingPrice==="9007199254740993"));
+    assert.ok(invalidated>before);
+    const stale=await request("PUT","mobile-featured",{body:{templateIds:[f1],expectedRevision:0},status:409});
+    assert.equal(stale.error.code,"STALE_REVISION");
+    const log=(await request("GET","audit-logs?action=REPLACE_MOBILE_FEATURED")).data;
+    assert.equal(log.length,1);
+    assert.deepEqual([log[0].actorId,log[0].previousValues,log[0].newValues],[admin,[],[f2,f1,f3]]);
+    // Database constraints back the API: at most positions 1..3, one row per template.
+    await assert.rejects(db.query("INSERT INTO public.mobile_featured_templates(template_id,position,updated_by) VALUES ($1,4,$2)",[f4,admin]));
+    await assert.rejects(db.query("UPDATE public.mobile_featured_templates SET template_id=$1 WHERE position=2",[f2]));
+    await assert.rejects(db.query("DELETE FROM public.mobile_featured_state"));
+    // A template that loses its bundles stays selected for the admin (flagged) but leaves the public view.
+    await request("PUT","templates/"+f1+"/bundles",{body:{bundles:[]}});
+    const flagged=(await request("GET","mobile-featured")).data.templates.find(row=>row.id===f1);
+    assert.deepEqual([flagged.available,flagged.issues],[false,["Belum ada paket aktif"]]);
+    const {rows:visible}=await db.query("SELECT id FROM public.mobile_featured_catalog ORDER BY position");
+    assert.deepEqual(visible.map(row=>row.id),[f2,f3]);
+    // Reorder and clear; The Collection is untouched throughout.
+    assert.deepEqual((await request("PUT","mobile-featured",{body:{templateIds:[f3,f2],expectedRevision:1}})).data.templates.map(row=>row.id),[f3,f2]);
+    const cleared=(await request("PUT","mobile-featured",{body:{templateIds:[],expectedRevision:2}})).data;
+    assert.deepEqual([cleared.revision,cleared.templates],[3,[]]);
+    assert.deepEqual((await request("GET","collection")).data.templates.map(row=>row.id),collectionBefore);
   });
 });

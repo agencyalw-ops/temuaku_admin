@@ -57,6 +57,38 @@ export function createCatalogApi({ secured, drafts, storage }) {
       templates: rows.map(({thumbnail_key,...row}) => ({ ...camelRow(row), thumbnailUrl: thumbnail_key ? storage.resolvePublicImageUrl(thumbnail_key) : null })) };
   }
 
+  // Mobile "Template Unggulan" (Mobile Page System PRD §5): the ordered selection with what the public list needs and
+  // why an entry would be hidden (issues). Same rules as the view mobile_featured_catalog.
+  async function mobileEntries(db, ids) {
+    const { rows } = await db.query(
+      `SELECT s.position::integer AS position,s.id AS requested_id,t.id,t.name,t.slug,t.status,cat.name AS category_name,cat.is_active AS category_active,
+         (t.status='PUBLISHED' AND v.status='PUBLISHED') AS published,i.object_key AS thumbnail_key,
+         (SELECT min(coalesce(tb.price_override,b.price))::text FROM public.template_bundles tb JOIN public.bundles b ON b.id=tb.bundle_id
+          WHERE tb.template_id=t.id AND tb.is_active AND b.is_active) AS starting_price
+       FROM unnest($1::uuid[]) WITH ORDINALITY AS s(id,position)
+       LEFT JOIN public.templates t ON t.id=s.id
+       LEFT JOIN public.categories cat ON cat.id=t.category_id
+       LEFT JOIN public.template_versions v ON v.id=t.current_version_id
+       LEFT JOIN public.template_images i ON i.template_version_id=v.id AND i.slot=v.thumbnail_slot AND i.bucket='${buckets.images}'
+       ORDER BY s.position`, [ids]);
+    return rows.map(row => {
+      const issues = !row.id ? ["Template tidak ditemukan"] : [
+        !row.published && "Belum/tidak lagi terbit", row.category_active === false && "Kategori nonaktif",
+        !row.thumbnail_key && "Belum ada gambar thumbnail", row.starting_price === null && "Belum ada paket aktif",
+      ].filter(Boolean);
+      return { id:row.id ?? row.requested_id, name:row.name, slug:row.slug, status:row.status, category:row.category_name,
+        thumbnailUrl:row.thumbnail_key ? storage.resolvePublicImageUrl(row.thumbnail_key) : null, startingPrice:row.starting_price,
+        position:row.position, available:issues.length === 0, issues };
+    });
+  }
+
+  async function getMobileFeatured(db) {
+    const { rows: [state] } = await db.query("SELECT revision::text,updated_by,updated_at FROM public.mobile_featured_state WHERE singleton");
+    const { rows } = await db.query("SELECT template_id FROM public.mobile_featured_templates ORDER BY position");
+    return { revision:Number(state.revision), maxCount:3, updatedBy:state.updated_by, updatedAt:state.updated_at,
+      templates:await mobileEntries(db, rows.map(row => row.template_id)) };
+  }
+
   return {
     dashboard: actor => secured(actor, async db => {
       const { rows: [totals] } = await db.query(`SELECT
@@ -296,6 +328,33 @@ export function createCatalogApi({ secured, drafts, storage }) {
     updateCollection: (actor,{templateIds}) => secured(actor,async db=>{
       await db.query("SELECT public.replace_featured_collection($1::uuid[],$2)",[templateIds,actor]);
       return getCollection(db);
+    }),
+
+    getMobileFeatured: actor => secured(actor,getMobileFeatured),
+    // Replaces the whole ordered list atomically. The state row lock serialises saves; expectedRevision rejects a
+    // save based on a stale read; template rows are share-locked so they cannot be retired while being validated.
+    updateMobileFeatured: (actor,{templateIds,expectedRevision}) => secured(actor,async db=>{
+      const { rows: [state] } = await db.query("SELECT revision::text FROM public.mobile_featured_state WHERE singleton FOR UPDATE");
+      if (Number(state.revision)!==expectedRevision) {
+        throw new ApiError(409,"STALE_REVISION","Daftar ini sudah diubah admin lain. Muat ulang lalu simpan kembali.");
+      }
+      if (templateIds.length) await db.query("SELECT id FROM public.templates WHERE id=ANY($1::uuid[]) ORDER BY id FOR SHARE",[templateIds]);
+      const entries=await mobileEntries(db,templateIds);
+      const blocked=entries.filter(entry=>!entry.available);
+      if (blocked.length) {
+        throw new ApiError(409,"TEMPLATE_UNAVAILABLE","Template ini tidak dapat ditampilkan: "+
+          blocked.map(entry=>(entry.name??entry.id)+" ("+entry.issues.join(", ")+")").join("; ")+".");
+      }
+      const { rows: before } = await db.query("SELECT template_id FROM public.mobile_featured_templates ORDER BY position");
+      const previous=before.map(row=>row.template_id);
+      if (previous.join()===templateIds.join()) return getMobileFeatured(db);
+      await db.query("DELETE FROM public.mobile_featured_templates");
+      await db.query(
+        `INSERT INTO public.mobile_featured_templates (template_id,position,updated_by)
+         SELECT id,position::smallint,$2 FROM unnest($1::uuid[]) WITH ORDINALITY AS item(id,position)`,[templateIds,actor]);
+      await db.query("UPDATE public.mobile_featured_state SET revision=revision+1,updated_by=$1,updated_at=clock_timestamp() WHERE singleton",[actor]);
+      await audit(db,actor,"REPLACE_MOBILE_FEATURED","mobile_featured","1",{before:previous,after:templateIds});
+      return getMobileFeatured(db);
     }),
 
     listAudit: (actor,query) => secured(actor,db=>pageQuery(db,query,{

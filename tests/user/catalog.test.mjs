@@ -70,6 +70,35 @@ test("§05 public catalog and demo preview", async t => {
     await db.query("UPDATE public.bundles SET is_active=true WHERE slug='basic'");
   });
 
+  await t.test("mobile featured: 0–3 admin picks in order, unavailable ones omitted, public fields only", async () => {
+    assert.deepEqual((await get("mobile-featured")).json.data, { revision: 0, items: [] });
+    const { id: adminId } = await one(db, "SELECT id FROM public.profiles WHERE role='SUPER_ADMIN' LIMIT 1");
+    const { rows: picks } = await db.query(
+      `SELECT x.id, x.slug FROM public.published_catalog x JOIN public.template_versions v ON v.id = x.version_id
+       WHERE EXISTS (SELECT 1 FROM public.template_images i WHERE i.template_version_id = v.id AND i.slot = v.thumbnail_slot)
+       ORDER BY x.slug LIMIT 2`);
+    assert.equal(picks.length, 2);
+    const { id: draftId } = await one(db, "SELECT id FROM public.templates WHERE slug=$1", [draft.slug]);
+    for (const [position, id] of [[1, picks[1].id], [2, draftId], [3, picks[0].id]]) {
+      await db.query("INSERT INTO public.mobile_featured_templates (template_id, position, updated_by) VALUES ($1, $2, $3)", [id, position, adminId]);
+    }
+    await db.query("UPDATE public.mobile_featured_state SET revision = 1");
+    const { json } = await get("mobile-featured");
+    assert.equal(json.data.revision, 1);
+    assert.deepEqual(json.data.items.map(item => [item.slug, item.position]), [[picks[1].slug, 1], [picks[0].slug, 3]]);
+    for (const item of json.data.items) {
+      assert.ok(item.thumbnailUrl.startsWith(storageOrigin + "/storage/v1/object/public/template-images/"));
+      assert.equal(typeof item.startingPrice, "string");
+      assert.ok(item.category.name);
+    }
+    assert.doesNotMatch(JSON.stringify(json), /object_key|updated_by|email|template-files/);
+    // No active bundle: not purchasable, so hidden from the list.
+    await db.query("UPDATE public.template_bundles SET is_active=false WHERE template_id=$1", [picks[0].id]);
+    assert.deepEqual((await get("mobile-featured")).json.data.items.map(item => item.slug), [picks[1].slug]);
+    await db.query("UPDATE public.template_bundles SET is_active=true WHERE template_id=$1", [picks[0].id]);
+    await db.query("DELETE FROM public.mobile_featured_templates");
+  });
+
   await t.test("categories and bundles", async () => {
     const categories = (await get("categories")).json.data;
     assert.ok(categories.length > 0);

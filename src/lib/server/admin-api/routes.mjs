@@ -167,6 +167,12 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, voucher
       invalidateCatalog();
       return success(data);
     }),
+    route("GET","mobile-featured",async ({actor}) => success(await catalog.getMobileFeatured(actor))),
+    route("PUT","mobile-featured",async ({actor,request}) => {
+      const data=await catalog.updateMobileFeatured(actor,await readJson(request,schemas.mobileFeatured));
+      invalidateCatalog();
+      return success(data);
+    }),
     route("GET","audit-logs",async ({actor,request}) => listResult(await catalog.listAudit(actor,query(request,schemas.auditList)))),
     route("GET","settings",async ({actor}) => success(await catalog.configuration(actor))),
     route("GET","storage/sessions",async ({actor,request}) => listResult(await catalog.listUploadSessions(actor,query(request,schemas.list)))),

@@ -462,3 +462,12 @@
 .ta-live-findings { margin: 0; padding: 8px 12px 8px 28px; border: 1px solid var(--ta-line); border-radius: 8px; background: var(--ta-surface); color: var(--ta-danger); overflow-wrap: anywhere; }
 .ta-live-findings li + li { margin-top: 4px; }
 .ta-wizard-section progress { width: min(160px, 40vw); }
+
+/* Mobile "Template Unggulan" preview: the list as it appears on a 390px phone. */
+.ta-mobile-featured-preview { display: grid; gap: 10px; width: min(100%, 390px); margin: 0 14px 15px; padding: 14px; border-radius: 14px; background: #f8f5ec; list-style: none; }
+.ta-mobile-featured-preview li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px; border: 1px solid #e8dfd0; border-radius: 12px; background: #fff; color: #193b32; }
+.ta-mobile-featured-preview li[data-hidden] { opacity: .55; }
+.ta-mobile-featured-preview img, .ta-mobile-featured-preview__empty { width: 64px; aspect-ratio: 3 / 4; border-radius: 8px; object-fit: cover; background: #eee7db; }
+.ta-mobile-featured-preview__empty { display: grid; place-items: center; font-size: .65rem; text-align: center; }
+.ta-mobile-featured-preview div { display: grid; gap: 2px; justify-items: start; font-size: .8rem; }
+.ta-mobile-featured-preview strong { font-size: .92rem; }

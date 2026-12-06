@@ -79,29 +79,31 @@ enum StorageJobStatus {
 }
 
 model Profile {
-  id                 String                   @id @db.Uuid
-  fullName           String                   @map("full_name")
-  email              String
-  avatarUrl          String?                  @map("avatar_url")
-  role               ProfileRole              @default(USER)
-  status             ProfileStatus            @default(ACTIVE)
-  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  createdTemplates   Template[]
-  createdVersions    TemplateVersion[]
-  featuredTemplates  FeaturedCollection[]
-  uploadSessions     UploadSession[]
-  audits             AuditLog[]
-  orders             Order[]
-  invitations        Invitation[]
-  appliedExtensions  InvitationExtension[]
-  requestedRefunds   Refund[]                 @relation("RefundRequester")
-  reviewedRefunds    Refund[]                 @relation("RefundReviewer")
-  voucherUses        VoucherRedemption[]
-  settings           PlatformSetting[]
-  deletionRequests   AccountDeletionRequest[] @relation("DeletionRequester")
-  processedDeletions AccountDeletionRequest[] @relation("DeletionProcessor")
-  mediaUploads       CustomerMediaUpload[]
+  id                  String                   @id @db.Uuid
+  fullName            String                   @map("full_name")
+  email               String
+  avatarUrl           String?                  @map("avatar_url")
+  role                ProfileRole              @default(USER)
+  status              ProfileStatus            @default(ACTIVE)
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdTemplates    Template[]
+  createdVersions     TemplateVersion[]
+  featuredTemplates   FeaturedCollection[]
+  mobileFeatured      MobileFeaturedTemplate[]
+  mobileFeaturedEdits MobileFeaturedState[]
+  uploadSessions      UploadSession[]
+  audits              AuditLog[]
+  orders              Order[]
+  invitations         Invitation[]
+  appliedExtensions   InvitationExtension[]
+  requestedRefunds    Refund[]                 @relation("RefundRequester")
+  reviewedRefunds     Refund[]                 @relation("RefundReviewer")
+  voucherUses         VoucherRedemption[]
+  settings            PlatformSetting[]
+  deletionRequests    AccountDeletionRequest[] @relation("DeletionRequester")
+  processedDeletions  AccountDeletionRequest[] @relation("DeletionProcessor")
+  mediaUploads        CustomerMediaUpload[]
 
   @@map("profiles")
   @@schema("public")
@@ -123,25 +125,26 @@ model Category {
 }
 
 model Template {
-  id               String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  categoryId       String              @map("category_id") @db.Uuid
-  createdBy        String              @map("created_by") @db.Uuid
+  id               String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  categoryId       String                  @map("category_id") @db.Uuid
+  createdBy        String                  @map("created_by") @db.Uuid
   name             String
-  slug             String              @unique
+  slug             String                  @unique
   description      String
-  currentVersionId String?             @map("current_version_id") @db.Uuid
-  status           TemplateStatus      @default(DRAFT)
-  publishedAt      DateTime?           @map("published_at") @db.Timestamptz(6)
-  archivedAt       DateTime?           @map("archived_at") @db.Timestamptz(6)
-  removedAt        DateTime?           @map("removed_at") @db.Timestamptz(6)
-  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  category         Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  author           Profile             @relation(fields: [createdBy], references: [id], onDelete: Restrict)
-  versions         TemplateVersion[]   @relation("TemplateVersions")
-  currentVersion   TemplateVersion?    @relation("CurrentVersion", fields: [id, currentVersionId], references: [templateId, id], onDelete: Restrict, onUpdate: Restrict)
+  currentVersionId String?                 @map("current_version_id") @db.Uuid
+  status           TemplateStatus          @default(DRAFT)
+  publishedAt      DateTime?               @map("published_at") @db.Timestamptz(6)
+  archivedAt       DateTime?               @map("archived_at") @db.Timestamptz(6)
+  removedAt        DateTime?               @map("removed_at") @db.Timestamptz(6)
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  category         Category                @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  author           Profile                 @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  versions         TemplateVersion[]       @relation("TemplateVersions")
+  currentVersion   TemplateVersion?        @relation("CurrentVersion", fields: [id, currentVersionId], references: [templateId, id], onDelete: Restrict, onUpdate: Restrict)
   bundles          TemplateBundle[]
   featured         FeaturedCollection?
+  mobileFeatured   MobileFeaturedTemplate?
 
   @@unique([id, currentVersionId])
   @@index([status, categoryId])
@@ -339,6 +342,31 @@ model FeaturedCollectionState {
   revision  BigInt  @default(0)
 
   @@map("featured_collection_state")
+  @@schema("public")
+}
+
+model MobileFeaturedTemplate {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  templateId String   @unique @map("template_id") @db.Uuid
+  position   Int      @unique @db.SmallInt
+  updatedBy  String   @map("updated_by") @db.Uuid
+  updatedAt  DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  template   Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  editor     Profile  @relation(fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  @@index([updatedBy])
+  @@map("mobile_featured_templates")
+  @@schema("public")
+}
+
+model MobileFeaturedState {
+  singleton Boolean  @id @default(true)
+  revision  BigInt   @default(0)
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  editor    Profile? @relation(fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  @@map("mobile_featured_state")
   @@schema("public")
 }
 
