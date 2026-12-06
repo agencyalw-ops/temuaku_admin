@@ -102,6 +102,14 @@ Penerapan status gateway (`applyStatus`, dipakai webhook, refresh, dan job):
 
 Konfigurasi: `MIDTRANS_ENV` (`sandbox`/`production`) dan `MIDTRANS_SERVER_KEY` (prefix `SB-Mid-server-` untuk sandbox). Key yang tidak cocok dengan environment ditolak saat start. Tanpa key, endpoint pembayaran menjawab `503`. `MIDTRANS_CLIENT_KEY` (opsional, publik, environment yang sama) dikirim di `attempt.snap` bersama URL Snap.js agar frontend membuka Snap sebagai popup; tanpa key ini frontend mengarahkan ke halaman Snap. Client key yang salah environment diabaikan dan dicatat di log, tidak mematikan layanan. Signature notifikasi (dan field `signature_key` di jawaban Status API) diverifikasi dengan `MIDTRANS_SIGNATURE_SECRET_KEY`: sejak 28 Oktober 2026 Midtrans memisahkan Signature Secret Key dari Server Key (Dashboard > Settings > Access Keys). Bila kosong, Server Key dipakai (akun lama: nilainya sama). Saat rotasi, isi key lama di `MIDTRANS_SIGNATURE_SECRET_KEY_PREVIOUS` sampai tidak ada lagi notifikasi bertanda tangan key lama, lalu kosongkan. `USER_APP_URL` dipakai sebagai URL finish Snap (`/dashboard?order=…`). Biaya gateway sudah termasuk dalam harga tampil dan tidak dihitung di backend.
 
+### Keranjang dan "Bayar ulang" (PRD Payment Recovery & Cart v1.1)
+
+Keputusan (7 Des 2026): checkout tetap satu template per transaksi (tanpa `order_items`), satu database (tanpa Admin API offer reservation), Favorit di browser tetap ada di samping keranjang.
+
+- Tabel `carts` (satu per akun), `cart_items` (UNIQUE `cart_id, template_id, bundle_id`, `revision`), `order_origins` (append-only: `retry_of_order_id` UNIQUE, `cart_item_id` + `cart_item_revision`). Migrasi `20261218000000_cart_and_retry`, hanya menambah. Order dan `create_order` tidak berubah karena snapshot order immutable.
+- Pembayaran terverifikasi (`confirm_order_payment`) menghapus baris keranjang asal dalam transaksi yang sama, hanya bila `revision` masih sama.
+- Bayar ulang (`retryOrder`, checkout.mjs): hanya PURCHASE yang CANCELLED/EXPIRED/FAILED. Order lama dikunci; order baru memakai nomor dan sesi Snap baru, menyalin baris keranjang asal. Token lama tidak pernah dipakai lagi. Harga dan voucher dicek ulang dan perubahan total harus dikonfirmasi (`PRICE_CHANGED`). Pembayaran terlambat di order lama tetap tercatat `LATE_SETTLEMENT` untuk ditinjau.
+
 ## §07 Dashboard dan riwayat
 
 | Endpoint | Isi |

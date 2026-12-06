@@ -94,15 +94,28 @@ Kode auth:
 | Method | Path | Input | Catatan |
 | --- | --- | --- | --- |
 | POST | `/api/user/checkout/quote` | `{templateId, bundleId, voucherCode?}` | Harga dari database. |
-| POST | `/api/user/orders` | `{templateId, bundleId, voucherCode?, idempotencyKey}` | `201` order PENDING. Maksimal 5 order PENDING per akun. |
+| POST | `/api/user/orders` | `{templateId, bundleId, voucherCode?, cartItemId?, idempotencyKey}` | `201` order PENDING. Maksimal 5 order PENDING per akun. `cartItemId`: baris keranjang asal; harus masih berisi template + paket yang sama (`409 STALE_REVISION` bila berubah). |
+| POST | `/api/user/orders/[id]/retry` | `{expectedAmount, idempotencyKey}` | "Bayar ulang" pesanan PURCHASE yang CANCELLED/EXPIRED/FAILED: order baru (nomor baru) yang tertaut ke order lama. Harga, versi, dan voucher dicek ulang; total ≠ `expectedAmount` → `409 PRICE_CHANGED` dengan `fields {price, discount, amount, previousAmount, voucherCode, voucherDropped}`, tanpa membuat order. Order hanya bisa dibayar ulang sekali; permintaan ulang mendapat order yang sama (`200`). Belum ditutup / sudah dibayar → `409 RETRY_NOT_ELIGIBLE`. Lanjutkan dengan `POST orders/[id]/payment` order baru. |
 | POST | `/api/user/orders/[id]/payment` | `{idempotencyKey?}` | Membuat atau mengembalikan sesi Snap `{token, redirectUrl, ...}`. |
 | POST | `/api/user/orders/[id]/cancel` | – | Batalkan pesanan yang belum dibayar. Transaksi Midtrans yang menunggu dibatalkan dulu (Cancel API); bila ternyata sudah dibayar → `409 INVALID_STATE` dan pesanan tetap PAID; Midtrans menolak → `409 PAYMENT_PENDING`. Pesanan, percobaan bayar, dan pemakaian voucher dilepas; diulang aman. |
 | POST | `/api/user/orders/[id]/payment/change` | – | Ganti metode pembayaran: transaksi Midtrans yang masih menunggu dibatalkan (Cancel API) lalu sesi Snap baru dibuka. Belum memilih metode → sesi yang sama. Sudah dibayar → pesanan PAID dikembalikan. Midtrans menolak pembatalan → `409 PAYMENT_PENDING`. |
 | POST | `/api/user/orders/[id]/payment/refresh` | – | Cek status ke Midtrans; dipakai setelah kembali dari Snap. |
 | GET | `/api/user/orders` | `page`, `limit`, `status`, `type` | Riwayat pesanan. |
-| GET | `/api/user/orders/[id]` | – | Detail, status pembayaran terverifikasi, refund, perpanjangan. |
+| GET | `/api/user/orders/[id]` | – | Detail, status pembayaran terverifikasi, refund, perpanjangan, `retry {eligible, orderId, retryOfOrderId}`. |
 | GET | `/api/user/orders/[id]/invoice` | – | Hanya untuk order PAID/REFUNDED. |
 | POST | `/api/webhooks/midtrans` | Payload Midtrans | Untuk Midtrans saja; diverifikasi tanda tangan + status API. |
+
+## Keranjang
+
+Satu keranjang per akun, tersimpan di server (ikut login). Baris = template + paket; tidak membuat order, pembayaran, atau undangan. Harga hanya perkiraan; checkout menghitung ulang. Checkout satu template per transaksi (`POST orders` dengan `cartItemId`). Setelah pembayaran terverifikasi baris dihapus, kecuali diubah selama pembayaran.
+
+| Method | Path | Input | Catatan |
+| --- | --- | --- | --- |
+| GET | `/api/user/cart` | – | `{items:[{id, revision, available, template{id, slug, name, thumbnailUrl, previewImageUrl}, bundle{id, name}, estimatedPrice, bundleOptions[]}], count, estimatedTotal, maxItems}`. Baris yang template/paketnya tidak lagi dijual: `available:false`, harga `null`. |
+| GET | `/api/user/cart/count` | – | `{count}` untuk ikon keranjang. |
+| POST | `/api/user/cart/items` | `{templateId, bundleId}` | `201 {id, revision, count}`. Kombinasi sama → `409 ALREADY_IN_CART` (`fields.itemId`). Tidak dijual → `422 ITEM_UNAVAILABLE`. Maksimal 30 baris → `422 LIMIT_REACHED`. |
+| PATCH | `/api/user/cart/items/[id]` | `{bundleId, revision}` | Ganti paket. Revisi lama → `409 STALE_REVISION`; kombinasi sudah ada → `409 ALREADY_IN_CART`. |
+| DELETE | `/api/user/cart/items/[id]` | – | Hapus baris milik sendiri. |
 
 Halaman "pembayaran berhasil" dari browser tidak memberi hak pakai. Tampilkan status dari `GET /orders/[id]` atau `/payment/refresh`.
 

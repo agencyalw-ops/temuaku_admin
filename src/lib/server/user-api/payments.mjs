@@ -98,6 +98,13 @@ export function createPaymentService({ transact, gateway, finishUrl = () => unde
           `UPDATE public.payment_attempts SET status='CANCELLED', updated_at=clock_timestamp()
            WHERE order_id=$1 AND id<>$2 AND status = ANY($3)`, [order.id, attempt.id, openStates],
         );
+        // Bought from the cart: the line goes, unless the customer changed it while paying (revision moved on).
+        if (!paid.replayed) {
+          await db.query(
+            `DELETE FROM public.cart_items c USING public.order_origins o
+             WHERE o.order_id=$1 AND c.id=o.cart_item_id AND c.revision=o.cart_item_revision`, [order.id],
+          );
+        }
         if (order.order_type === "EXTENSION" && !paid.extension_applied && !paid.replayed) {
           // Paid, but the invitation became ineligible (trashed, purged, template removed) before settlement. The payment
           // stays recorded; an admin applies the extension manually or decides the compensation (PRD §12).

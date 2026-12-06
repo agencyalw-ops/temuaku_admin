@@ -5,14 +5,19 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { readJson } from "../admin-api/http.mjs";
 import { requireVerified } from "./auth.mjs";
+import { ownedCartItem } from "./cart.mjs";
 import { UserError, created, ok, route } from "./http.mjs";
 import { readIdempotencyKey, withIdempotency } from "./idempotency.mjs";
 
 const voucherCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,40}$/);
 const quoteInput = z.strictObject({ templateId: z.uuid(), bundleId: z.uuid(), voucherCode: voucherCode.optional() });
-const orderInput = quoteInput.extend({ idempotencyKey: z.string().optional() });
+// cartItemId: the cart line this purchase comes from (removed after a verified payment if unchanged).
+const orderInput = quoteInput.extend({ idempotencyKey: z.string().optional(), cartItemId: z.uuid().optional() });
 const paymentInput = z.strictObject({ idempotencyKey: z.string().optional() });
+// expectedAmount: the total the customer confirmed on screen; a different current total answers PRICE_CHANGED.
+const retryInput = z.strictObject({ expectedAmount: z.string().regex(/^\d{1,15}$/), idempotencyKey: z.string().optional() });
 const maxPendingOrders = 5;
+const closedStates = ["CANCELLED", "EXPIRED", "FAILED"];
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // TMK-YYMMDD-XXXXXXXXXX (21 chars). Attempt suffixes "-n" keep it inside Midtrans' 50-character order_id.
@@ -56,6 +61,76 @@ export function orderSummary(row) {
   };
 }
 
+// Creates a pending purchase from quoted terms and records where it came from (cart line, restarted order).
+async function createPurchaseOrder(db, actor, terms, { retryOf = null, cartItemId = null, cartItemRevision = null } = {}) {
+  const { rows: [{ pending }] } = await db.query(
+    "SELECT count(*)::integer AS pending FROM public.orders WHERE user_id=$1 AND status='PENDING'", [actor.id],
+  );
+  if (pending >= maxPendingOrders) {
+    throw new UserError("LIMIT_REACHED", "Selesaikan atau tunggu pesanan yang belum dibayar sebelum membuat pesanan baru.");
+  }
+  const { rows: [{ id }] } = await db.query(
+    "SELECT public.create_order($1,'PURCHASE',$2,$3,$4,NULL,$5) AS id",
+    [actor.id, merchantReference(), terms.versionId, terms.bundle.id, terms.voucherCode],
+  );
+  if (retryOf || cartItemId) {
+    await db.query(
+      "INSERT INTO public.order_origins (order_id, retry_of_order_id, cart_item_id, cart_item_revision) VALUES ($1,$2,$3,$4)",
+      [id, retryOf, cartItemId, cartItemRevision],
+    );
+  }
+  const { rows: [row] } = await db.query("SELECT * FROM public.orders WHERE id=$1", [id]);
+  return { ...orderSummary(row), voucherCode: terms.voucherCode, retryOfOrderId: retryOf };
+}
+
+// "Bayar ulang": a closed (cancelled, expired, failed) purchase is restarted as a new order with a new reference and
+// Snap session; the old order, its attempts and events stay as they are. Price, version and voucher are checked
+// again; when the total differs from what the customer confirmed, nothing is created and PRICE_CHANGED carries the
+// new total. A voucher that no longer applies is dropped (and shows as a price change). The original row lock plus
+// UNIQUE(order_origins.retry_of_order_id) let an order be restarted once: a repeated or parallel request gets the
+// order that was already created. A late payment on the old order is still settled as LATE_SETTLEMENT for review.
+export async function retryOrder(db, actor, orderId, { expectedAmount }) {
+  const { rows: [original] } = await db.query("SELECT * FROM public.orders WHERE id=$1 AND user_id=$2 FOR UPDATE", [orderId, actor.id]);
+  if (!original) throw new UserError("NOT_FOUND", "Pesanan tidak ditemukan.");
+  const { rows: [existing] } = await db.query(
+    "SELECT o.* FROM public.order_origins x JOIN public.orders o ON o.id = x.order_id WHERE x.retry_of_order_id=$1", [original.id],
+  );
+  if (existing) return { ...orderSummary(existing), retryOfOrderId: original.id, replayed: true };
+  if (original.order_type !== "PURCHASE" || !closedStates.includes(original.status)) {
+    throw new UserError("RETRY_NOT_ELIGIBLE", "Pesanan ini tidak bisa dibayar ulang.");
+  }
+  const { rows: [source] } = await db.query(
+    `SELECT v.template_id, (SELECT vo.code FROM public.voucher_redemptions r JOIN public.vouchers vo ON vo.id = r.voucher_id
+       WHERE r.order_id = $1) AS voucher_code,
+       (SELECT row_to_json(x) FROM (SELECT cart_item_id, cart_item_revision FROM public.order_origins WHERE order_id = $1) x) AS origin
+     FROM public.template_versions v WHERE v.id = $2`, [original.id, original.template_version_id],
+  );
+  const offer = { templateId: source.template_id, bundleId: original.bundle_id };
+  let terms;
+  let voucherDropped = false;
+  if (source.voucher_code) {
+    await db.query("SAVEPOINT retry_voucher");
+    try {
+      terms = await quote(db, actor, { ...offer, voucherCode: source.voucher_code });
+      await db.query("RELEASE SAVEPOINT retry_voucher");
+    } catch (error) {
+      if (error?.code !== "23514") throw error;
+      await db.query("ROLLBACK TO SAVEPOINT retry_voucher");
+      voucherDropped = true;
+    }
+  }
+  terms ??= await quote(db, actor, offer);
+  if (terms.amount !== expectedAmount) {
+    throw new UserError("PRICE_CHANGED", "Harga berubah sejak pesanan sebelumnya. Periksa total baru lalu konfirmasi.", {
+      price: terms.price, discount: terms.discount, amount: terms.amount, previousAmount: String(original.amount_idr),
+      voucherCode: terms.voucherCode, voucherDropped,
+    });
+  }
+  return createPurchaseOrder(db, actor, terms, {
+    retryOf: original.id, cartItemId: source.origin?.cart_item_id ?? null, cartItemRevision: source.origin?.cart_item_revision ?? null,
+  });
+}
+
 // payments: createPaymentService(...). Order creation does not call the gateway; the payment step does.
 export function createCheckoutApi({ transact, payments }) {
   return {
@@ -69,21 +144,19 @@ export function createCheckoutApi({ transact, payments }) {
         requireVerified(actor);
         const input = await readJson(request, orderInput, { limit: 4096 });
         const key = readIdempotencyKey(request, input.idempotencyKey);
-        const payload = { templateId: input.templateId, bundleId: input.bundleId, voucherCode: input.voucherCode };
+        const payload = { templateId: input.templateId, bundleId: input.bundleId, voucherCode: input.voucherCode, cartItemId: input.cartItemId };
         const { replayed, result } = await transact(db => withIdempotency(db, { scope: actor.id, operation: "create-order", key, payload }, async () => {
-          const { rows: [{ pending }] } = await db.query(
-            "SELECT count(*)::integer AS pending FROM public.orders WHERE user_id=$1 AND status='PENDING'", [actor.id],
-          );
-          if (pending >= maxPendingOrders) {
-            throw new UserError("LIMIT_REACHED", "Selesaikan atau tunggu pesanan yang belum dibayar sebelum membuat pesanan baru.");
+          let origin = {};
+          if (payload.cartItemId) {
+            // The line must still name this offer; otherwise it was edited elsewhere and the page is stale.
+            const item = await ownedCartItem(db, actor.id, payload.cartItemId, { lock: false });
+            if (item.template_id !== payload.templateId || item.bundle_id !== payload.bundleId) {
+              throw new UserError("STALE_REVISION", "Item keranjang berubah. Muat ulang keranjang.");
+            }
+            origin = { cartItemId: item.id, cartItemRevision: item.revision };
           }
           const terms = await quote(db, actor, payload);
-          const { rows: [{ id }] } = await db.query(
-            "SELECT public.create_order($1,'PURCHASE',$2,$3,$4,NULL,$5) AS id",
-            [actor.id, merchantReference(), terms.versionId, terms.bundle.id, payload.voucherCode ?? null],
-          );
-          const { rows: [row] } = await db.query("SELECT * FROM public.orders WHERE id=$1", [id]);
-          return { ...orderSummary(row), voucherCode: terms.voucherCode };
+          return createPurchaseOrder(db, actor, terms, origin);
         }));
         return replayed ? ok(result) : created(result);
       }, { limit: { group: "order", max: 10 } }),
@@ -97,6 +170,19 @@ export function createCheckoutApi({ transact, payments }) {
         if (!z.uuid().safeParse(params.id).success) throw new UserError("NOT_FOUND", "Pesanan tidak ditemukan.");
         return ok(await payments.startPayment(actor, params.id));
       }, { limit: { group: "payment", max: 10 } }),
+
+      // "Bayar ulang" of a cancelled/expired/failed purchase (see retryOrder). The client then starts the payment of
+      // the returned order with POST orders/:id/payment.
+      route("POST", "orders/:id/retry", async ({ request, actor, params }) => {
+        requireVerified(actor);
+        const input = await readJson(request, retryInput, { limit: 1024 });
+        const key = readIdempotencyKey(request, input.idempotencyKey);
+        if (!z.uuid().safeParse(params.id).success) throw new UserError("NOT_FOUND", "Pesanan tidak ditemukan.");
+        const payload = { orderId: params.id, expectedAmount: input.expectedAmount };
+        const { replayed, result } = await transact(db => withIdempotency(db, { scope: actor.id, operation: "retry-order", key, payload },
+          () => retryOrder(db, actor, params.id, input)));
+        return replayed || result.replayed ? ok(result) : created(result);
+      }, { limit: { group: "order", max: 10 } }),
 
       // "Batalkan pesanan": an unpaid order of this customer (see payments.mjs cancelOrder).
       route("POST", "orders/:id/cancel", async ({ actor, params }) => {

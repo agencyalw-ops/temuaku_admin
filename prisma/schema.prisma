@@ -101,6 +101,7 @@ model Profile {
   requestedRefunds    Refund[]                 @relation("RefundRequester")
   reviewedRefunds     Refund[]                 @relation("RefundReviewer")
   voucherUses         VoucherRedemption[]
+  cart                Cart?
   settings            PlatformSetting[]
   deletionRequests    AccountDeletionRequest[] @relation("DeletionRequester")
   processedDeletions  AccountDeletionRequest[] @relation("DeletionProcessor")
@@ -146,6 +147,7 @@ model Template {
   bundles          TemplateBundle[]
   featured         FeaturedCollection?
   mobileFeatured   MobileFeaturedTemplate?
+  cartItems        CartItem[]
 
   @@unique([id, currentVersionId])
   @@index([status, categoryId])
@@ -302,6 +304,7 @@ model Bundle {
   updatedAt            DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   templates            TemplateBundle[]
   orders               Order[]
+  cartItems            CartItem[]
 
   @@map("bundles")
   @@schema("public")
@@ -538,6 +541,8 @@ model Order {
   paymentAttempts          PaymentAttempt[]
   paymentEvents            PaymentEvent[]
   entitlementEvents        EntitlementEvent[]
+  origin                   OrderOrigin?         @relation("OrderOrigin")
+  retriedBy                OrderOrigin?         @relation("OrderRetry")
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -859,5 +864,49 @@ model CustomerMediaUpload {
   @@index([invitationId, status])
   @@index([status, expiresAt])
   @@map("customer_media_uploads")
+  @@schema("public")
+}
+
+// Payment Recovery & Cart PRD v1.1 (migration 20261218000000_cart_and_retry). Server-only tables.
+model Cart {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String     @unique @map("user_id") @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime   @default(now()) @map("updated_at") @db.Timestamptz(6)
+  user      Profile    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+
+  @@map("carts")
+  @@schema("public")
+}
+
+model CartItem {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cartId     String   @map("cart_id") @db.Uuid
+  templateId String   @map("template_id") @db.Uuid
+  bundleId   String   @map("bundle_id") @db.Uuid
+  revision   Int      @default(1)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  cart       Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  template   Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  bundle     Bundle   @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, templateId, bundleId], map: "cart_items_offer_key")
+  @@index([cartId, createdAt])
+  @@map("cart_items")
+  @@schema("public")
+}
+
+model OrderOrigin {
+  orderId          String   @id @map("order_id") @db.Uuid
+  retryOfOrderId   String?  @unique @map("retry_of_order_id") @db.Uuid
+  cartItemId       String?  @map("cart_item_id") @db.Uuid
+  cartItemRevision Int?     @map("cart_item_revision")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  order            Order    @relation("OrderOrigin", fields: [orderId], references: [id], onDelete: Restrict)
+  retryOf          Order?   @relation("OrderRetry", fields: [retryOfOrderId], references: [id], onDelete: Restrict)
+
+  @@map("order_origins")
   @@schema("public")
 }

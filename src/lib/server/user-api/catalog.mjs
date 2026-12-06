@@ -29,10 +29,15 @@ const orderings = {
 
 const money = value => value === null || value === undefined ? null : String(value);
 
-export function createCatalogQueries({ db, storageOrigin }) {
-  const publicImage = key => key
+// Public URL of a template image (public bucket); null without a key.
+export function publicImageUrl(storageOrigin, key) {
+  return key
     ? storageOrigin + "/storage/v1/object/public/" + buckets.images + "/" + validateObjectKey(key).split("/").map(encodeURIComponent).join("/")
     : null;
+}
+
+export function createCatalogQueries({ db, storageOrigin }) {
+  const publicImage = key => publicImageUrl(storageOrigin, key);
   const columns = `x.id, x.slug, x.name, x.description, x.version_id, x.published_at, c.slug AS category_slug, c.name AS category_name,
     (SELECT i.object_key FROM public.template_versions v JOIN public.template_images i
        ON i.template_version_id = v.id AND i.slot = v.thumbnail_slot AND i.bucket = '${buckets.images}'

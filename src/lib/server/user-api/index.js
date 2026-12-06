@@ -10,12 +10,14 @@ import { createPreviewApi } from "./public-invitation.mjs";
 import { createExtensionApi } from "./extension.mjs";
 import { createRefundApi } from "./refunds.mjs";
 import { createOrderApi } from "./orders.mjs";
+import { createCartApi } from "./cart.mjs";
 
 // Customer API (/api/user/…). Modules are added per User Backend PRD section.
 export const handleUser = createUserHandler(services => ({
   profile: createProfileApi(services),
   checkout: createCheckoutApi(services),
   orders: createOrderApi(services),
+  cart: createCartApi(services),
   invitations: createInvitationApi(services),
   editor: createEditorApi(services),
   media: createMediaApi(services),

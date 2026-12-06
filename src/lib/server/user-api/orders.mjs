@@ -39,6 +39,11 @@ export async function orderDetail(db, order) {
   const { rows: [extension] } = await db.query(
     "SELECT previous_expired_at, new_expired_at FROM public.invitation_extensions WHERE order_id=$1", [order.id],
   );
+  // "Bayar ulang": the order this one restarts, and the order that restarted this one (at most one).
+  const { rows: [links] } = await db.query(
+    `SELECT (SELECT retry_of_order_id FROM public.order_origins WHERE order_id=$1) AS retry_of,
+       (SELECT order_id FROM public.order_origins WHERE retry_of_order_id=$1) AS retried_by`, [order.id],
+  );
   return {
     ...orderSummary(order),
     terms: { durationDays: order.duration_snapshot, activationWindowDays: order.activation_window_snapshot,
@@ -53,6 +58,11 @@ export async function orderDetail(db, order) {
     invitation: invitation ? { id: invitation.id, status: invitation.status } : null,
     extension: extension ? { previousExpiredAt: extension.previous_expired_at, newExpiredAt: extension.new_expired_at } : null,
     invoiceAvailable: ["PAID", "REFUNDED"].includes(order.status),
+    retry: {
+      eligible: order.order_type === "PURCHASE" && ["CANCELLED", "EXPIRED", "FAILED"].includes(order.status) && !links.retried_by,
+      orderId: links.retried_by ?? null,
+      retryOfOrderId: links.retry_of ?? null,
+    },
   };
 }
 

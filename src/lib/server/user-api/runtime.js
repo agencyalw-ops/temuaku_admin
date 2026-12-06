@@ -44,6 +44,8 @@ export function userServices() {
       },
       // Avatars may only point at this project's Storage or Google profile photos (OAuth).
       avatarHosts: new Set([new URL(env.SUPABASE_URL).hostname, "lh3.googleusercontent.com"]),
+      // Public template images (cart thumbnails).
+      storageOrigin: new URL(env.SUPABASE_URL).origin,
       appUrl,
       // Where public pages send expired links and where the "back to Temuaku" link points.
       homeUrl: env.USER_APP_URL || env.APP_ORIGIN,
