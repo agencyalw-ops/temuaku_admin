@@ -85,6 +85,25 @@ function refundView(row) {
   };
 }
 
+// Customers (role USER) with what they bought. A purchase counts once paid; refunded purchases are listed separately.
+const customerTable = `(SELECT p.id,p.full_name,p.email,p.status,p.avatar_url,p.created_at,p.updated_at,
+  (SELECT count(*) FROM public.orders o WHERE o.user_id=p.id AND o.order_type='PURCHASE' AND o.status='PAID')::integer AS purchases,
+  (SELECT count(*) FROM public.orders o WHERE o.user_id=p.id AND o.order_type='PURCHASE' AND o.status='REFUNDED')::integer AS refunded,
+  (SELECT coalesce(sum(o.amount_idr),0) FROM public.orders o WHERE o.user_id=p.id AND o.status='PAID') AS total_paid,
+  (SELECT string_agg(DISTINCT o.template_name_snapshot,', ') FROM public.orders o
+     WHERE o.user_id=p.id AND o.order_type='PURCHASE' AND o.status='PAID') AS templates,
+  (SELECT count(*) FROM public.invitations i WHERE i.user_id=p.id AND i.status='ACTIVE')::integer AS active_invitations,
+  (SELECT max(o.created_at) FROM public.orders o WHERE o.user_id=p.id) AS last_order_at
+  FROM public.profiles p WHERE p.role='USER')`;
+
+function customerView(row) {
+  return {
+    id:row.id, name:row.full_name, email:row.email, status:row.status, avatarUrl:row.avatar_url, purchases:row.purchases,
+    refunded:row.refunded, totalPaid:text(row.total_paid), templates:row.templates ? row.templates.split(", ") : [],
+    activeInvitations:row.active_invitations, lastOrderAt:row.last_order_at, createdAt:row.created_at, updatedAt:row.updated_at,
+  };
+}
+
 async function one(db, sql, id, message) {
   const { rows: [row] } = await db.query(sql, [id]);
   if (!row) throw new ApiError(404, "NOT_FOUND", message);
@@ -131,6 +150,20 @@ export function createBusinessApi({ secured }) {
     };
   }
 
+  async function customerDetail(db, id) {
+    const customer = await one(db, `SELECT x.* FROM ${customerTable} x WHERE x.id=$1`, id, "Pelanggan tidak ditemukan.");
+    const { rows: orders } = await db.query(`SELECT ${orderColumns} FROM public.orders x WHERE x.user_id=$1 ORDER BY x.created_at DESC,x.id`, [id]);
+    const { rows: invitations } = await db.query(
+      `SELECT ${invitationColumns} FROM public.invitations x WHERE x.user_id=$1 ORDER BY x.created_at DESC,x.id`, [id]);
+    const byOrder = new Map(invitations.map(row => [row.initial_order_id, invitationView(row)]));
+    return {
+      ...customerView(customer),
+      // Templates bought: every purchase order (any status) with the invitation it granted.
+      purchases:orders.filter(row => row.order_type === "PURCHASE").map(row => ({ ...orderView(row), invitation:byOrder.get(row.id) ?? null })),
+      orders:orders.map(orderView),
+    };
+  }
+
   async function refundDetail(db, id) {
     const refund = await one(db, `SELECT ${refundColumns} FROM ${refundTable} x WHERE x.id=$1`,
       id, "Refund tidak ditemukan.");
@@ -149,6 +182,13 @@ export function createBusinessApi({ secured }) {
       await db.query("SELECT public.apply_invitation_extension($1,$2,$3)", [id, actor, reason]);
       return orderDetail(db, id);
     }),
+
+    listCustomers: (actor, query) => run(actor, db => pageQuery(db, query, {
+      table:customerTable, columns:"x.*", translate:customerView, name:"lower(x.full_name)",
+      search:"concat_ws(' ',x.full_name,x.email,x.templates)",
+      filters:[["x.status", query.status], ["(x.purchases>0)", query.buyer]],
+    })),
+    customerDetail: (actor, id) => run(actor, db => customerDetail(db, id)),
 
     listPayments: (actor, query) => run(actor, db => pageQuery(db, query, {
       table:"public.payments", columns:paymentColumns, translate:paymentView, name:"x.gateway_transaction_id",

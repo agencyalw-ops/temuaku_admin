@@ -422,6 +422,22 @@ test("admin API integration on PostgreSQL", async t=>{
     assert.equal((await request("POST","orders/"+first+"/apply-extension",{body:{reason:"Uji"},status:409})).error.code,"EXTENSION_NOT_PAID");
     assert.ok((await request("GET","payments?status=VERIFIED")).data.some(row=>row.orderId===first&&row.transactionId==="MT-TMK-ADM-1"));
 
+    // Customers: who bought which template, with orders and the invitation each purchase granted.
+    const buyers=(await request("GET","customers?buyer=true&search=test@example")).data;
+    const buyer=buyers.find(row=>row.id===customer);
+    assert.ok(buyer.purchases>=2);
+    assert.ok(buyer.templates.length>=1);
+    assert.equal(BigInt(buyer.totalPaid)>0n,true);
+    assert.equal((await request("GET","customers?buyer=false")).data.some(row=>row.id===customer),false);
+    assert.equal((await request("GET","customers")).data.some(row=>row.email===undefined||row.role),false);
+    await request("GET","customers?status=ADMIN",{status:422});
+    const profile=(await request("GET","customers/"+customer)).data;
+    const bought=profile.purchases.find(row=>row.id===first);
+    assert.deepEqual([bought.status,bought.invitation.status,bought.invitation.id],["PAID","DRAFT",detail.invitation.id]);
+    assert.ok(profile.orders.some(row=>row.id===second));
+    await request("GET","customers/"+unknown,{status:404});
+    await request("GET","customers",{token:"user.jwt.test",status:403});
+
     const invitation=detail.invitation;
     assert.equal((await request("GET","invitations?status=DRAFT")).data.some(row=>row.id===invitation.id),true);
     const before=(await request("GET","invitations/"+invitation.id)).data;

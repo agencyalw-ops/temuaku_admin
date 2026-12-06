@@ -6,13 +6,13 @@ import { ReportsPage } from "@/components/admin/reports";
 import { LiveProducts, LiveTemplates } from "@/components/admin/live/products";
 import { LiveAudit, LiveSettings, LiveStorage, Simulation } from "@/components/admin/live/operations";
 import { LiveVouchers } from "@/components/admin/live/vouchers";
-import { LiveInvitations, LiveOrders, LivePayments, LiveRefunds } from "@/components/admin/live/business";
+import { LiveCustomers, LiveInvitations, LiveOrders, LivePayments, LiveRefunds } from "@/components/admin/live/business";
 import { Loading } from "@/components/admin/ui";
 import { adminNav, screenTitle } from "@/lib/admin/config";
 import { requireAdminPage } from "@/lib/server/admin-auth/session";
 
 const sections = { audit:LiveAudit, "audit-logs":LiveAudit, content:ContentPage, settings:LiveSettings, storage:LiveStorage, templates:LiveTemplates, vouchers:LiveVouchers,
-  orders:LiveOrders, payments:LivePayments, invitations:LiveInvitations, refunds:LiveRefunds };
+  orders:LiveOrders, payments:LivePayments, invitations:LiveInvitations, refunds:LiveRefunds, customers:LiveCustomers };
 
 export function generateStaticParams() {
   return adminNav.filter(([slug]) => slug).map(([resource]) => ({ resource }));

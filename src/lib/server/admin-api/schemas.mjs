@@ -113,6 +113,7 @@ export const voucherList = list.extend({ state:z.enum(["ACTIVE","SCHEDULED","EXP
 export const orderList = list.extend({
   status:z.enum(["PENDING","PAID","FAILED","EXPIRED","CANCELLED","REFUNDED"]).optional(), type:z.enum(["PURCHASE","EXTENSION"]).optional(),
 });
+export const customerList = list.extend({ status:z.enum(["ACTIVE","SUSPENDED"]).optional(), buyer:boolParam.optional() });
 export const paymentList = list.extend({ status:z.enum(["PENDING","VERIFIED","FAILED","EXPIRED","CANCELLED","REFUNDED"]).optional() });
 export const invitationList = list.extend({ status:z.enum(["DRAFT","ACTIVE","EXPIRED","REVOKED","PURGED"]).optional() });
 export const refundList = list.extend({ status:z.enum(["REQUESTED","APPROVED","REJECTED","PROCESSING","COMPLETED","FAILED"]).optional() });

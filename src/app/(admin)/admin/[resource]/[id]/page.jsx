@@ -8,7 +8,7 @@ import { LiveTemplateWizard } from "@/components/admin/live/wizard";
 import { LiveProducts } from "@/components/admin/live/products";
 import { Simulation } from "@/components/admin/live/operations";
 import { LiveVoucherDetail, LiveVouchers } from "@/components/admin/live/vouchers";
-import { LiveInvitationDetail, LiveOrderDetail, LiveRefundDetail } from "@/components/admin/live/business";
+import { LiveCustomerDetail, LiveInvitationDetail, LiveOrderDetail, LiveRefundDetail } from "@/components/admin/live/business";
 import { Loading } from "@/components/admin/ui";
 import { adminSeed } from "@/lib/admin/data";
 import { inventoryFor } from "@/lib/admin/service";
@@ -23,7 +23,7 @@ async function Detail({ params }) {
   await requireAdminPage();
   if (resource==="templates") return id==="create" ? <LiveTemplateWizard/> : <LiveTemplateDetail id={id}/>;
   if ((resource==="categories"||resource==="bundles")&&id==="create") return <LiveProducts kind={resource} startCreate/>;
-  const business={orders:LiveOrderDetail,invitations:LiveInvitationDetail,refunds:LiveRefundDetail}[resource];
+  const business={orders:LiveOrderDetail,invitations:LiveInvitationDetail,refunds:LiveRefundDetail,customers:LiveCustomerDetail}[resource];
   if (business) { const Page=business; return <Page id={id}/>; }
   if (resource==="payments") notFound();
   if (resource==="vouchers") return id==="create" ? <LiveVouchers startCreate/> : <LiveVoucherDetail id={id}/>;

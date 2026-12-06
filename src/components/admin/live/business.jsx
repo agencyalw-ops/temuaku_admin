@@ -261,3 +261,59 @@ export function LiveRefundDetail({ id }) {
     }}><p>Alasan penolakan tercatat di log audit.</p></ReasonDialog>}
   </DetailPage>;
 }
+
+const customerStates = { ACTIVE:["Aktif","green"], SUSPENDED:["Ditangguhkan","red"] };
+
+// Customers and the templates they bought (paid purchase orders). Personalization content is never shown.
+export function LiveCustomers() {
+  const list=useList("customers");
+  return <ListPage title="Pelanggan" description="Akun pelanggan dan template yang sudah mereka beli. Pembelian dihitung setelah pembayaran terverifikasi."
+    list={list} placeholder="Cari nama, email, atau template" empty="Belum ada pelanggan" columns={[
+      {label:"Pelanggan",render:row=><ActionLink variant="ghost" href={adminHref("customers",row.id)}>{row.name||row.email}</ActionLink>},
+      {label:"Email",render:row=>row.email??"—"},
+      {label:"Template dibeli",render:row=>row.templates.length?row.templates.join(", "):<span className="ta-muted">Belum membeli</span>},
+      {label:"Pembelian",render:row=>row.purchases+(row.refunded?" · "+row.refunded+" refund":"")},
+      {label:"Undangan aktif",render:row=>row.activeInvitations},
+      {label:"Total dibayar",render:row=>formatMoney(row.totalPaid)},
+      {label:"Status",render:row=><State states={customerStates} value={row.status}/>},
+      {label:"Terdaftar",render:row=>formatDate(row.createdAt)},
+    ]}>
+    <select aria-label="Pembelian" value={list.filters.buyer??""} onChange={event=>list.filter({buyer:event.target.value})}>
+      <option value="">Semua pelanggan</option><option value="true">Sudah membeli</option><option value="false">Belum membeli</option>
+    </select>
+    <StatusFilter states={customerStates} list={list} label="Status akun"/>
+    <SortFilter list={list} name="Nama"/>
+  </ListPage>;
+}
+
+export function LiveCustomerDetail({ id }) {
+  const resource=useAdminResource("customers/"+encodeURIComponent(id));
+  const row=resource.data;
+  return <DetailPage title={row?row.name||row.email:"Pelanggan"} back="/admin/customers" resource={resource}>
+    {customer=><>
+      <Panel title="Profil" actions={<State states={customerStates} value={customer.status}/>}><KeyValues items={[
+        ["Nama",customer.name||"—"],["Email",customer.email],["Terdaftar",formatDate(customer.createdAt)],
+        ["Template dibeli",customer.purchases+(customer.refunded?" (+"+customer.refunded+" dikembalikan)":"")],
+        ["Undangan aktif",customer.activeInvitations],["Total dibayar",formatMoney(customer.totalPaid)],["Pesanan terakhir",formatDate(customer.lastOrderAt)],
+      ]}/></Panel>
+      <Panel title="Template yang dibeli">{customer.purchases.length?<DataTable rows={customer.purchases} columns={[
+        {label:"Template · paket",render:item=>item.templateName+" · "+item.bundleName},
+        {label:"Pesanan",render:item=><ActionLink variant="ghost" href={adminHref("orders",item.id)}>{item.reference}</ActionLink>},
+        {label:"Status pesanan",render:item=><State states={orderStates} value={item.status}/>},
+        {label:"Undangan",render:item=>item.invitation
+          ?<span className="ta-record-actions"><ActionLink variant="ghost" href={adminHref("invitations",item.invitation.id)}>{item.invitation.slug??"Belum terbit"}</ActionLink>
+            <State states={invitationStates} value={item.invitation.status}/></span>:"—"},
+        {label:"Total",render:total},
+        {label:"Dibeli",render:item=>formatDate(item.paidAt??item.createdAt)},
+      ]}/>:<p className="ta-muted">Pelanggan ini belum membeli template.</p>}</Panel>
+      <Panel title="Semua pesanan">{customer.orders.length?<DataTable rows={customer.orders} columns={[
+        {label:"Pesanan",render:item=><ActionLink variant="ghost" href={adminHref("orders",item.id)}>{item.reference}</ActionLink>},
+        {label:"Jenis",render:item=>orderTypes[item.type]},
+        {label:"Template · paket",render:item=>item.templateName+" · "+item.bundleName},
+        {label:"Total",render:total},
+        {label:"Status",render:item=><State states={orderStates} value={item.status}/>},
+        {label:"Dibuat",render:item=>formatDate(item.createdAt)},
+      ]}/>:<p className="ta-muted">Belum ada pesanan.</p>}</Panel>
+    </>}
+  </DetailPage>;
+}

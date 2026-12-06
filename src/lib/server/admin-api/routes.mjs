@@ -145,6 +145,8 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, voucher
     route("GET","invitations/:id",async ({actor,id}) => success(await business.invitationDetail(actor,id))),
     route("POST","invitations/:id/activation-deadline",async ({actor,id,request}) =>
       success(await business.extendActivation(actor,id,await readJson(request,schemas.activationDeadline)))),
+    route("GET","customers",async ({actor,request}) => listResult(await business.listCustomers(actor,query(request,schemas.customerList)))),
+    route("GET","customers/:id",async ({actor,id}) => success(await business.customerDetail(actor,id))),
     route("GET","refunds",async ({actor,request}) => listResult(await business.listRefunds(actor,query(request,schemas.refundList)))),
     route("GET","refunds/:id",async ({actor,id}) => success(await business.refundDetail(actor,id))),
     route("POST","refunds/:id/review",async ({actor,id,request}) =>
