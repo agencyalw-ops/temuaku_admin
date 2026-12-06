@@ -82,6 +82,7 @@ model Profile {
   id                  String                   @id @db.Uuid
   fullName            String                   @map("full_name")
   email               String
+  phone               String?
   avatarUrl           String?                  @map("avatar_url")
   role                ProfileRole              @default(USER)
   status              ProfileStatus            @default(ACTIVE)

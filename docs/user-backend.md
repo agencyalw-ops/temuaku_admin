@@ -31,7 +31,7 @@ Registrasi, verifikasi email, login email/password, Google OAuth (PKCE), dan res
 | Fungsi | Implementasi |
 | --- | --- |
 | Validasi sesi | Setiap request: `supabase.auth.getUser(token)`. Gangguan Auth (status 0/429/5xx) dijawab `503 AUTH_UNAVAILABLE`, token tidak valid `401`. |
-| Profil | Dibuat otomatis saat panggilan pertama (`ensure_customer_profile`). Role `USER` dan status `ACTIVE` adalah default kolom, tidak pernah dari payload. Email disinkronkan dari Supabase setelah diverifikasi ulang. |
+| Profil | Dibuat otomatis saat panggilan pertama (`ensure_customer_profile`). Role `USER` dan status `ACTIVE` adalah default kolom, tidak pernah dari payload. Email disinkronkan dari Supabase setelah diverifikasi ulang. Nomor HP dari formulir daftar (`user_metadata.phone_number`) disalin sekali saat profil dibuat, hanya bila formatnya `+628…` valid; setelah itu hanya diubah lewat `PATCH /profile`. |
 | `GET /api/user/profile` | `id, fullName, email, emailVerified, provider, avatarUrl, status, deletionRequest`. Tidak ada token, hash, atau role. |
 | `PATCH /api/user/profile` | Hanya `fullName` (1–120, tanpa `<>`/kontrol) dan `avatarUrl` (https, host Storage proyek atau `lh3.googleusercontent.com`, atau `null`). Field lain → `422`. |
 | `POST /api/user/auth/logout` | `{scope:"local"|"global"}` mencabut refresh token Supabase. Access token berakhir sendiri; frontend langsung membuangnya. |

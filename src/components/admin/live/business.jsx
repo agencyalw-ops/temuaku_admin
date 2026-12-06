@@ -292,7 +292,7 @@ export function LiveCustomerDetail({ id }) {
   return <DetailPage title={row?row.name||row.email:"Pelanggan"} back="/admin/customers" resource={resource}>
     {customer=><>
       <Panel title="Profil" actions={<State states={customerStates} value={customer.status}/>}><KeyValues items={[
-        ["Nama",customer.name||"—"],["Email",customer.email],["Terdaftar",formatDate(customer.createdAt)],
+        ["Nama",customer.name||"—"],["Email",customer.email],["Nomor HP",customer.phone||"—"],["Terdaftar",formatDate(customer.createdAt)],
         ["Template dibeli",customer.purchases+(customer.refunded?" (+"+customer.refunded+" dikembalikan)":"")],
         ["Undangan aktif",customer.activeInvitations],["Total dibayar",formatMoney(customer.totalPaid)],["Pesanan terakhir",formatDate(customer.lastOrderAt)],
       ]}/></Panel>

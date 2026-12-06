@@ -42,6 +42,22 @@ test("§03 authentication and profile", async t => {
     assert.equal(cleared.json.data.avatarUrl, null);
   });
 
+  await t.test("phone number: copied once from sign-up metadata when valid, then changed only through PATCH", async () => {
+    assert.equal((await call("GET", "profile", { status: 200 })).json.data.phone, "+6281234567890");
+    assert.equal((await call("GET", "profile", { token: "bob.verified.token", status: 200 })).json.data.phone, null);
+    for (const [input, stored] of [["+62 813-1111-2222", "+6281311112222"], ["6285712345678", "+6285712345678"], ["(0821) 999 8888", "+628219998888"]]) {
+      assert.equal((await call("PATCH", "profile", { body: { phone: input }, status: 200 })).json.data.phone, stored, input);
+    }
+    for (const phone of ["0812", "021-1234-5678", "08123456789012345", "0812abc4567", "+1 415 555 0100", 812345678, ""]) {
+      assert.equal((await call("PATCH", "profile", { body: { phone } })).status, 422, String(phone));
+    }
+    assert.equal((await call("PATCH", "profile", { body: { phone: null }, status: 200 })).json.data.phone, null);
+    // Not refilled from metadata on later calls.
+    assert.equal((await call("GET", "profile", { status: 200 })).json.data.phone, null);
+    await assert.rejects(db.query("UPDATE public.profiles SET phone='08123456789' WHERE id=$1", [alice]), /profiles_phone_check/);
+    await call("PATCH", "profile", { body: { phone: "0812-3456-7890" }, status: 200 });
+  });
+
   await t.test("customers only see their own profile", async () => {
     const own = await call("GET", "profile", { token: "bob.verified.token", status: 200 });
     assert.equal(own.json.data.id, bob);

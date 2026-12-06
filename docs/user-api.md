@@ -83,7 +83,7 @@ Kode auth:
 | Method | Path | Input | Catatan |
 | --- | --- | --- | --- |
 | GET | `/api/user/profile` | – | Profil, peran, status, verifikasi email. |
-| PATCH | `/api/user/profile` | `{fullName?, avatarUrl?}` | Avatar hanya dari Storage proyek atau foto profil Google. |
+| PATCH | `/api/user/profile` | `{fullName?, phone?, avatarUrl?}` | Avatar hanya dari Storage proyek atau foto profil Google. `phone`: nomor HP Indonesia (08…/62…/+62…), disimpan sebagai `+628…`; `null` menghapusnya. |
 | POST | `/api/user/auth/logout` | `{scope?: "local"\|"global"}` | `204`. |
 | POST | `/api/user/account/deletion` | `{confirm: true, reason?}` | Hanya mencatat permintaan (kebijakan §21). |
 | DELETE | `/api/user/account/deletion` | – | Membatalkan permintaan. |

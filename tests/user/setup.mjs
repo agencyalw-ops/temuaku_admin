@@ -35,7 +35,7 @@ export function fakeAuthUser(token) {
   if (!id || !["verified", "unverified"].includes(state)) return { data: { user: null }, error: { status: 401 } };
   return { data: { user: {
     id, email: `${name}@temuaku.test`, email_confirmed_at: state === "verified" ? "2026-12-01T00:00:00Z" : null,
-    user_metadata: { full_name: name[0].toUpperCase() + name.slice(1) }, app_metadata: { provider: "email" },
+    user_metadata: { full_name: name[0].toUpperCase() + name.slice(1), phone_number: { alice: "0812 3456 7890", bob: "nomor saya" }[name] }, app_metadata: { provider: "email" },
   } }, error: null };
 }
 

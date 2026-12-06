@@ -86,7 +86,7 @@ function refundView(row) {
 }
 
 // Customers (role USER) with what they bought. A purchase counts once paid; refunded purchases are listed separately.
-const customerTable = `(SELECT p.id,p.full_name,p.email,p.status,p.avatar_url,p.created_at,p.updated_at,
+const customerTable = `(SELECT p.id,p.full_name,p.email,p.phone,p.status,p.avatar_url,p.created_at,p.updated_at,
   (SELECT count(*) FROM public.orders o WHERE o.user_id=p.id AND o.order_type='PURCHASE' AND o.status='PAID')::integer AS purchases,
   (SELECT count(*) FROM public.orders o WHERE o.user_id=p.id AND o.order_type='PURCHASE' AND o.status='REFUNDED')::integer AS refunded,
   (SELECT coalesce(sum(o.amount_idr),0) FROM public.orders o WHERE o.user_id=p.id AND o.status='PAID') AS total_paid,
@@ -98,7 +98,7 @@ const customerTable = `(SELECT p.id,p.full_name,p.email,p.status,p.avatar_url,p.
 
 function customerView(row) {
   return {
-    id:row.id, name:row.full_name, email:row.email, status:row.status, avatarUrl:row.avatar_url, purchases:row.purchases,
+    id:row.id, name:row.full_name, email:row.email, phone:row.phone, status:row.status, avatarUrl:row.avatar_url, purchases:row.purchases,
     refunded:row.refunded, totalPaid:text(row.total_paid), templates:row.templates ? row.templates.split(", ") : [],
     activeInvitations:row.active_invitations, lastOrderAt:row.last_order_at, createdAt:row.created_at, updatedAt:row.updated_at,
   };
@@ -185,7 +185,7 @@ export function createBusinessApi({ secured }) {
 
     listCustomers: (actor, query) => run(actor, db => pageQuery(db, query, {
       table:customerTable, columns:"x.*", translate:customerView, name:"lower(x.full_name)",
-      search:"concat_ws(' ',x.full_name,x.email,x.templates)",
+      search:"concat_ws(' ',x.full_name,x.email,x.phone,x.templates)",
       filters:[["x.status", query.status], ["(x.purchases>0)", query.buyer]],
     })),
     customerDetail: (actor, id) => run(actor, db => customerDetail(db, id)),

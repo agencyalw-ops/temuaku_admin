@@ -1,11 +1,18 @@
 // User Backend PRD §03: profile, logout and account deletion request.
-// Only name and avatar are customer-editable. Role, status, id and email never come from a request body; email
+// Only name, phone number and avatar are customer-editable. Role, status, id and email never come from a request body; email
 // changes go through Supabase Auth re-verification and are synced by ensure_customer_profile on the next call.
 import { z } from "zod";
 import { readJson } from "../admin-api/http.mjs";
 import { UserError, created, noContent, ok, route } from "./http.mjs";
+import { normalizePhone } from "./phone.mjs";
 
 const displayName = z.string().trim().min(1).max(120).refine(value => !/[\u0000-\u001f\u007f<>]/.test(value));
+// Indonesian mobile number, stored as +628…; null removes it.
+const phoneNumber = z.string().max(32).transform((value, context) => {
+  const phone = normalizePhone(value);
+  if (!phone) context.addIssue({ code: "custom", message: "Nomor HP tidak valid." });
+  return phone ?? z.NEVER;
+});
 
 export function avatarUrlSchema(hosts) {
   return z.string().trim().max(500).refine(value => {
@@ -16,7 +23,7 @@ export function avatarUrlSchema(hosts) {
 
 function profileView(row, deletion) {
   return {
-    id: row.id, fullName: row.full_name, email: row.email, avatarUrl: row.avatar_url, status: row.status,
+    id: row.id, fullName: row.full_name, email: row.email, phone: row.phone, avatarUrl: row.avatar_url, status: row.status,
     createdAt: row.created_at, updatedAt: row.updated_at,
     deletionRequest: deletion ? { id: deletion.id, status: deletion.status, createdAt: deletion.created_at } : null,
   };
@@ -24,7 +31,7 @@ function profileView(row, deletion) {
 
 // transact(work) runs work(db) in one transaction. signOut(token, scope) revokes Supabase refresh tokens.
 export function createProfileApi({ transact, signOut, avatarHosts = new Set() }) {
-  const update = z.strictObject({ fullName: displayName.optional(), avatarUrl: avatarUrlSchema(avatarHosts).nullable().optional() })
+  const update = z.strictObject({ fullName: displayName.optional(), phone: phoneNumber.nullable().optional(), avatarUrl: avatarUrlSchema(avatarHosts).nullable().optional() })
     .refine(value => Object.keys(value).length > 0);
   const deletion = z.strictObject({ confirm: z.literal(true), reason: z.string().trim().max(1000).optional() });
   const logout = z.strictObject({ scope: z.enum(["local", "global"]).default("local") });
@@ -45,8 +52,10 @@ export function createProfileApi({ transact, signOut, avatarHosts = new Set() })
         return ok(await transact(async db => {
           await db.query(
             `UPDATE public.profiles SET full_name=coalesce($2,full_name),
-               avatar_url=CASE WHEN $3 THEN $4 ELSE avatar_url END, updated_at=clock_timestamp() WHERE id=$1`,
-            [actor.id, input.fullName ?? null, input.avatarUrl !== undefined, input.avatarUrl ?? null],
+               avatar_url=CASE WHEN $3 THEN $4 ELSE avatar_url END,
+               phone=CASE WHEN $5 THEN $6 ELSE phone END, updated_at=clock_timestamp() WHERE id=$1`,
+            [actor.id, input.fullName ?? null, input.avatarUrl !== undefined, input.avatarUrl ?? null,
+              input.phone !== undefined, input.phone ?? null],
           );
           return read(db, actor);
         }));

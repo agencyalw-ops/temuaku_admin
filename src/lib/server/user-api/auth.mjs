@@ -3,6 +3,7 @@
 // customer frontend; this backend never runs a parallel auth system. Every API call verifies the bearer access token
 // with Supabase Auth and reads role/status from public.profiles, which only the server can change.
 import { ApiError, UserError } from "./http.mjs";
+import { normalizePhone } from "./phone.mjs";
 
 const transient = error => error && (error.status === 0 || error.status === 429 || error.status >= 500);
 
@@ -19,8 +20,10 @@ export function createAuthenticator({ authUser, db }) {
     const user = data?.user;
     if (error || !user?.id || !user.email) throw new ApiError(401, "UNAUTHENTICATED", "Sesi tidak valid. Silakan masuk kembali.");
     const name = user.user_metadata?.full_name ?? user.user_metadata?.name ?? "";
+    // The phone number from the registration form is used only when the profile is first created.
+    const phone = normalizePhone(user.user_metadata?.phone_number);
     const { rows: [profile] } = await db.query(
-      "SELECT * FROM public.ensure_customer_profile($1,$2,$3)", [user.id, user.email.toLowerCase(), String(name).slice(0, 120)],
+      "SELECT * FROM public.ensure_customer_profile($1,$2,$3,$4)", [user.id, user.email.toLowerCase(), String(name).slice(0, 120), phone],
     );
     return {
       id: user.id,
