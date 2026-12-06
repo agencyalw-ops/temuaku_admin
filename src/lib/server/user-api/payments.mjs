@@ -279,6 +279,62 @@ export function createPaymentService({ transact, gateway, finishUrl = () => unde
       return startPayment(actor, orderId);
     },
 
+    // "Batalkan pesanan" by the customer, for an unpaid order. A transaction waiting for payment at Midtrans is cancelled
+    // there first; the status API decides: paid in the meantime -> the order stays PAID (nothing is cancelled); still
+    // payable (Midtrans refused) -> refused here too. Then the order, its open attempts and pending payment rows become
+    // CANCELLED, which also frees the voucher quota and the pending-order slot. Repeating it is harmless.
+    // A Snap session where no method was chosen yet has no transaction to cancel; a payment made with it afterwards is
+    // recorded as LATE_SETTLEMENT for manual review, like a payment after expiry.
+    async cancelOrder(actor, orderId) {
+      const current = await transact(async db => {
+        const order = await lockOrder(db, orderId, actor.id);
+        if (order.status === "PAID") throw new UserError("INVALID_STATE", "Pesanan sudah dibayar dan tidak dapat dibatalkan.");
+        if (order.status !== "PENDING") return { done: await paymentView(db, order.id) };
+        const { rows } = await db.query(
+          "SELECT attempt_ref FROM public.payment_attempts WHERE order_id=$1 AND status = ANY($2) ORDER BY attempt_number", [order.id, openStates],
+        );
+        return { references: rows.map(row => row.attempt_ref) };
+      });
+      if (current.done) return current.done;
+      if (current.references.length && !gateway) throw unavailable();
+      for (const reference of current.references) {
+        const before = await lookup(reference);
+        if (before && classifyTransaction(before) === "PENDING") {
+          try {
+            await gateway.cancel(reference);
+          } catch (error) {
+            if (!(error instanceof GatewayError)) throw error;
+            if (error.kind === "rejected") throw unavailable();
+          }
+        }
+        const { outcome } = await reconcileAttempt(reference, { abandonIfMissing: true });
+        if (["PAID", "REPLAYED", "DUPLICATE_SETTLEMENT", "LATE_SETTLEMENT"].includes(outcome)) {
+          throw new UserError("INVALID_STATE", "Pesanan sudah dibayar dan tidak dapat dibatalkan.");
+        }
+        if (outcome === "PENDING") {
+          throw new UserError("PAYMENT_PENDING", "Pesanan tidak dapat dibatalkan karena pembayarannya sedang diproses. Selesaikan pembayaran atau tunggu sampai kedaluwarsa.");
+        }
+      }
+      return transact(async db => {
+        const order = await lockOrder(db, orderId, actor.id);
+        if (order.status === "PAID") throw new UserError("INVALID_STATE", "Pesanan sudah dibayar dan tidak dapat dibatalkan.");
+        if (order.status !== "PENDING") return paymentView(db, order.id);
+        // A payment started in another tab meanwhile, with a method already chosen: leave it to finish or expire.
+        const { rows: [busy] } = await db.query(
+          "SELECT 1 FROM public.payment_attempts WHERE order_id=$1 AND status = ANY($2) AND gateway_status IS NOT NULL AND attempt_ref <> ALL($3)",
+          [order.id, openStates, current.references],
+        );
+        if (busy) throw new UserError("PAYMENT_PENDING", "Pembayaran pesanan ini sedang berjalan. Coba lagi sebentar.");
+        await db.query(
+          "UPDATE public.payment_attempts SET status='CANCELLED', updated_at=clock_timestamp() WHERE order_id=$1 AND status = ANY($2)",
+          [order.id, openStates],
+        );
+        await db.query("UPDATE public.payments SET status='CANCELLED', updated_at=clock_timestamp() WHERE order_id=$1 AND status='PENDING'", [order.id]);
+        await db.query("UPDATE public.orders SET status='CANCELLED', updated_at=clock_timestamp() WHERE id=$1 AND status='PENDING'", [order.id]);
+        return paymentView(db, order.id);
+      });
+    },
+
     // Browser "success" callbacks only trigger this refresh; entitlement still comes from the gateway status API.
     async refreshOrder(actor, orderId) {
       const { rows: attempts } = await transact(async db => {

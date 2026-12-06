@@ -98,6 +98,12 @@ export function createCheckoutApi({ transact, payments }) {
         return ok(await payments.startPayment(actor, params.id));
       }, { limit: { group: "payment", max: 10 } }),
 
+      // "Batalkan pesanan": an unpaid order of this customer (see payments.mjs cancelOrder).
+      route("POST", "orders/:id/cancel", async ({ actor, params }) => {
+        if (!z.uuid().safeParse(params.id).success) throw new UserError("NOT_FOUND", "Pesanan tidak ditemukan.");
+        return ok(await payments.cancelOrder(actor, params.id));
+      }, { limit: { group: "payment", max: 10 } }),
+
       // Cancels the pending Midtrans transaction of a chosen method and returns a new Snap session (see payments.mjs).
       route("POST", "orders/:id/payment/change", async ({ actor, params }) => {
         requireVerified(actor);

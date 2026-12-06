@@ -96,6 +96,7 @@ Kode auth:
 | POST | `/api/user/checkout/quote` | `{templateId, bundleId, voucherCode?}` | Harga dari database. |
 | POST | `/api/user/orders` | `{templateId, bundleId, voucherCode?, idempotencyKey}` | `201` order PENDING. Maksimal 5 order PENDING per akun. |
 | POST | `/api/user/orders/[id]/payment` | `{idempotencyKey?}` | Membuat atau mengembalikan sesi Snap `{token, redirectUrl, ...}`. |
+| POST | `/api/user/orders/[id]/cancel` | – | Batalkan pesanan yang belum dibayar. Transaksi Midtrans yang menunggu dibatalkan dulu (Cancel API); bila ternyata sudah dibayar → `409 INVALID_STATE` dan pesanan tetap PAID; Midtrans menolak → `409 PAYMENT_PENDING`. Pesanan, percobaan bayar, dan pemakaian voucher dilepas; diulang aman. |
 | POST | `/api/user/orders/[id]/payment/change` | – | Ganti metode pembayaran: transaksi Midtrans yang masih menunggu dibatalkan (Cancel API) lalu sesi Snap baru dibuka. Belum memilih metode → sesi yang sama. Sudah dibayar → pesanan PAID dikembalikan. Midtrans menolak pembatalan → `409 PAYMENT_PENDING`. |
 | POST | `/api/user/orders/[id]/payment/refresh` | – | Cek status ke Midtrans; dipakai setelah kembali dari Snap. |
 | GET | `/api/user/orders` | `page`, `limit`, `status`, `type` | Riwayat pesanan. |

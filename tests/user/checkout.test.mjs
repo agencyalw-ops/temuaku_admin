@@ -246,6 +246,52 @@ test("§06 checkout, Midtrans Snap payment, webhook and reconciliation", async t
     assert.equal((await call("POST", `orders/${target.id}/payment/change`, { token: "alice.verified.token" })).status, 404);
   });
 
+  await t.test("customers can cancel an unpaid order; the Midtrans transaction is cancelled first and a payment wins", async () => {
+    const bob = { token: "bob.verified.token" };
+    const statusOf = async id => (await one(db, "SELECT status FROM public.orders WHERE id=$1", [id])).status;
+    await db.query(`INSERT INTO public.vouchers (code, discount_type, value, valid_from, valid_until, usage_limit, per_user_limit, eligibility, status)
+      VALUES ('SEKALI',  'PERCENT', 10, now() - interval '1 day', now() + interval '1 day', 1, 1, '{}', 'ACTIVE')`);
+
+    // Method chosen (VA pending): cancelled at Midtrans, then the order, the attempt and the voucher use are released.
+    const withVoucher = (await call("POST", "orders", { ...bob, body: { templateId, bundleId: bundle, voucherCode: "SEKALI", idempotencyKey: "bob-cancel-0001" }, status: 201 })).json.data;
+    await call("POST", `orders/${withVoucher.id}/payment`, { ...bob, status: 200 });
+    const ref = withVoucher.reference + "-1";
+    gateway.transactions.set(ref, transaction(ref, "pending", 89100));
+    const cancelled = await call("POST", `orders/${withVoucher.id}/cancel`, { ...bob, status: 200 });
+    assert.equal(cancelled.json.data.status, "CANCELLED");
+    assert.ok(gateway.cancelled.includes(ref));
+    assert.equal((await one(db, "SELECT status FROM public.payment_attempts WHERE attempt_ref=$1", [ref])).status, "CANCELLED");
+    assert.equal((await call("POST", `orders/${withVoucher.id}/cancel`, { ...bob, status: 200 })).json.data.status, "CANCELLED");
+    assert.equal((await call("POST", `orders/${withVoucher.id}/payment`, bob)).status, 409);
+    const again = await call("POST", "checkout/quote", { ...bob, body: { templateId, bundleId: bundle, voucherCode: "SEKALI" }, status: 200 });
+    assert.equal(again.json.data.discount, "9900");
+
+    // Never opened for payment: cancelled without calling Midtrans.
+    const plain = (await call("POST", "orders", { ...bob, body: { templateId, bundleId: bundle, idempotencyKey: "bob-cancel-0002" }, status: 201 })).json.data;
+    const before = gateway.cancelled.length;
+    await call("POST", `orders/${plain.id}/cancel`, { ...bob, status: 200 });
+    assert.equal(await statusOf(plain.id), "CANCELLED");
+    assert.equal(gateway.cancelled.length, before);
+
+    // Midtrans refuses to cancel: the order stays payable.
+    const stuck = (await call("POST", "orders", { ...bob, body: { templateId, bundleId: bundle, idempotencyKey: "bob-cancel-0003" }, status: 201 })).json.data;
+    await call("POST", `orders/${stuck.id}/payment`, { ...bob, status: 200 });
+    gateway.transactions.set(stuck.reference + "-1", transaction(stuck.reference + "-1", "pending", 99000));
+    gateway.mode = "uncancellable";
+    const refused = await call("POST", `orders/${stuck.id}/cancel`, bob);
+    gateway.mode = "ok";
+    assert.deepEqual([refused.status, refused.json.error.code], [409, "PAYMENT_PENDING"]);
+    assert.equal(await statusOf(stuck.id), "PENDING");
+
+    // Paid just before cancelling: the payment wins.
+    gateway.transactions.set(stuck.reference + "-1", transaction(stuck.reference + "-1", "settlement", 99000));
+    const paid = await call("POST", `orders/${stuck.id}/cancel`, bob);
+    assert.deepEqual([paid.status, paid.json.error.code], [409, "INVALID_STATE"]);
+    assert.equal(await statusOf(stuck.id), "PAID");
+    assert.equal(await invitationsOf(stuck.id), 1);
+    assert.equal((await call("POST", `orders/${stuck.id}/cancel`, { token: "alice.verified.token" })).status, 404);
+  });
+
   await t.test("pending orders per customer are bounded", async () => {
     for (let index = 0; index < 6; index++) {
       const response = await call("POST", "orders", { body: { templateId, bundleId: bundle, idempotencyKey: "many-orders-" + index } });
