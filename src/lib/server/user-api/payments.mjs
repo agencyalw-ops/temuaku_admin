@@ -351,7 +351,7 @@ export function createPaymentService({ transact, gateway, finishUrl = () => unde
     async handleNotification(payload) {
       if (!gateway) return { status: 503 };
       const parsed = notification.safeParse(payload);
-      if (!parsed.success || !validSignature(parsed.data, gateway.serverKey)) return { status: 401 };
+      if (!parsed.success || !validSignature(parsed.data, gateway.signatureKeys ?? gateway.serverKey)) return { status: 401 };
       const data = parsed.data;
       const eventKey = [data.transaction_id ?? "-", data.transaction_status, data.status_code, data.fraud_status ?? "-", data.gross_amount].join(":");
       const event = await transact(async db => {

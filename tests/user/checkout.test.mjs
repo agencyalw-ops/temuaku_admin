@@ -317,9 +317,10 @@ test("§06 checkout, Midtrans Snap payment, webhook and reconciliation", async t
     assert.equal(gatewayTime("2027-01-01 00:00:00", now), now);
     assert.equal(midtransConfig({}), null);
     assert.throws(() => midtransConfig({ MIDTRANS_ENV: "production", MIDTRANS_SERVER_KEY: serverKey }));
-    assert.deepEqual(midtransConfig({ MIDTRANS_SERVER_KEY: serverKey }), { environment: "sandbox", serverKey });
+    const signatureKeys = [serverKey];
+    assert.deepEqual(midtransConfig({ MIDTRANS_SERVER_KEY: serverKey }), { environment: "sandbox", serverKey, signatureKeys });
     // Pasted with spaces, a newline or quotes.
-    assert.deepEqual(midtransConfig({ MIDTRANS_ENV: " sandbox\n", MIDTRANS_SERVER_KEY: ` "${serverKey}"\n` }), { environment: "sandbox", serverKey });
+    assert.deepEqual(midtransConfig({ MIDTRANS_ENV: " sandbox\n", MIDTRANS_SERVER_KEY: ` "${serverKey}"\n` }), { environment: "sandbox", serverKey, signatureKeys });
     assert.throws(() => midtransConfig({ MIDTRANS_SERVER_KEY: "SB-Mid-client-abc" }), /Client Key/);
     // Keys may contain characters such as "~".
     assert.equal(midtransConfig({ MIDTRANS_SERVER_KEY: "SB-Mid-server-ab~Cd~eF" }).serverKey, "SB-Mid-server-ab~Cd~eF");
@@ -327,8 +328,20 @@ test("§06 checkout, Midtrans Snap payment, webhook and reconciliation", async t
     // Client key (Snap popup): optional, must belong to the same environment; a wrong one is ignored, never fatal.
     assert.equal(midtransConfig({ MIDTRANS_SERVER_KEY: serverKey, MIDTRANS_CLIENT_KEY: " SB-Mid-client-a~b " }).clientKey, "SB-Mid-client-a~b");
     assert.deepEqual(midtransConfig({ MIDTRANS_SERVER_KEY: serverKey, MIDTRANS_CLIENT_KEY: "Mid-client-prod" }),
-      { environment: "sandbox", serverKey, clientKeyRejected: true });
+      { environment: "sandbox", serverKey, signatureKeys, clientKeyRejected: true });
     assert.equal(midtransConfig({ MIDTRANS_SERVER_KEY: serverKey, MIDTRANS_CLIENT_KEY: serverKey }).clientKey, undefined);
+    // Signature Secret Key (Midtrans, since 28 October 2026): replaces the Server Key for signatures; the previous key
+    // is still accepted during a rotation; a malformed one is refused.
+    assert.deepEqual(midtransConfig({ MIDTRANS_SERVER_KEY: serverKey, MIDTRANS_SIGNATURE_SECRET_KEY: " sig-new " }).signatureKeys, ["sig-new"]);
+    assert.deepEqual(midtransConfig({ MIDTRANS_SERVER_KEY: serverKey, MIDTRANS_SIGNATURE_SECRET_KEY: "sig-new",
+      MIDTRANS_SIGNATURE_SECRET_KEY_PREVIOUS: "sig-old" }).signatureKeys, ["sig-new", "sig-old"]);
+    assert.throws(() => midtransConfig({ MIDTRANS_SERVER_KEY: serverKey, MIDTRANS_SIGNATURE_SECRET_KEY: "sig new" }));
+    const signed = { order_id: "A-1", status_code: "200", gross_amount: "99000.00" };
+    const byNew = { ...signed, signature_key: notificationSignature(signed, "sig-new") };
+    assert.equal(validSignature(byNew, ["sig-new", "sig-old"]), true);
+    assert.equal(validSignature({ ...signed, signature_key: notificationSignature(signed, "sig-old") }, ["sig-new", "sig-old"]), true);
+    assert.equal(validSignature(byNew, [serverKey]), false, "the Server Key no longer verifies once the keys differ");
+    assert.equal(validSignature(byNew, []), false);
     assert.ok(merchantReference().length + 3 <= 50);
     assert.ok(bob);
   });
