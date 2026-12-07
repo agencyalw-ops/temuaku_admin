@@ -116,7 +116,7 @@ function renderComponent(node, component, values) {
     case "gallery": {
       if (!values.gallery.length) break;
       const gallery = addElement(node, "div", { "data-engine-gallery": "" });
-      for (const src of values.gallery) addElement(gallery, "img", { src, alt: "Foto galeri", loading: "lazy" });
+      for (const src of values.gallery) addElement(gallery, "img", { src, alt: "Foto galeri", loading: "lazy", decoding: "async" });
       break;
     }
     case "music_player":
@@ -149,6 +149,12 @@ function transform(node, values) {
       // An optional customer photo that is still empty (and has no sample in previews) is hidden instead of showing
       // the browser's broken-image icon with its alt text.
       if (!url) setAttribute(node, "hidden", "");
+      else {
+        // The first section is what a guest sees on opening, so its images load at once; the rest load as the guest
+        // scrolls near them. A loading or decoding attribute the template sets itself is kept.
+        if (!values.firstSection && getAttribute(node, "loading") === undefined) setAttribute(node, "loading", "lazy");
+        if (getAttribute(node, "decoding") === undefined) setAttribute(node, "decoding", "async");
+      }
     } else if (attribute.name === "href" && attribute.value === "{{maps_url}}") {
       if (!values.components.has("google_maps")) throw referenceError();
       configureMapLink(node, values.maps);
@@ -191,9 +197,9 @@ export function renderDocument(input, { sectionKey, hiddenSections, context, ori
   // A design slot without a replacement keeps the template image; an empty customer photo field stays empty.
   for (const [name, urls] of context.photos) if (urls[0] || !media.has(name)) media.set(name, urls[0] ?? null);
   const values = { ...context, images: media, components: new Set(input.manifest.components) };
-  for (const section of sections) {
+  for (const [index, section] of sections.entries()) {
     const content = parseFragment(section.html);
-    transform(content, values);
+    transform(content, { ...values, firstSection: index === 0 });
     const wrapper = addElement(frame, "div", { "data-rendered-section": section.key });
     for (const node of [...content.childNodes]) {
       tree.detachNode(node);

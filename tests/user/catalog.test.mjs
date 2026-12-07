@@ -147,7 +147,7 @@ test("§05 public catalog and demo preview", async t => {
     assert.match(html, /src="@@tmk:p:cover_photo@@"/);
     assert.match(html, /href="@@tmk:maps@@"/);
     assert.match(html, /data-countdown-target="@@tmk:event_date_iso@@"/);
-    assert.match(html, /<img src="@@tmk:gallery@@" alt="Foto galeri" loading="lazy">/);
+    assert.match(html, /<img src="@@tmk:gallery@@" alt="Foto galeri" loading="lazy" decoding="async">/);
     assert.doesNotMatch(html, /\{\{|Aditya/);
     assert.match(html, /data-engine-watermark/);
     assert.match(html, /Pratinjau Coba Edit/);

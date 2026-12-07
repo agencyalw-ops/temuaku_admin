@@ -177,6 +177,15 @@ test("password, private status and scope of customer media are enforced before r
   assert.equal(f.signatures.length, 3);
   assert.equal(elements(parse(success.html), "audio").length, 1);
   assert.match(success.html, /data-engine-gallery/);
+  // Images of the first section load at once; later ones, gallery included, load as the guest scrolls near them.
+  const attr = (node, name) => node.attrs.find(item => item.name === name)?.value;
+  const sectionImages = Object.fromEntries(elements(parse(success.html), "div")
+    .filter(node => attr(node, "data-rendered-section"))
+    .map(node => [attr(node, "data-rendered-section"), elements(node, "img").filter(img => attr(img, "src"))]));
+  assert.ok(sectionImages.cover.length && sectionImages.event.length >= 2);
+  for (const img of sectionImages.cover) assert.equal(attr(img, "loading"), undefined);
+  for (const img of sectionImages.event) assert.equal(attr(img, "loading"), "lazy");
+  for (const img of [...sectionImages.cover, ...sectionImages.event]) assert.equal(attr(img, "decoding"), "async");
   assert.ok(f.signatures.every(entry => entry.key.startsWith(ids.customer + "/" + ids.invitation + "/") && entry.ttl <= 300));
 
   f.invitation.values.photo_gallery = [ids.photo2, ids.photo3, ids.photo4, ids.photo5];
