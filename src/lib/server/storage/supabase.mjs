@@ -92,9 +92,10 @@ export function createSupabaseStorage(client) {
       return byBucket(buckets.images).getPublicUrl(validateObjectKey(key)).data.publicUrl;
     },
     async copyObject(bucket, key, verified) {
-      // Write the exact verified bytes with a create-only operation.
+      // Write the exact verified bytes with a create-only operation. A key never gets new bytes (versioned or
+      // checksummed paths, no upsert), so browsers and the CDN may keep the file for a week instead of an hour.
       storageResult(await byBucket(bucket).upload(validateObjectKey(key), verified.bytes, {
-        upsert: false, contentType: verified.mimeType,
+        upsert: false, contentType: verified.mimeType, cacheControl: "604800",
       }));
     },
     async objectExists(bucket, key) {
