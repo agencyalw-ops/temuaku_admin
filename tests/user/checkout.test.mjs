@@ -203,6 +203,8 @@ test("§06 checkout, Midtrans Snap payment, webhook and reconciliation", async t
     await db.query("ALTER TABLE public.orders ENABLE TRIGGER guard_order");
     const expired = await call("POST", `orders/${stale.json.data.id}/payment`, { token: "bob.verified.token" });
     assert.deepEqual([expired.status, expired.json.error.code], [409, "INVALID_STATE"]);
+    // Cart-first: the line of this offer is free again only once the unpaid order is closed.
+    await call("POST", `orders/${stale.json.data.id}/cancel`, { token: "bob.verified.token", status: 200 });
   });
 
   await t.test("changing the payment method cancels the pending transaction and opens a new Snap session", async () => {
@@ -292,15 +294,20 @@ test("§06 checkout, Midtrans Snap payment, webhook and reconciliation", async t
     assert.equal((await call("POST", `orders/${stuck.id}/cancel`, { token: "alice.verified.token" })).status, 404);
   });
 
-  await t.test("pending orders per customer are bounded", async () => {
-    for (let index = 0; index < 6; index++) {
-      const response = await call("POST", "orders", { body: { templateId, bundleId: bundle, idempotencyKey: "many-orders-" + index } });
-      if (response.status !== 201) {
-        assert.deepEqual([response.status, response.json.error.code], [422, "LIMIT_REACHED"]);
-        return;
-      }
+  await t.test("one running payment per cart line; pending orders per customer are bounded", async () => {
+    // Same offer again while its order is unpaid: the running order is named and nothing new is created.
+    const running = await call("POST", "orders", { body: { templateId, bundleId: bundle, idempotencyKey: "many-orders-0" }, status: 201 });
+    const again = await call("POST", "orders", { body: { templateId, bundleId: bundle, idempotencyKey: "many-orders-1" } });
+    assert.deepEqual([again.status, again.json.error.code, again.json.error.fields.orderId], [409, "PAYMENT_ACTIVE", running.json.data.id]);
+
+    // Unpaid orders of other offers count towards the limit of five.
+    const { n } = await one(db, "SELECT count(*)::int AS n FROM public.orders WHERE user_id=$1 AND status='PENDING'", [alice]);
+    for (let index = n; index < 5; index++) {
+      await db.query("SELECT public.create_order($1,'PURCHASE',$2,$3,$4,NULL,NULL)", [alice, "TMK-LIMIT-" + index, templates[0].version_id, bundle]);
     }
-    assert.fail("pending order limit not enforced");
+    const { id: other } = await one(db, "SELECT id FROM public.published_catalog WHERE version_id=$1", [templates[1].version_id]);
+    const limited = await call("POST", "orders", { body: { templateId: other, bundleId: bundle, idempotencyKey: "many-orders-2" } });
+    assert.deepEqual([limited.status, limited.json.error.code], [422, "LIMIT_REACHED"]);
   });
 
   await t.test("gateway helpers", () => {

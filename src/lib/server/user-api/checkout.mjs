@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { readJson } from "../admin-api/http.mjs";
 import { requireVerified } from "./auth.mjs";
-import { ownedCartItem } from "./cart.mjs";
+import { assertNoActivePayment, ensureCartLine, latestLineOrder, ownedCartItem } from "./cart.mjs";
 import { UserError, created, ok, route } from "./http.mjs";
 import { readIdempotencyKey, withIdempotency } from "./idempotency.mjs";
 
@@ -126,9 +126,17 @@ export async function retryOrder(db, actor, orderId, { expectedAmount }) {
       voucherCode: terms.voucherCode, voucherDropped,
     });
   }
-  return createPurchaseOrder(db, actor, terms, {
-    retryOf: original.id, cartItemId: source.origin?.cart_item_id ?? null, cartItemRevision: source.origin?.cart_item_revision ?? null,
-  });
+  // The restart stays tied to the original's cart line while that line still holds this offer (locked, at its current
+  // revision); a line that is being paid for already blocks a second payment.
+  let line = null;
+  if (source.origin?.cart_item_id) {
+    const { rows: [item] } = await db.query("SELECT * FROM public.cart_items WHERE id=$1 FOR UPDATE", [source.origin.cart_item_id]);
+    if (item && item.template_id === offer.templateId && item.bundle_id === offer.bundleId) {
+      assertNoActivePayment(await latestLineOrder(db, item.id));
+      line = item;
+    }
+  }
+  return createPurchaseOrder(db, actor, terms, { retryOf: original.id, cartItemId: line?.id ?? null, cartItemRevision: line?.revision ?? null });
 }
 
 // payments: createPaymentService(...). Order creation does not call the gateway; the payment step does.
@@ -146,17 +154,27 @@ export function createCheckoutApi({ transact, payments }) {
         const key = readIdempotencyKey(request, input.idempotencyKey);
         const payload = { templateId: input.templateId, bundleId: input.bundleId, voucherCode: input.voucherCode, cartItemId: input.cartItemId };
         const { replayed, result } = await transact(db => withIdempotency(db, { scope: actor.id, operation: "create-order", key, payload }, async () => {
-          let origin = {};
+          // Cart-first (PRD v1.2 §2): every purchase belongs to a cart line. "Beli Sekarang" puts the offer in the cart
+          // first (or uses the line that holds it), so a failed payment leaves it there as an unpaid line. With a full
+          // cart the purchase goes ahead without a line.
+          const terms = await quote(db, actor, payload);
+          let item = null;
           if (payload.cartItemId) {
             // The line must still name this offer; otherwise it was edited elsewhere and the page is stale.
-            const item = await ownedCartItem(db, actor.id, payload.cartItemId, { lock: false });
+            item = await ownedCartItem(db, actor.id, payload.cartItemId);
             if (item.template_id !== payload.templateId || item.bundle_id !== payload.bundleId) {
               throw new UserError("STALE_REVISION", "Item keranjang berubah. Muat ulang keranjang.");
             }
-            origin = { cartItemId: item.id, cartItemRevision: item.revision };
+          } else {
+            item = (await ensureCartLine(db, actor.id, payload.templateId, payload.bundleId)).item;
           }
-          const terms = await quote(db, actor, payload);
-          return createPurchaseOrder(db, actor, terms, origin);
+          if (!item) return createPurchaseOrder(db, actor, terms);
+          // One payable order per line (the line row is locked): a running payment is continued, not duplicated. A
+          // closed, not yet restarted order of the line is linked as the one this purchase restarts.
+          const latest = await latestLineOrder(db, item.id);
+          assertNoActivePayment(latest);
+          const retryOf = latest && closedStates.includes(latest.status) && !latest.retried ? latest.id : null;
+          return createPurchaseOrder(db, actor, terms, { retryOf, cartItemId: item.id, cartItemRevision: item.revision });
         }));
         return replayed ? ok(result) : created(result);
       }, { limit: { group: "order", max: 10 } }),

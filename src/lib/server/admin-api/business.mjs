@@ -123,8 +123,31 @@ export function createBusinessApi({ secured }) {
     const { rows: [extension] } = await db.query(
       "SELECT previous_expired_at,new_expired_at,applied_by,reason,created_at FROM public.invitation_extensions WHERE order_id=$1", [id]);
     const { rows: [eligible] } = await db.query("SELECT public.refund_eligible_amount($1)::text AS amount", [id]);
+    // Cart-first PRD v1.2 §10: the "Bayar ulang" chain this order belongs to (earlier orders it restarts, later orders
+    // that restart it), whether it came from a cart line, and every payment attempt with its last gateway status.
+    // Snap tokens are never returned.
+    const { rows: chain } = await db.query(
+      `WITH RECURSIVE back AS (
+         SELECT o.order_id, o.retry_of_order_id, 0 AS depth FROM public.order_origins o WHERE o.order_id=$1
+         UNION ALL SELECT p.order_id, p.retry_of_order_id, b.depth-1 FROM public.order_origins p JOIN back b ON p.order_id=b.retry_of_order_id
+       ), fwd AS (
+         SELECT o.order_id, 1 AS depth FROM public.order_origins o WHERE o.retry_of_order_id=$1
+         UNION ALL SELECT p.order_id, f.depth+1 FROM public.order_origins p JOIN fwd f ON p.retry_of_order_id=f.order_id
+       ), ids AS (
+         SELECT retry_of_order_id AS id, depth-1 AS depth FROM back WHERE retry_of_order_id IS NOT NULL
+         UNION SELECT $1::uuid, 0 UNION SELECT order_id, depth FROM fwd
+       )
+       SELECT ${orderColumns}, ids.depth FROM ids JOIN public.orders x ON x.id=ids.id ORDER BY ids.depth LIMIT 50`, [id]);
+    const { rows: [origin] } = await db.query("SELECT cart_item_id FROM public.order_origins WHERE order_id=$1", [id]);
+    const { rows: attempts } = await db.query(
+      `SELECT attempt_ref,status,gateway_status,amount_idr,expires_at,last_checked_at,created_at,updated_at
+       FROM public.payment_attempts WHERE order_id=$1 ORDER BY attempt_number`, [id]);
     return {
       ...orderView(order), payments:payments.map(paymentView), refunds:refunds.map(refundView),
+      fromCart:Boolean(origin?.cart_item_id),
+      retryChain:chain.length > 1 ? chain.map(row => ({ ...orderView(row), current:row.id === id })) : [],
+      attempts:attempts.map(row => ({ reference:row.attempt_ref, status:row.status, gatewayStatus:row.gateway_status,
+        amount:text(row.amount_idr), expiresAt:row.expires_at, lastCheckedAt:row.last_checked_at ?? row.updated_at, createdAt:row.created_at })),
       invitation:invitation ? invitationView(invitation) : null, refundEligibleAmount:eligible.amount,
       extension:extension ? {previousExpiredAt:extension.previous_expired_at, newExpiredAt:extension.new_expired_at,
         manual:Boolean(extension.applied_by), reason:extension.reason, appliedAt:extension.created_at} : null,

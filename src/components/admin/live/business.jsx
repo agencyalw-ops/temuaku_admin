@@ -86,6 +86,27 @@ const paymentColumns = [
   {label:"Diverifikasi",render:row=>formatDate(row.verifiedAt)},
 ];
 
+// Snap sessions of an order (attempt reference = Midtrans order_id). Status is the local attempt state; the gateway
+// status is the last one read from Midtrans.
+const attemptStates = { CREATING:["Disiapkan","amber"], AMBIGUOUS:["Belum pasti","amber"], OPEN:["Terbuka","teal"], SETTLED:["Dibayar","green"],
+  EXPIRED:["Kedaluwarsa","gray"], CANCELLED:["Dibatalkan","gray"], FAILED:["Gagal","red"] };
+const attemptColumns = [
+  {label:"Order ID Midtrans",render:row=>row.reference},
+  {label:"Status",render:row=><State states={attemptStates} value={row.status}/>},
+  {label:"Status gateway",render:row=>row.gatewayStatus??"—"},
+  {label:"Nominal",render:row=>formatMoney(row.amount)},
+  {label:"Dibuat",render:row=>formatDate(row.createdAt)},
+  {label:"Terakhir dicek",render:row=>formatDate(row.lastCheckedAt)},
+];
+
+const chainColumns = [
+  {label:"Pesanan",render:row=>row.current?<strong>{row.reference} (ini)</strong>
+    :<ActionLink variant="ghost" href={adminHref("orders",row.id)}>{row.reference}</ActionLink>},
+  {label:"Status",render:row=><State states={orderStates} value={row.status}/>},
+  {label:"Total",render:row=>formatMoney(row.amount)},
+  {label:"Dibuat",render:row=>formatDate(row.createdAt)},
+];
+
 const refundColumns = [
   {label:"Pesanan",render:row=><ActionLink variant="ghost" href={adminHref("refunds",row.id)}>{row.orderRef}</ActionLink>},
   {label:"Pelanggan",render:row=>row.customerEmail??"—"},
@@ -117,12 +138,17 @@ export function LiveOrderDetail({ id }) {
         ["Jenis",orderTypes[order.type]],["Pelanggan",order.customerEmail],["Template",order.templateName],["Paket",order.bundleName],
         ["Harga",formatMoney(order.price)],["Diskon",formatMoney(order.discount)+(order.voucherCode?" · "+order.voucherCode:"")],
         ["Total dibayar",formatMoney(order.amount)],["Dibuat",formatDate(order.createdAt)],["Lunas",formatDate(order.paidAt)],
+        ["Asal",order.fromCart?"Keranjang":order.type==="EXTENSION"?"Perpanjangan undangan":"Langsung (sebelum keranjang)"],
         ["Batas refund 80%",order.type==="PURCHASE"?formatMoney(order.refundEligibleAmount):"Tidak dapat direfund"],
         ["Undangan",order.invitation?<ActionLink variant="ghost" href={adminHref("invitations",order.invitation.id)}>{order.invitation.slug??"Belum terbit"}</ActionLink>:"—"],
         ["Perpanjangan",order.extension?formatDate(order.extension.previousExpiredAt)+" → "+formatDate(order.extension.newExpiredAt)
           +(order.extension.manual?" (manual)":""):order.type==="EXTENSION"?"Belum diterapkan":"—"],
       ]}/></Panel>
       <Panel title="Pembayaran">{order.payments.length?<DataTable rows={order.payments} columns={paymentColumns}/>:<p className="ta-muted">Belum ada pembayaran.</p>}</Panel>
+      <Panel title="Percobaan pembayaran (sesi Snap)">{order.attempts?.length?<DataTable rows={order.attempts} columns={attemptColumns}/>
+        :<p className="ta-muted">Pelanggan belum membuka pembayaran.</p>}</Panel>
+      {order.retryChain?.length>0&&<Panel title="Rantai bayar ulang"><p className="ta-muted">Pesanan yang dibayar ulang tetap tersimpan;
+        setiap pesanan baru punya order ID dan sesi Snap sendiri.</p><DataTable rows={order.retryChain} columns={chainColumns}/></Panel>}
       <Panel title="Refund">{order.refunds.length?<DataTable rows={order.refunds} columns={refundColumns}/>:<p className="ta-muted">Tidak ada permintaan refund.</p>}</Panel>
     </>}
     {applying&&<ReasonDialog title="Terapkan perpanjangan?" action="Terapkan" close={()=>setApplying(false)} confirm={async reason=>{

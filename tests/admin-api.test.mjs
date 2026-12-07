@@ -57,7 +57,7 @@ test("admin API integration on PostgreSQL", async t=>{
     "migrations/20261205000000_admin_editor_state/migration.sql","migrations/20261206000000_business_operations/migration.sql",
     "migrations/20261207000000_business_policies/migration.sql","migrations/20261208000000_voucher_checkout/migration.sql",
     "migrations/20261209000000_admin_operations/migration.sql",
-  "migrations/20261210000000_security_hardening/migration.sql", "migrations/20261211000000_user_accounts/migration.sql", "migrations/20261212000000_user_backend_schema/migration.sql", "migrations/20261213000000_user_publication/migration.sql", "migrations/20261214000000_template_preview_shots/migration.sql", "migrations/20261215000000_template_sample_photos/migration.sql", "migrations/20261216000000_mobile_featured/migration.sql", "migrations/20261217000000_profile_phone/migration.sql"]){
+  "migrations/20261210000000_security_hardening/migration.sql", "migrations/20261211000000_user_accounts/migration.sql", "migrations/20261212000000_user_backend_schema/migration.sql", "migrations/20261213000000_user_publication/migration.sql", "migrations/20261214000000_template_preview_shots/migration.sql", "migrations/20261215000000_template_sample_photos/migration.sql", "migrations/20261216000000_mobile_featured/migration.sql", "migrations/20261217000000_profile_phone/migration.sql", "migrations/20261218000000_cart_and_retry/migration.sql"]){
     await db.exec(await readFile(new URL("../prisma/"+filename,import.meta.url),"utf8"));
   }
   for(const [actor,role] of [[admin,"SUPER_ADMIN"],[customer,"USER"]]){
@@ -421,6 +421,25 @@ test("admin API integration on PostgreSQL", async t=>{
     await request("GET","orders/"+unknown,{status:404});
     assert.equal((await request("POST","orders/"+first+"/apply-extension",{body:{reason:"Uji"},status:409})).error.code,"EXTENSION_NOT_PAID");
     assert.ok((await request("GET","payments?status=VERIFIED")).data.some(row=>row.orderId===first&&row.transactionId==="MT-TMK-ADM-1"));
+
+    // Cart-first PRD v1.2 §10: every order of a "Bayar ulang" chain shows the whole chain and its Snap attempts (no tokens).
+    const open=async reference=>(await db.query("SELECT public.create_order($1,'PURCHASE',$2,$3,$4) AS id",[customer,reference,sale.id,bundleId])).rows[0].id;
+    const chainA=await open("TMK-ADM-R1");
+    await db.query("UPDATE public.orders SET status='CANCELLED' WHERE id=$1",[chainA]);
+    const chainB=await open("TMK-ADM-R2");
+    await db.query("INSERT INTO public.order_origins (order_id,retry_of_order_id) VALUES ($1,$2)",[chainB,chainA]);
+    await db.query(`INSERT INTO public.payment_attempts (order_id,attempt_number,attempt_ref,amount_idr,expires_at,snap_token,status)
+      VALUES ($1,1,'TMK-ADM-R2-1',1000,now(),'secret-snap-token','EXPIRED')`,[chainB]);
+    await db.query("UPDATE public.orders SET status='EXPIRED' WHERE id=$1",[chainB]);
+    const chainC=await open("TMK-ADM-R3");
+    await db.query("INSERT INTO public.order_origins (order_id,retry_of_order_id) VALUES ($1,$2)",[chainC,chainB]);
+    await db.query("UPDATE public.orders SET status='CANCELLED' WHERE id=$1",[chainC]);
+    const middle=(await request("GET","orders/"+chainB)).data;
+    assert.deepEqual(middle.retryChain.map(row=>[row.reference,row.current]),[["TMK-ADM-R1",false],["TMK-ADM-R2",true],["TMK-ADM-R3",false]]);
+    assert.deepEqual([middle.fromCart,middle.attempts.map(row=>[row.reference,row.status])],[false,[["TMK-ADM-R2-1","EXPIRED"]]]);
+    assert.ok(!JSON.stringify(middle).includes("secret-snap-token"));
+    assert.deepEqual((await request("GET","orders/"+chainC)).data.retryChain.map(row=>row.reference),["TMK-ADM-R1","TMK-ADM-R2","TMK-ADM-R3"]);
+    assert.deepEqual((await request("GET","orders/"+first)).data.retryChain,[]);
 
     // Customers: who bought which template, with orders and the invitation each purchase granted.
     const buyers=(await request("GET","customers?buyer=true&search=test@example")).data;

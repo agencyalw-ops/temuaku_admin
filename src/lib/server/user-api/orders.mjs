@@ -11,7 +11,11 @@ const listQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(50).default(20),
   status: z.enum(["PENDING", "PAID", "FAILED", "EXPIRED", "CANCELLED", "REFUNDED"]).optional(),
   type: z.enum(["PURCHASE", "EXTENSION"]).optional(),
+  // history (default): orders that were paid at some point, including refunded ones (Cart-first PRD v1.2 §3). Unpaid,
+  // failed and expired orders are shown with the cart instead; all: every order of the customer.
+  scope: z.enum(["history", "all"]).default("history"),
 });
+const everPaid = "(paid_at IS NOT NULL OR status IN ('PAID','REFUNDED'))";
 
 export async function ownedOrder(db, actorId, id) {
   if (!z.uuid().safeParse(id).success) throw new UserError("NOT_FOUND", "Pesanan tidak ditemukan.");
@@ -91,7 +95,7 @@ export function createOrderApi({ transact, publicUrl }) {
       route("GET", "orders", async ({ request, actor }) => {
         const query = listQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
         return page(await transact(async db => {
-          const conditions = ["user_id=$1"];
+          const conditions = ["user_id=$1", ...(query.scope === "history" ? [everPaid] : [])];
           const params = [actor.id];
           for (const [column, value] of [["status", query.status], ["order_type", query.type]]) {
             if (value === undefined) continue;
@@ -121,7 +125,7 @@ export function createOrderApi({ transact, publicUrl }) {
         const counts = { total: views.length };
         for (const view of views) counts[view.state] = (counts[view.state] ?? 0) + 1;
         const { rows: orders } = await db.query(
-          "SELECT * FROM public.orders WHERE user_id=$1 ORDER BY created_at DESC, id LIMIT 5", [actor.id],
+          `SELECT * FROM public.orders WHERE user_id=$1 AND ${everPaid} ORDER BY created_at DESC, id LIMIT 5`, [actor.id],
         );
         const { rows: pending } = await db.query(
           "SELECT * FROM public.orders WHERE user_id=$1 AND status='PENDING' ORDER BY created_at DESC, id", [actor.id],

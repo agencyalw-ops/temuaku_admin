@@ -17,6 +17,8 @@ const userErrors = new Map(Object.entries({
   PAYMENT_UNAVAILABLE: 503, RATE_LIMITED: 429,
   // Cart and "Bayar ulang" (Payment Recovery & Cart PRD v1.1).
   ALREADY_IN_CART: 409, ITEM_UNAVAILABLE: 422, PRICE_CHANGED: 409, RETRY_NOT_ELIGIBLE: 409,
+  // Cart-first (PRD v1.2): the cart line already has a payment running.
+  PAYMENT_ACTIVE: 409,
 }));
 
 function toProblem(error) {

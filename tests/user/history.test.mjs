@@ -24,8 +24,11 @@ test("§07 dashboard, purchase history and invitations", async t => {
   const pending = (await call("POST", "orders", { body: { templateId, bundleId: bundle, idempotencyKey: "pending-order-1" }, status: 201 })).json.data;
 
   await t.test("customers only see their own orders and invitations", async () => {
+    // Purchase history (default) lists paid orders only (Cart-first PRD v1.2); scope=all lists every order.
     const orders = (await call("GET", "orders", { status: 200 })).json;
-    assert.equal(orders.meta.total, 3);
+    assert.equal(orders.meta.total, 2);
+    assert.ok(orders.data.every(order => order.id !== pending.id));
+    assert.equal((await call("GET", "orders?scope=all", { status: 200 })).json.meta.total, 3);
     assert.ok(orders.data.every(order => order.id !== foreign.orderId));
     assert.equal((await call("GET", "orders/" + foreign.orderId)).status, 404);
     assert.equal((await call("GET", "orders/" + foreign.orderId + "/invoice")).status, 404);
@@ -33,7 +36,7 @@ test("§07 dashboard, purchase history and invitations", async t => {
     assert.equal((await call("GET", "invitations/not-a-uuid")).status, 404);
     const invitations = (await call("GET", "invitations", { status: 200 })).json;
     assert.deepEqual(invitations.data.map(row => row.id).sort(), [first.invitationId, second.invitationId].sort());
-    assert.equal((await call("GET", "orders?status=PENDING", { status: 200 })).json.data[0].id, pending.id);
+    assert.equal((await call("GET", "orders?status=PENDING&scope=all", { status: 200 })).json.data[0].id, pending.id);
     assert.equal((await call("GET", "orders?status=WHATEVER")).status, 422);
   });
 

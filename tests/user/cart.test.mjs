@@ -114,7 +114,7 @@ test("Payment Recovery & Cart PRD v1.1: cart, checkout from the cart and Bayar u
     await db.query("DELETE FROM public.cart_items WHERE cart_id=$1 AND id<>$2", [cart, line.id]);
   });
 
-  await t.test("checkout from the cart: the line goes after a verified payment, an edited line stays", async () => {
+  await t.test("checkout from the cart: the line goes after a verified payment, a line being paid is locked", async () => {
     const mismatch = await call("POST", "orders", { body: { templateId, bundleId: premium, cartItemId: line.id, idempotencyKey: "cart-order-0001" } });
     assert.deepEqual([mismatch.status, mismatch.json.error.code], [409, "STALE_REVISION"]);
     assert.equal((await call("POST", "orders", { ...bob, body: { templateId, bundleId: bundle, cartItemId: line.id, idempotencyKey: "cart-order-0002" } })).status, 404);
@@ -125,13 +125,20 @@ test("Payment Recovery & Cart PRD v1.1: cart, checkout from the cart and Bayar u
     assert.equal((await paySettled(order)).status, "PAID");
     assert.equal((await call("GET", "cart/count", { status: 200 })).json.data.count, 0);
 
-    // Changed while paying (bundle switched and back: revision moved on): the line is kept.
+    // Cart-first (PRD v1.2): while a line is being paid for it cannot be changed, removed or checked out again, and
+    // paying it removes only that line.
     const kept = (await call("POST", "cart/items", { body: { templateId, bundleId: bundle }, status: 201 })).json.data;
+    const other = (await call("POST", "cart/items", { body: { templateId, bundleId: premium }, status: 201 })).json.data;
     const second = (await call("POST", "orders", { body: { templateId, bundleId: bundle, cartItemId: kept.id, idempotencyKey: "cart-order-0004" }, status: 201 })).json.data;
-    await call("PATCH", `cart/items/${kept.id}`, { body: { bundleId: premium, revision: 1 }, status: 200 });
-    await call("PATCH", `cart/items/${kept.id}`, { body: { bundleId: bundle, revision: 2 }, status: 200 });
+    const locked = await call("PATCH", `cart/items/${kept.id}`, { body: { bundleId: premium, revision: 1 } });
+    assert.deepEqual([locked.status, locked.json.error.code, locked.json.error.fields.orderId], [409, "PAYMENT_ACTIVE", second.id]);
+    assert.equal((await call("DELETE", `cart/items/${kept.id}`)).json.error.code, "PAYMENT_ACTIVE");
+    const twice = await call("POST", "orders", { body: { templateId, bundleId: bundle, cartItemId: kept.id, idempotencyKey: "cart-order-0005" } });
+    assert.deepEqual([twice.status, twice.json.error.code], [409, "PAYMENT_ACTIVE"]);
+    const paying = (await call("GET", "cart", { status: 200 })).json.data.items.find(item => item.id === kept.id).payment;
+    assert.deepEqual([paying.state, paying.orderId, paying.actions], ["AWAITING_PAYMENT", second.id, ["continue", "cancel"]]);
     assert.equal((await paySettled(second)).status, "PAID");
-    assert.equal((await call("GET", "cart/count", { status: 200 })).json.data.count, 1);
+    assert.deepEqual((await call("GET", "cart", { status: 200 })).json.data.items.map(item => item.id), [other.id]);
     // Bought designs can be bought again (another invitation); paying twice never grants anything twice.
     assert.equal((await one(db, "SELECT count(*)::int AS n FROM public.invitations WHERE user_id=$1", [alice])).n, 2);
   });
@@ -195,5 +202,49 @@ test("Payment Recovery & Cart PRD v1.1: cart, checkout from the cart and Bayar u
       [409, "PRICE_CHANGED", true, "109000"]);
     const retry = (await call("POST", `orders/${order.id}/retry`, { body: { expectedAmount: "109000", idempotencyKey: "alice-retry-0004" }, status: 201 })).json.data;
     assert.deepEqual([retry.amount, retry.voucherCode], ["109000", null]);
+  });
+
+  await t.test("cart-first (PRD v1.2): Beli Sekarang goes through the cart, failures come back unpaid, history shows paid orders", async () => {
+    // "Beli Sekarang" (no cart line given): the offer is put in the cart and the order is tied to it.
+    const direct = (await call("POST", "orders", { ...bob, body: { templateId, bundleId: premium, idempotencyKey: "bob-direct-0001" }, status: 201 })).json.data;
+    let view = (await call("GET", "cart", { ...bob, status: 200 })).json.data;
+    assert.equal(view.count, 1);
+    let [line] = view.items;
+    assert.deepEqual([line.payment.state, line.payment.orderId, line.payment.actions], ["AWAITING_PAYMENT", direct.id, ["continue", "cancel"]]);
+
+    // Cancelled: the line is unpaid again and shows the last outcome; the next checkout of the line restarts that order.
+    await call("POST", `orders/${direct.id}/cancel`, { ...bob, status: 200 });
+    view = (await call("GET", "cart", { ...bob, status: 200 })).json.data;
+    [line] = view.items;
+    assert.deepEqual([line.payment.state, line.payment.lastOutcome, line.payment.orderId, line.payment.actions],
+      ["UNPAID", "CANCELLED", direct.id, ["checkout", "edit", "delete"]]);
+    assert.deepEqual(view.orders, []);
+    const next = (await call("POST", "orders", { ...bob, body: { templateId, bundleId: premium, cartItemId: line.id, idempotencyKey: "bob-direct-0002" }, status: 201 })).json.data;
+    assert.equal(next.retryOfOrderId, direct.id);
+
+    // Purchase history lists only orders that were paid; every order stays available with scope=all.
+    const history = (await call("GET", "orders", { ...bob, status: 200 })).json.data;
+    assert.ok(history.length > 0 && history.every(order => ["PAID", "REFUNDED"].includes(order.status)));
+    const all = (await call("GET", "orders?scope=all", { ...bob, status: 200 })).json.data.map(order => order.id);
+    assert.ok(all.includes(direct.id) && all.includes(next.id));
+
+    // An unpaid order that is not tied to the cart (made before cart-first) is listed with the cart: continue or
+    // cancel while pending, then put back in the cart.
+    const { id: bobId } = await one(db, "SELECT id FROM public.profiles WHERE email='bob@temuaku.test'");
+    const { id: legacy } = await one(db, "SELECT public.create_order($1,'PURCHASE',$2,$3,$4,NULL,NULL) AS id",
+      [bobId, "TMK-LEGACY-0001", templates[1].version_id, bundle]);
+    view = (await call("GET", "cart", { ...bob, status: 200 })).json.data;
+    assert.deepEqual(view.orders.map(order => [order.id, order.state, order.actions]), [[legacy, "AWAITING_PAYMENT", ["continue", "cancel"]]]);
+    await call("POST", `orders/${legacy}/cancel`, { ...bob, status: 200 });
+    view = (await call("GET", "cart", { ...bob, status: 200 })).json.data;
+    assert.deepEqual(view.orders.map(order => [order.id, order.state, order.lastOutcome, order.actions]), [[legacy, "UNPAID", "CANCELLED", ["restore"]]]);
+    assert.equal((await call("POST", "cart/restore", { body: { orderId: legacy } })).status, 404);
+    const restored = (await call("POST", "cart/restore", { ...bob, body: { orderId: legacy }, status: 200 })).json.data;
+    assert.equal(restored.restored, true);
+    view = (await call("GET", "cart", { ...bob, status: 200 })).json.data;
+    assert.deepEqual(view.orders, []);
+    const back = view.items.find(item => item.id === restored.itemId);
+    assert.deepEqual([back.template.id, back.payment.lastOutcome, back.payment.orderId], [otherTemplate, "CANCELLED", legacy]);
+    assert.deepEqual((await call("POST", "cart/restore", { ...bob, body: { orderId: legacy }, status: 200 })).json.data, { itemId: restored.itemId, restored: false });
   });
 });
