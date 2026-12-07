@@ -6,7 +6,7 @@ import { createUserJobs, workerAuthorized } from "./jobs.mjs";
 import { createLogger } from "./observability.mjs";
 import { userServices } from "./runtime";
 
-const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
+const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow, noimageindex" };
 let jobs;
 
 // GET or POST /api/internal/jobs with "Authorization: Bearer <USER_WORKER_SECRET>" (Vercel Cron sends CRON_SECRET the

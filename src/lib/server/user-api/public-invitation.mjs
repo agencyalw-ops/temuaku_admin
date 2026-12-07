@@ -66,10 +66,10 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, character => "&#" 
 
 // Generic page for every non-public state (and for errors), without details.
 export function messagePage(status, { title, message, homeUrl }) {
-  const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#faf7f2;color:#3b3127}main{max-width:28rem;padding:2rem;text-align:center}a{color:#8a5a2b}</style></head><body><main><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>${homeUrl ? `<p><a href="${escapeHtml(homeUrl)}">Kembali ke beranda Temuaku</a></p>` : ""}</main></body></html>`;
+  const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noimageindex"><title>${escapeHtml(title)}</title><style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#faf7f2;color:#3b3127}main{max-width:28rem;padding:2rem;text-align:center}a{color:#8a5a2b}</style></head><body><main><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>${homeUrl ? `<p><a href="${escapeHtml(homeUrl)}">Kembali ke beranda Temuaku</a></p>` : ""}</main></body></html>`;
   return new Response(html, { status, headers: {
     "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "Content-Security-Policy": pageCsp,
-    "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
+    "X-Robots-Tag": "noindex, nofollow, noimageindex", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
   } });
 }
 
@@ -91,7 +91,7 @@ export function createPublicInvitationHandler({ db, engine, homeUrl, limiter, lo
     try {
       const result = await render({ slug });
       if (result.kind === "redirect") {
-        return new Response(null, { status: 302, headers: { Location: result.location, "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" } });
+        return new Response(null, { status: 302, headers: { Location: result.location, "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow, noimageindex" } });
       }
       return new Response(result.html, { status: 200, headers: result.headers });
     } catch (error) {

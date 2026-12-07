@@ -24,7 +24,7 @@ function build() {
 
 function unavailable(error) {
   console.error("public invitation service unavailable", { name: error?.name, message: error?.message });
-  return new Response("Layanan belum tersedia.", { status: 503, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+  return new Response("Layanan belum tersedia.", { status: 503, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow, noimageindex" } });
 }
 
 export async function handlePublicInvitation(request, slug) {

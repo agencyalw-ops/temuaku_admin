@@ -9,6 +9,9 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  // SEO PRD: nothing on this origin belongs in search (admin, APIs, customer invitations and their images). Routes
+  // that set the header themselves use the same value.
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noimageindex" },
 ];
 
 const nextConfig: NextConfig = {

@@ -129,7 +129,7 @@ test("§05 public catalog and demo preview", async t => {
     assert.doesNotMatch(demo.json, /<b>Arka/);
     assert.doesNotMatch(demo.json, /Secret disabled section/);
     assert.match(demo.headers.get("Content-Security-Policy"), new RegExp("frame-ancestors 'self' " + appOrigin));
-    assert.equal(demo.headers.get("X-Robots-Tag"), "noindex, nofollow");
+    assert.equal(demo.headers.get("X-Robots-Tag"), "noindex, nofollow, noimageindex");
     assert.equal((await one(db, "SELECT count(*)::int AS n FROM public.invitations")).n, before.n);
     await get("templates/" + draft.slug + "/preview", 404);
   });

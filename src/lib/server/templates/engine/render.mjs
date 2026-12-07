@@ -224,7 +224,7 @@ export function renderDocument(input, { sectionKey, hiddenSections, context, ori
         (isPreview ? "; frame-ancestors " + embedders : "; frame-ancestors 'none'"),
       "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
-      "X-Robots-Tag": "noindex, nofollow",
+      "X-Robots-Tag": "noindex, nofollow, noimageindex",
       "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     },
   };

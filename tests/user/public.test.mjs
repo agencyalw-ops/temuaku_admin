@@ -47,7 +47,7 @@ test("§11 public render and owner preview", async t => {
     assert.ok(!html.includes('data-rendered-section="gallery"'), "hidden optional section");
     assert.ok(!html.includes("Secret disabled section"));
     assert.equal(response.headers.get("Cache-Control"), "private, no-store");
-    assert.equal(response.headers.get("X-Robots-Tag"), "noindex, nofollow");
+    assert.equal(response.headers.get("X-Robots-Tag"), "noindex, nofollow, noimageindex");
     assert.match(response.headers.get("Content-Security-Policy"), /frame-ancestors 'none'/);
     assert.ok(fixture.signatures.every(item => item.ttl <= 300));
   });
