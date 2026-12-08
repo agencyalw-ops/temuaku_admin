@@ -1,7 +1,7 @@
 import "server-only";
 import { engineServices } from "../templates/engine";
 import { createLogger } from "./observability.mjs";
-import { createPreviewHandler, createPublicInvitationHandler } from "./public-invitation.mjs";
+import { createPreviewHandler, createPublicInvitationHandler, createReviewHandler } from "./public-invitation.mjs";
 import { sharedLimiter, userServices } from "./runtime";
 
 let handlers;
@@ -16,6 +16,10 @@ function build() {
       preview: createPreviewHandler({
         transact: services.transact, engine, previewTokens: services.previewTokens,
         frameAncestors: () => services.origins, homeUrl: services.homeUrl, log: createLogger("owner-preview"),
+      }),
+      review: createReviewHandler({
+        transact: services.transact, engine, reviewTokens: services.reviewTokens, homeUrl: services.homeUrl,
+        log: createLogger("review-preview"),
       }),
     };
   }
@@ -43,4 +47,13 @@ export async function handleOwnerPreview(token) {
     return unavailable(error);
   }
   return handlers.preview(token);
+}
+
+export async function handleReviewPreview(token) {
+  try {
+    build();
+  } catch (error) {
+    return unavailable(error);
+  }
+  return handlers.review(token);
 }

@@ -23,6 +23,9 @@ const userErrors = new Map(Object.entries({
   SELF_SERVICE_DISABLED: 403,
 }));
 
+// HTTP status of a customer-service error code (undefined when unknown). Used by admin routes that reuse the services.
+export const userErrorStatus = code => userErrors.get(code);
+
 function toProblem(error) {
   if (error instanceof ApiError) return error;
   if (userErrors.has(error?.code)) return new ApiError(userErrors.get(error.code), error.code, error.message, error.fields);

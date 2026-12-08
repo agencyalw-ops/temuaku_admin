@@ -13,7 +13,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { UserError, clientKey, ok, route } from "./http.mjs";
-import { invitationActions, ownedInvitation } from "./invitations.mjs";
+import { invitationActions, invitationSelect, ownedInvitation } from "./invitations.mjs";
 import { isPublicSlug } from "./slug.mjs";
 
 const time = value => value ? new Date(value).getTime() : NaN;
@@ -21,18 +21,21 @@ const time = value => value ? new Date(value).getTime() : NaN;
 export const publicInvitationQuery = `
   SELECT i.id, i.slug, i.user_id, i.status, i.is_published, i.deleted_at, i.first_published_at, i.expired_at,
     i.template_version_id, i.personalization, i.section_preferences, o.max_photos_snapshot, o.max_music_size_snapshot,
-    p.status AS owner_status
+    p.status AS owner_status, mo.contact_id AS manual_contact_id
   FROM public.invitations i
   JOIN public.orders o ON o.id = i.initial_order_id
   LEFT JOIN public.profiles p ON p.id = i.user_id
+  LEFT JOIN public.manual_orders mo ON mo.order_id = i.initial_order_id
   WHERE i.slug = $1`;
 
 const hiddenSections = preferences => Object.entries(preferences ?? {}).filter(([, visible]) => visible === false).map(([key]) => key);
 
-function engineInvitation(row, status) {
+// A guest invitation of a WhatsApp order (Assisted Order PRD v1.4) has no account: its media owner is the order
+// contact (see public.invitation_media_owner) and there is no account that could be suspended.
+export function engineInvitation(row, status) {
   return {
-    id: row.id, slug: row.slug, ownerId: row.user_id, versionId: row.template_version_id, status,
-    isPublic: true, ownerActive: row.owner_status === "ACTIVE", passwordRequired: false,
+    id: row.id, slug: row.slug, ownerId: row.user_id ?? row.manual_contact_id, versionId: row.template_version_id, status,
+    isPublic: true, ownerActive: row.user_id ? row.owner_status === "ACTIVE" : Boolean(row.manual_contact_id), passwordRequired: false,
     publishedAt: row.first_published_at, expiresAt: row.expired_at,
     values: row.personalization ?? {}, hiddenSections: hiddenSections(row.section_preferences),
     maxPhotos: row.max_photos_snapshot, maxMusicBytes: String(row.max_music_size_snapshot),
@@ -41,7 +44,7 @@ function engineInvitation(row, status) {
 
 // Maps a row to the engine's public contract, or null when the page must look unavailable.
 export function publicInvitation(row, now = Date.now()) {
-  if (!row?.user_id || row.deleted_at || !row.first_published_at || !["ACTIVE", "EXPIRED"].includes(row.status)) return null;
+  if (!(row?.user_id || row?.manual_contact_id) || row?.deleted_at || !row.first_published_at || !["ACTIVE", "EXPIRED"].includes(row.status)) return null;
   const expired = row.status === "EXPIRED" || time(row.expired_at) <= now;
   // Expired links still resolve so the engine can redirect them to the homepage.
   if (!expired && !row.is_published) return null;
@@ -53,10 +56,10 @@ export function mediaResolver(db) {
   return async ({ invitationId, fileId }) => {
     if (!z.uuid().safeParse(fileId).success) return null;
     const { rows: [item] } = await db.query(
-      `SELECT m.id, m.bucket, m.object_key, m.media_type, m.file_size, i.user_id FROM public.invitation_media m
-       JOIN public.invitations i ON i.id = m.invitation_id WHERE m.id=$1 AND m.invitation_id=$2`, [fileId, invitationId],
+      `SELECT m.id, m.bucket, m.object_key, m.media_type, m.file_size, public.invitation_media_owner(m.invitation_id) AS owner_id
+       FROM public.invitation_media m WHERE m.id=$1 AND m.invitation_id=$2`, [fileId, invitationId],
     );
-    return item ? { ownerId: item.user_id, invitationId, fileId: item.id, kind: item.media_type === "PHOTO" ? "photos" : "music",
+    return item ? { ownerId: item.owner_id, invitationId, fileId: item.id, kind: item.media_type === "PHOTO" ? "photos" : "music",
       bucket: item.bucket, key: item.object_key, size: String(item.file_size) } : null;
   };
 }
@@ -164,6 +167,45 @@ export function createPreviewHandler({ transact, engine, previewTokens, frameAnc
     } catch (error) {
       if (error?.code === "NOT_FOUND") return messagePage(404, { title: "Pratinjau tidak tersedia", message: "Undangan tidak ditemukan.", homeUrl });
       log.error("owner preview failed", { code: error?.code, message: error?.message });
+      return messagePage(503, { ...failureText, homeUrl });
+    }
+  };
+}
+
+// Assisted Order PRD v1.4 §4 step 7: the review link an admin sends to a WhatsApp customer (who may have no account).
+// Signed with its own key, valid for 72 hours, and only while the order waits for the customer's review, a revision or
+// publication: moving the order back to "in progress", cancelling or publishing it closes the link.
+export const reviewStates = ["READY_FOR_REVIEW", "REVISION", "READY_TO_PUBLISH"];
+
+export function createReviewTokens(env) {
+  const base = env.USER_PREVIEW_SECRET || createHmac("sha256", env.SUPABASE_SECRET_KEY).update("temuaku-preview-v1").digest("hex");
+  return createPreviewTokens(createHmac("sha256", base).update("temuaku-review-v1").digest("hex"), { ttlSeconds: 72 * 3600 });
+}
+
+// GET /api/review/[token]: renders the saved draft of a WhatsApp order (token claim: invitation id + order id).
+export function createReviewHandler({ transact, engine, reviewTokens, homeUrl, log = console }) {
+  const gone = () => messagePage(404, { title: "Pratinjau tidak tersedia",
+    message: "Tautan pratinjau ini sudah tidak berlaku. Minta tautan baru ke admin Temuaku.", homeUrl });
+  return async function handleReview(token) {
+    const claim = reviewTokens.verify(token);
+    if (!claim) return gone();
+    try {
+      return await transact(async db => {
+        const { rows: [row] } = await db.query(invitationSelect + " WHERE i.id=$1 AND i.initial_order_id=$2", [claim.invitationId, claim.userId]);
+        if (!row) return gone();
+        const { rows: [manual] } = await db.query(
+          `SELECT m.contact_id, m.production_status, p.status AS owner_status FROM public.manual_orders m
+           LEFT JOIN public.profiles p ON p.id=$2 WHERE m.order_id=$1`, [row.initial_order_id, row.user_id]);
+        if (!manual || !reviewStates.includes(manual.production_status) || !invitationActions(row).actions.preview.allowed ||
+            (row.user_id && manual.owner_status !== "ACTIVE")) return gone();
+        const document = await engine.ownerPreview(
+          engineInvitation({ ...row, manual_contact_id: manual.contact_id, owner_status: manual.owner_status }, "DRAFT"),
+          { resolveMedia: mediaResolver(db) });
+        return new Response(document.html, { status: 200, headers: document.headers });
+      });
+    } catch (error) {
+      if (error?.code === "NOT_FOUND") return gone();
+      log.error("review preview failed", { code: error?.code, message: error?.message });
       return messagePage(503, { ...failureText, homeUrl });
     }
   };

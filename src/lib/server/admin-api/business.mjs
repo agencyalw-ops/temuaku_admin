@@ -255,10 +255,15 @@ export function createBusinessApi({ secured }) {
         (SELECT count(*)::integer FROM public.invitations WHERE status='DRAFT' AND first_published_at IS NULL) AS awaiting_activation,
         (SELECT count(*)::integer FROM public.refunds WHERE status='REQUESTED') AS pending_refunds,
         (SELECT count(*)::integer FROM public.orders o WHERE o.order_type='EXTENSION' AND o.status='PAID'
-          AND NOT EXISTS (SELECT 1 FROM public.invitation_extensions e WHERE e.order_id=o.id)) AS pending_extensions`);
+          AND NOT EXISTS (SELECT 1 FROM public.invitation_extensions e WHERE e.order_id=o.id)) AS pending_extensions,
+        (SELECT count(*)::integer FROM public.manual_orders m JOIN public.orders o ON o.id=m.order_id WHERE o.status='PENDING') AS manual_unpaid,
+        (SELECT count(*)::integer FROM public.manual_orders m JOIN public.orders o ON o.id=m.order_id
+          WHERE o.status='PAID' AND m.production_status IN ('NEW','IN_PROGRESS','REVISION','READY_TO_PUBLISH')) AS manual_in_production,
+        (SELECT count(*)::integer FROM public.manual_orders WHERE production_status='READY_FOR_REVIEW') AS manual_in_review`);
       return {paidOrders:totals.paid_orders, pendingOrders:totals.pending_orders, revenue:totals.revenue,
         activeInvitations:totals.active_invitations, awaitingActivation:totals.awaiting_activation,
-        pendingRefunds:totals.pending_refunds, pendingExtensions:totals.pending_extensions};
+        pendingRefunds:totals.pending_refunds, pendingExtensions:totals.pending_extensions,
+        manualOrders:{unpaid:totals.manual_unpaid, inProduction:totals.manual_in_production, inReview:totals.manual_in_review}};
     }),
   };
 }

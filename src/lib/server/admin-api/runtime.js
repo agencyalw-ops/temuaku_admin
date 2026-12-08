@@ -18,6 +18,8 @@ import { createVersionApi } from "./versions.mjs";
 import { createVoucherApi } from "./vouchers.mjs";
 import { createBusinessApi } from "./business.mjs";
 import { createManualOrderApi } from "./manual-orders.mjs";
+import { customerMediaLimits } from "../user-api/media.mjs";
+import { createReviewTokens } from "../user-api/public-invitation.mjs";
 import { createAdminRoutes } from "./routes.mjs";
 
 let services;
@@ -34,6 +36,9 @@ function api() {
     const secured = secureDatabase(transact);
     // Public invitation links, same origin rule as the user API (INVITATION_BASE_URL, else APP_ORIGIN).
     const invitationBase = URL.parse((env.INVITATION_BASE_URL || env.APP_ORIGIN || "").trim())?.origin ?? "";
+    // Review links of WhatsApp orders are served by this app at /api/review/{token}.
+    const appOrigin = URL.parse((env.APP_ORIGIN || "").trim())?.origin ?? "";
+    const { engine } = engineServices();
     const upload = createUploadService({transact,storage,limits});
     const dependencies = {secured,storage,upload,limits};
     const assets = createAssetApi(dependencies);
@@ -45,7 +50,8 @@ function api() {
       auth:client.auth,
       run:createAdminRoutes({
         catalog,assets,workflow,versions,vouchers:createVoucherApi({secured}),business:createBusinessApi({secured}),
-        manualOrders:createManualOrderApi({secured,publicUrl:slug=>invitationBase+"/"+slug}),engine:engineServices().engine,
+        manualOrders:createManualOrderApi({secured,publicUrl:slug=>invitationBase+"/"+slug,storage,mediaLimits:customerMediaLimits(limits),
+          engine,reviewTokens:createReviewTokens(env),reviewUrl:token=>appOrigin+"/api/review/"+token}),engine,
         invalidateCatalog:()=>revalidateTag("published-catalog","max"),
         // Catalog card image: mobile screenshot of the new version's demo, taken after the response.
         onPublished:capturePreviewAfterPublish,

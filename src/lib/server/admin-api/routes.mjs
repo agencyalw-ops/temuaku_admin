@@ -188,6 +188,19 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, voucher
       route("POST","manual-orders/:id/advance",async ({actor,id,request}) => success(await manualOrders.advance(actor,id,await readJson(request,manual.advance)))),
       route("POST","manual-orders/:id/publish",async ({actor,id,request}) => success(await manualOrders.publish(actor,id,await readJson(request,manual.publish)))),
       route("POST","manual-orders/:id/cancel",async ({actor,id,request}) => success(await manualOrders.cancel(actor,id,await readJson(request,manual.cancel)))),
+      // Stage 2b: content editor, media, preview and the customer's review link.
+      route("GET","manual-orders/:id/editor",async ({actor,id}) => success(await manualOrders.editor(actor,id))),
+      route("PATCH","manual-orders/:id/content",async ({actor,id,request}) =>
+        success(await manualOrders.saveContent(actor,id,await readJson(request,manual.content,{limit:64*1024})))),
+      route("GET","manual-orders/:id/media",async ({actor,id}) => success(await manualOrders.mediaList(actor,id))),
+      route("POST","manual-orders/:id/media/upload-session",async ({actor,id,request}) =>
+        created(await manualOrders.mediaSession(actor,id,await readJson(request,manual.mediaSession)))),
+      route("POST","manual-orders/:id/media/complete",async ({actor,id,request}) =>
+        success(await manualOrders.mediaComplete(actor,id,await readJson(request,manual.mediaComplete)))),
+      route("DELETE","manual-orders/:id/media/uploads/:uploadId",async ({actor,id,uploadId}) => success(await manualOrders.mediaCancel(actor,id,uploadId))),
+      route("DELETE","manual-orders/:id/media/:mediaId",async ({actor,id,mediaId}) => success(await manualOrders.mediaRemove(actor,id,mediaId))),
+      route("GET","manual-orders/:id/preview",({actor,id}) => manualOrders.preview(actor,id)),
+      route("POST","manual-orders/:id/review-link",async ({actor,id}) => success(await manualOrders.reviewLink(actor,id))),
     ] : []),
     route("GET","order-settings",async ({actor}) => success(await catalog.orderSettings(actor))),
     route("PATCH","order-settings",async ({actor,request}) => {

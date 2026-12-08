@@ -3,7 +3,7 @@ import { storagePool, postgresTransaction } from "../storage/postgres.mjs";
 import { createSupabaseStorage, storageClient } from "../storage/supabase.mjs";
 import { readStorageLimits } from "../storage/config.mjs";
 import { customerMediaLimits } from "./media.mjs";
-import { createPreviewTokens } from "./public-invitation.mjs";
+import { createPreviewTokens, createReviewTokens } from "./public-invitation.mjs";
 import { createLogger } from "./observability.mjs";
 import { createHmac } from "node:crypto";
 import { requestOrigin } from "../admin-auth/client";
@@ -54,6 +54,8 @@ export function userServices() {
       // Owner preview links; a dedicated USER_PREVIEW_SECRET is recommended, otherwise a key derived from the server secret.
       previewTokens: createPreviewTokens(env.USER_PREVIEW_SECRET ||
         createHmac("sha256", env.SUPABASE_SECRET_KEY).update("temuaku-preview-v1").digest("hex")),
+      // Review links of WhatsApp orders (Assisted Order PRD v1.4), issued by the admin API with the same key.
+      reviewTokens: createReviewTokens(env),
       // Payments stay unavailable (503) until MIDTRANS_SERVER_KEY and MIDTRANS_ENV are configured.
       payments: createPaymentService({
         transact, gateway: payment && createMidtrans(payment), log: createLogger("payments"),

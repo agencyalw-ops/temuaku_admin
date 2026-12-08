@@ -11,6 +11,7 @@ import { adminRequest, useAdminResource } from "./request";
 import { DataTable, OperationError, formatDate, formatMoney, inputWib, useOperation } from "./common";
 import { useList } from "./products";
 import { DetailPage, ListPage, State } from "./business";
+import { ManualOrderEditor, ReviewLink } from "./manual-order-editor";
 
 const paymentStates = { UNPAID:["Belum bayar","amber"], PAID:["Lunas","green"], CANCELED:["Dibatalkan","gray"], REFUNDED:["Dikembalikan","teal"] };
 const productionStates = { NEW:["Baru","gray"], IN_PROGRESS:["Dikerjakan","teal"], READY_FOR_REVIEW:["Ditinjau pelanggan","amber"],
@@ -115,6 +116,8 @@ export function LiveManualOrders({ profile }) {
       <select aria-label="Status produksi" value={list.filters.productionStatus??""} onChange={event=>list.filter({productionStatus:event.target.value})}>
         <option value="">Semua produksi</option>{Object.entries(productionStates).map(([key,[label]])=><option key={key} value={key}>{label}</option>)}
       </select>
+      <input type="date" aria-label="Dibuat sejak" title="Dibuat sejak" value={list.filters.from??""} onChange={event=>list.filter({from:event.target.value})}/>
+      <input type="date" aria-label="Dibuat sampai" title="Dibuat sampai" value={list.filters.to??""} onChange={event=>list.filter({to:event.target.value})}/>
       <Button aria-pressed={mine} onClick={()=>list.filter({assignedAdminId:mine?"":profile?.id})}>{mine?"Semua admin":"Tugas saya"}</Button>
       <Button variant="primary" onClick={()=>setCreating(true)}>Pesanan baru</Button>
     </ListPage>
@@ -253,8 +256,9 @@ export function LiveManualOrderDetail({ id, profile }) {
               ?formatDate(item.approvedAt)+" · "+(item.approvedByName??"admin")+(item.approvalNote?" — "+item.approvalNote:""):"Belum dicatat"],
             ["Terbit",formatDate(item.firstPublishedAt)],["Berakhir",formatDate(item.expiredAt)],
           ]}/>
-          {paid&&open&&!item.linkedEmail&&<p className="ta-live-banner" role="note"><Badge tone="amber">Catatan</Badge> Pengisian isi undangan
-            tamu oleh admin menyusul di tahap berikutnya. Untuk sekarang, tautkan pesanan ke akun pelanggan agar mereka dapat mengisinya dari dasbor.</p>}
+          {paid&&open&&item.linkedEmail&&<p className="ta-live-banner" role="note"><Badge tone="teal">Akun tertaut</Badge> Pelanggan juga dapat
+            mengisi undangan ini dari dasbornya. Perubahan dari dua sisi dijaga nomor revisi; muat ulang bila ada konflik.</p>}
+          {["READY_FOR_REVIEW","REVISION","READY_TO_PUBLISH"].includes(item.productionStatus)&&<ReviewLink order={item}/>}
           {paid&&<div className="ta-record-actions">
             {(steps[item.productionStatus]??[]).map(step=><Button key={step[0]} variant={step[2]?"primary":undefined}
               onClick={()=>setDialog({kind:"advance",step})}>{step[1]}</Button>)}
@@ -266,6 +270,8 @@ export function LiveManualOrderDetail({ id, profile }) {
           </div>}
         </div>
       </Panel>
+
+      {paid&&item.invitationId&&item.productionStatus!=="CANCELLED"&&<ManualOrderEditor key={item.id} order={item} onChanged={resource.reload}/>}
 
       <Panel title="Riwayat">{item.events.length?<DataTable rows={item.events} columns={[
         {label:"Kejadian",render:event=>eventLabels[event.eventType]??event.eventType},

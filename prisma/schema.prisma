@@ -105,7 +105,8 @@ model Profile {
   settings            PlatformSetting[]
   deletionRequests    AccountDeletionRequest[] @relation("DeletionRequester")
   processedDeletions  AccountDeletionRequest[] @relation("DeletionProcessor")
-  mediaUploads        CustomerMediaUpload[]
+  mediaUploads        CustomerMediaUpload[]    @relation("UploadCustomer")
+  adminMediaUploads   CustomerMediaUpload[]    @relation("UploadAdmin")
   orderContacts       OrderContact[]           @relation("ContactCreator")
   linkedContacts      OrderContact[]           @relation("ContactAccount")
   manualOrdersCreated ManualOrder[]            @relation("ManualOrderCreator")
@@ -857,7 +858,8 @@ model IdempotencyKey {
 model CustomerMediaUpload {
   id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   invitationId   String     @map("invitation_id") @db.Uuid
-  userId         String     @map("user_id") @db.Uuid
+  userId         String?    @map("user_id") @db.Uuid
+  adminId        String?    @map("admin_id") @db.Uuid
   slotKey        String     @map("slot_key")
   mediaType      MediaType  @map("media_type")
   mimeType       String     @map("mime_type")
@@ -871,7 +873,8 @@ model CustomerMediaUpload {
   createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   invitation     Invitation @relation(fields: [invitationId], references: [id], onDelete: Restrict)
-  user           Profile    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user           Profile?   @relation("UploadCustomer", fields: [userId], references: [id], onDelete: Restrict)
+  admin          Profile?   @relation("UploadAdmin", fields: [adminId], references: [id], onDelete: Restrict)
 
   @@index([invitationId, status])
   @@index([status, expiresAt])

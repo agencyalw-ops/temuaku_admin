@@ -5,9 +5,12 @@
 // database errors to API errors, keeps idempotency for order creation and writes the audit log.
 import { z } from "zod";
 import { merchantReference } from "../user-api/checkout.mjs";
-import { editorState } from "../user-api/editor.mjs";
+import { attachedMedia, editorState, loadManifest, validateContent } from "../user-api/editor.mjs";
+import { UserError, userErrorStatus } from "../user-api/http.mjs";
 import { withIdempotency } from "../user-api/idempotency.mjs";
-import { invitationSelect } from "../user-api/invitations.mjs";
+import { invitationActions, invitationSelect } from "../user-api/invitations.mjs";
+import { createMediaService, mediaCompleteInput, mediaSessionInput } from "../user-api/media.mjs";
+import { engineInvitation, mediaResolver, reviewStates } from "../user-api/public-invitation.mjs";
 import { readOrderSettings } from "../user-api/order-settings.mjs";
 import { normalizePhone } from "../user-api/phone.mjs";
 import { ApiError } from "./http.mjs";
@@ -52,7 +55,18 @@ export const manualOrderSchemas = {
   advance: z.strictObject({ to: z.enum(["IN_PROGRESS", "READY_FOR_REVIEW", "REVISION", "READY_TO_PUBLISH"]), version, note: note.optional() }),
   publish: z.strictObject({ version, slug: z.string().trim().max(60).optional() }),
   cancel: z.strictObject({ version, reason: note.min(1) }),
+  // Stage 2b: the admin fills in the invitation (same rules as the customer editor) while the order is in production.
+  content: z.strictObject({
+    revision: version,
+    personalization: z.record(z.string(), z.unknown()).optional(),
+    sectionPreferences: z.record(z.string(), z.boolean()).optional(),
+  }).refine(value => value.personalization !== undefined || value.sectionPreferences !== undefined),
+  mediaSession: mediaSessionInput,
+  mediaComplete: mediaCompleteInput,
 };
+
+// Production states in which the admin may change the invitation content and media.
+const editingStates = ["IN_PROGRESS", "REVISION"];
 
 // One row per WhatsApp order with its payment and production state. EXPIRED is read from the invitation.
 const listSource = `(SELECT m.order_id AS id, o.merchant_order_ref AS reference, c.display_name AS contact_name,
@@ -71,6 +85,8 @@ const listSource = `(SELECT m.order_id AS id, o.merchant_order_ref AS reference,
 // Database errors raised by the functions above, as API errors.
 function translate(error) {
   if (error instanceof ApiError) return error;
+  // Errors of the shared customer services (editor, media).
+  if (error instanceof UserError) return new ApiError(userErrorStatus(error.code) ?? 422, error.code, error.message, error.fields);
   if (error?.code === "IDEMPOTENCY_CONFLICT") return new ApiError(409, "IDEMPOTENCY_CONFLICT", "Kunci idempotensi sudah dipakai untuk permintaan lain.");
   const message = String(error?.message ?? "");
   if (error?.code === "40001") return new ApiError(409, "STALE_REVISION", "Pesanan sudah diubah admin lain. Muat ulang data.");
@@ -102,6 +118,9 @@ function translate(error) {
       ["cannot be published", 409, "INVALID_STATE", "Undangan tidak dapat diterbitkan."],
       ["no longer paid", 409, "INVALID_STATE", "Pesanan tidak lagi berstatus dibayar."],
       ["A reason is required", 422, "REASON_REQUIRED", "Alasan wajib diisi."],
+      ["Photo limit", 422, "LIMIT_REACHED", "Batas foto paket sudah tercapai."],
+      ["Music is limited", 422, "LIMIT_REACHED", "Musik hanya satu file sesuai batas ukuran paket."],
+      ["editable invitation", 409, "INVALID_STATE", "Media hanya dapat diubah selama undangan masih draf atau aktif."],
     ].find(([needle]) => message.includes(needle));
     if (known) return new ApiError(known[1], known[2], known[3]);
     return new ApiError(422, "INVALID_STATE", "Permintaan tidak memenuhi aturan pesanan.");
@@ -109,8 +128,49 @@ function translate(error) {
   return error;
 }
 
-export function createManualOrderApi({ secured, publicUrl = slug => "/" + slug }) {
+// storage, mediaLimits: the customer media pipeline (stage 2b); engine: shared renderer for the admin preview;
+// reviewTokens + reviewUrl: signed review links for the customer.
+export function createManualOrderApi({ secured, publicUrl = slug => "/" + slug, storage, mediaLimits, engine, reviewTokens, reviewUrl }) {
   const run = (actor, operation) => secured(actor, operation).catch(error => { throw translate(error); });
+  const media = storage && mediaLimits ? createMediaService({ storage, mediaLimits }) : null;
+
+  // The invitation of a WhatsApp order with its production state and the owner segment of its media keys.
+  async function manualInvitation(db, orderId, { lock = false } = {}) {
+    const { rows: [manual] } = await db.query(
+      `SELECT m.production_status, i.id AS invitation_id, public.invitation_media_owner(i.id) AS media_owner
+       FROM public.manual_orders m LEFT JOIN public.invitations i ON i.initial_order_id=m.order_id WHERE m.order_id=$1`, [orderId]);
+    if (!manual) throw new ApiError(404, "NOT_FOUND", "Pesanan tidak ditemukan.");
+    if (!manual.invitation_id) throw new ApiError(409, "INVALID_STATE", "Undangan dibuat setelah pembayaran diverifikasi.");
+    if (lock) await db.query("SELECT 1 FROM public.invitations WHERE id=$1 FOR UPDATE", [manual.invitation_id]);
+    const { rows: [row] } = await db.query(invitationSelect + " WHERE i.id=$1", [manual.invitation_id]);
+    return { ...row, production_status: manual.production_status, media_owner: manual.media_owner };
+  }
+
+  function assertWritable(row) {
+    if (!editingStates.includes(row.production_status)) {
+      throw new ApiError(409, "INVALID_STATE", "Isi undangan dapat diubah saat status produksi Dikerjakan atau Revisi.");
+    }
+    const { actions } = invitationActions(row);
+    if (!actions.edit.allowed) throw new ApiError(409, "INVALID_STATE", actions.edit.message);
+  }
+
+  async function editor(db, id) {
+    const row = await manualInvitation(db, id);
+    return { ...await editorState(db, row), productionStatus: row.production_status, writable: editingStates.includes(row.production_status) };
+  }
+
+  // Media calls go through the customer pipeline with the admin as uploader. id: the order id.
+  const mediaAccess = (actor, id) => ({
+    transact: work => secured(actor, work),
+    load: (db, _id, options) => manualInvitation(db, id, options),
+    assertWritable: (_db, row) => assertWritable(row),
+    uploader: { userId: null, adminId: actor },
+    ownerId: row => row.media_owner,
+  });
+  const mediaCall = (operation) => {
+    if (!media) return Promise.reject(new ApiError(503, "SERVICE_UNAVAILABLE", "Penyimpanan media belum dikonfigurasi."));
+    return operation().catch(error => { throw translate(error); });
+  };
 
   async function detail(db, id) {
     const { rows: [row] } = await db.query(`SELECT x.* FROM ${listSource} x WHERE x.id=$1`, [id]);
@@ -230,6 +290,57 @@ export function createManualOrderApi({ secured, publicUrl = slug => "/" + slug }
       const result = await detail(db, id);
       await audit(db, actor, "PUBLISH_MANUAL_ORDER", "order", id, { after: { slug: result.slug } });
       return result;
+    }),
+
+    editor: (actor, id) => run(actor, db => editor(db, id)),
+
+    // Replaces personalization and/or section preferences at the expected invitation revision.
+    saveContent: (actor, id, input) => run(actor, async db => {
+      const row = await manualInvitation(db, id, { lock: true });
+      assertWritable(row);
+      if (row.revision !== input.revision) {
+        throw new ApiError(409, "STALE_REVISION", "Isi undangan sudah berubah. Muat ulang untuk melihat versi terbaru.", { revision: String(row.revision) });
+      }
+      const manifest = await loadManifest(db, row.template_version_id);
+      const changes = validateContent(manifest, input, await attachedMedia(db, row.id));
+      await db.query(
+        `UPDATE public.invitations SET personalization=coalesce($3::jsonb, personalization),
+           section_preferences=coalesce($4::jsonb, section_preferences), updated_at=clock_timestamp()
+         WHERE id=$1 AND revision=$2`,
+        [row.id, input.revision, changes.personalization === undefined ? null : JSON.stringify(changes.personalization),
+          changes.sectionPreferences === undefined ? null : JSON.stringify(changes.sectionPreferences)]);
+      // Content itself is personal data: the audit log only records that it changed.
+      await audit(db, actor, "UPDATE_MANUAL_ORDER_CONTENT", "order", id, { after: { invitationId: row.id } });
+      return editor(db, id);
+    }),
+
+    mediaSession: (actor, id, input) => mediaCall(() => media.startSession(mediaAccess(actor, id), id, input)),
+    mediaComplete: (actor, id, input) => mediaCall(() => media.complete(mediaAccess(actor, id), id, input.sessionId)),
+    mediaCancel: (actor, id, uploadId) => mediaCall(() => media.cancelUpload(mediaAccess(actor, id), id, uploadId)),
+    mediaRemove: (actor, id, mediaId) => mediaCall(() => media.remove(mediaAccess(actor, id), id, mediaId)),
+    mediaList: (actor, id) => mediaCall(() => media.list(mediaAccess(actor, id), id)),
+
+    // Admin preview of the saved draft with the production renderer (opened in the admin app only).
+    preview: (actor, id) => run(actor, async db => {
+      if (!engine) throw new ApiError(503, "SERVICE_UNAVAILABLE", "Renderer belum tersedia.");
+      const row = await manualInvitation(db, id);
+      if (!invitationActions(row).actions.preview.allowed) throw new ApiError(409, "INVALID_STATE", "Pratinjau tidak tersedia.");
+      const { rows: [owner] } = row.user_id ? await db.query("SELECT status FROM public.profiles WHERE id=$1", [row.user_id]) : { rows: [{}] };
+      const contact = row.user_id ? null : row.media_owner;
+      return engine.ownerPreview(engineInvitation({ ...row, manual_contact_id: contact, owner_status: owner?.status }, "DRAFT"),
+        { resolveMedia: mediaResolver(db) });
+    }),
+
+    // Signed link the admin sends to the customer for review (72 hours, closed when the order leaves review).
+    reviewLink: (actor, id) => run(actor, async db => {
+      if (!reviewTokens || !reviewUrl) throw new ApiError(503, "SERVICE_UNAVAILABLE", "Tautan pratinjau belum dikonfigurasi.");
+      const row = await manualInvitation(db, id);
+      if (!reviewStates.includes(row.production_status)) {
+        throw new ApiError(409, "INVALID_STATE", "Tautan pratinjau dibuat saat pesanan menunggu tinjauan pelanggan.");
+      }
+      const { token, expiresAt } = reviewTokens.issue(row.id, id);
+      await audit(db, actor, "CREATE_MANUAL_REVIEW_LINK", "order", id, { after: { expiresAt } });
+      return { url: reviewUrl(token), expiresAt };
     }),
 
     cancel: (actor, id, input) => run(actor, async db => {

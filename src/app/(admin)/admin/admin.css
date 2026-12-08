@@ -478,3 +478,11 @@
 .ta-mode-option { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--ta-line); border-radius: 10px; font-size: .82rem; cursor: pointer; }
 .ta-mode-option:has(input:checked) { border-color: var(--ta-brand); background: var(--ta-brand-tint); }
 .ta-mode-option input { flex: none; margin-top: 3px; }
+
+/* WhatsApp order editor (Assisted Order PRD v1.4 stage 2b) */
+.ta-media-grid { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.ta-media-item { display: grid; gap: 4px; justify-items: start; }
+.ta-media-item img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--ta-line); }
+.ta-media-item audio { width: min(260px, 70vw); }
+.ta-live-fieldset > input + input { margin-top: 6px; }
+label.ta-btn[aria-disabled="true"] { opacity: .55; pointer-events: none; }

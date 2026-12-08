@@ -31,6 +31,11 @@ export function LiveDashboard() {
             <div className="ta-live-stack">
               <div className="ta-live-controls"><span>Refund</span><Badge tone={data.business.pendingRefunds?"amber":"green"}>
               {data.business.pendingRefunds?data.business.pendingRefunds+" menunggu tinjauan":"Tidak ada antrean"}</Badge><ActionLink href="/admin/refunds">Buka Refund</ActionLink></div>
+              {data.business.manualOrders&&<div className="ta-live-controls"><span>Pesanan WhatsApp</span>
+                <Badge tone={data.business.manualOrders.unpaid?"amber":"green"}>{data.business.manualOrders.unpaid+" menunggu bayar"}</Badge>
+                <Badge tone={data.business.manualOrders.inProduction?"teal":"green"}>{data.business.manualOrders.inProduction+" dikerjakan"}</Badge>
+                <Badge tone={data.business.manualOrders.inReview?"amber":"green"}>{data.business.manualOrders.inReview+" ditinjau pelanggan"}</Badge>
+                <ActionLink href="/admin/manual-orders">Buka Pesanan WhatsApp</ActionLink></div>}
               {!!data.business.pendingExtensions&&<div className="ta-live-controls"><span>Perpanjangan</span><Badge tone="amber">
                 {data.business.pendingExtensions+" lunas belum diterapkan"}</Badge><ActionLink href="/admin/orders">Buka Pesanan</ActionLink></div>}
               <div className="ta-live-controls"><span>Cleanup Storage</span><Badge tone={data.failedStorageJobs?"amber":"green"}>
