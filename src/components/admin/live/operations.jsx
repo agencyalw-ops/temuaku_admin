@@ -197,9 +197,51 @@ export function LiveAudit() {
     <Panel title="Aktivitas Admin"><AuditEntries/></Panel></div>;
 }
 
+// Assisted Order PRD v1.4 §3: how customers order. The backend enforces the mode; this form only edits it.
+const serviceModes=[
+  ["ADMIN_ASSISTED","Dibantu admin (WhatsApp)","Pelanggan memesan lewat WhatsApp. Checkout Midtrans baru ditutup di server; pesanan yang sudah berjalan tetap bisa dibayar."],
+  ["HYBRID","Hybrid","Pelanggan boleh memilih: pesan via WhatsApp atau checkout sendiri di website."],
+  ["SELF_SERVICE","Mandiri (website)","Hanya checkout di website. Aktifkan setelah merchant Midtrans production disetujui dan diuji."],
+];
+
+function OrderSettings() {
+  const resource=useAdminResource("order-settings");
+  const notify=useFeedback();
+  const [form,setForm]=useState(null);
+  const [confirming,setConfirming]=useState(false);
+  const saved=resource.data;
+  const value=form??(saved?{serviceMode:saved.serviceMode,whatsappNumber:saved.whatsappNumber??""}:null);
+  const changed=Boolean(form&&saved&&(form.serviceMode!==saved.serviceMode||form.whatsappNumber.trim()!==(saved.whatsappNumber??"")));
+  return <Panel title="Pemesanan" actions={saved&&<Badge tone={saved.serviceMode==="SELF_SERVICE"?"teal":"green"}>
+    {serviceModes.find(([mode])=>mode===saved.serviceMode)?.[1]}</Badge>}>
+    <ResourceState resource={resource}>{value&&<form className="ta-form" onSubmit={event=>{event.preventDefault(); if(changed) setConfirming(true);}}>
+      <fieldset className="ta-mode-options"><legend>Mode layanan</legend>
+        {serviceModes.map(([mode,label,hint])=><label key={mode} className="ta-mode-option">
+          <input type="radio" name="serviceMode" value={mode} checked={value.serviceMode===mode} onChange={()=>setForm({...value,serviceMode:mode})}/>
+          <span><strong>{label}</strong><br/><span className="ta-muted">{hint}</span></span>
+        </label>)}
+      </fieldset>
+      <label className="ta-field">Nomor WhatsApp bisnis
+        <input type="tel" inputMode="tel" maxLength={32} placeholder="Contoh 0812-3456-7890" value={value.whatsappNumber}
+          onChange={event=>setForm({...value,whatsappNumber:event.target.value})}/>
+        <span className="ta-muted">Dipakai tombol &quot;Pesan via WhatsApp&quot;. Kosong = tombol diganti pesan &quot;hubungi admin&quot;.</span>
+      </label>
+      {value.serviceMode!=="SELF_SERVICE"&&!value.whatsappNumber.trim()&&<p className="ta-muted" role="note">
+        <Badge tone="amber">Perhatian</Badge> Tanpa nomor WhatsApp, pelanggan tidak punya cara memesan saat checkout website ditutup.</p>}
+      <div className="ta-form-actions"><Button disabled={!changed} onClick={()=>setForm(null)}>Batalkan</Button>
+        <Button type="submit" variant="primary" disabled={!changed}>Simpan pengaturan</Button></div>
+    </form>}</ResourceState>
+    {confirming&&<ReasonDialog title="Simpan pengaturan pemesanan?" action="Simpan" close={()=>setConfirming(false)} confirm={async reason=>{
+      await adminRequest("order-settings",{method:"PATCH",body:{serviceMode:value.serviceMode,whatsappNumber:value.whatsappNumber.trim(),revision:saved.revision,reason}});
+      setConfirming(false); setForm(null); resource.reload(); notify("Pengaturan pemesanan disimpan.");
+    }}><p>Perubahan mode berlaku untuk pesanan baru. Pesanan dan pembayaran yang sudah berjalan tidak diubah.</p></ReasonDialog>}
+  </Panel>;
+}
+
 export function LiveSettings({ profile }) {
   const settings=useAdminResource("settings");
-  return <div className="ta-page"><PageHeader title="Pengaturan" description="Status konfigurasi dan profil yang sedang masuk."/>
+  return <div className="ta-page"><PageHeader title="Pengaturan" description="Pemesanan, status konfigurasi dan profil yang sedang masuk."/>
+    <OrderSettings/>
     <Panel title="Profil Admin"><KeyValues items={[["Nama",profile.name??"—"],["Email",profile.email],["Peran","Super Admin"]]}/></Panel>
     <Panel title="Konfigurasi Server"><ResourceState resource={settings}>
       {settings.data&&<KeyValues items={[["PostgreSQL",settings.data.database],

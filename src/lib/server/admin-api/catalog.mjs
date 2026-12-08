@@ -3,6 +3,7 @@ import { buckets } from "../storage/config.mjs";
 import { discardUploadSession } from "../storage/session-records.mjs";
 import { ApiError } from "./http.mjs";
 import { audit, camelRow, expectRow, lockCollection, pageQuery, patchRow, publicVersion, revision, templateById } from "./db.mjs";
+import { readOrderSettings, writeOrderSettings } from "../user-api/order-settings.mjs";
 
 const categoryFields = {name:"name",slug:"slug",description:"description",isActive:"is_active",sortOrder:"sort_order"};
 const bundleFields = {
@@ -400,6 +401,21 @@ export function createCatalogApi({ secured, drafts, storage }) {
       await db.query("SELECT 1");
       return {database:true,storage:Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_SECRET_KEY),
         auth:Boolean(process.env.SUPABASE_URL&&(process.env.SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_SECRET_KEY))};
+    }),
+
+    // Assisted Order PRD v1.4 §3: service mode and WhatsApp business number (platform_settings), audited.
+    orderSettings: actor => secured(actor,db=>readOrderSettings(db)),
+    updateOrderSettings: (actor,input) => secured(actor,async db=>{
+      let change;
+      try { change=await writeOrderSettings(db,actor,input); }
+      catch (error) {
+        if (error.code==="STALE_REVISION") throw new ApiError(409,"STALE_REVISION",error.message);
+        if (error.code==="INVALID_WHATSAPP") throw new ApiError(422,"INVALID_WHATSAPP",error.message,{whatsappNumber:error.message});
+        throw error;
+      }
+      const values=({serviceMode,whatsappNumber})=>({serviceMode,whatsappNumber});
+      await audit(db,actor,"UPDATE_ORDER_SETTINGS","platform_setting","order",{before:values(change.before),after:values(change.after),reason:input.reason});
+      return change.after;
     }),
 
     listJobs: (actor,query) => secured(actor,db=>pageQuery(db,query,{

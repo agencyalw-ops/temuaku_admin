@@ -9,6 +9,7 @@ import { buckets } from "../storage/config.mjs";
 import { validateObjectKey } from "../storage/objects.mjs";
 import { customerFields } from "../templates/engine/manifest.mjs";
 import { UserError, ok, page, route } from "./http.mjs";
+import { publicOrderSettings } from "./order-settings.mjs";
 
 export const catalogQuery = z.strictObject({
   page: z.coerce.number().int().min(1).max(1000).default(1),
@@ -144,6 +145,10 @@ export function createCatalogQueries({ db, storageOrigin }) {
       return { revision: Number(state?.revision ?? 0), items: rows.map(item) };
     },
 
+    // Assisted Order PRD v1.4: how the site takes orders (mode and WhatsApp number only).
+    orderSettings() {
+      return publicOrderSettings(db);
+    },
     async bundles() {
       const { rows } = await db.query(
         `SELECT id, slug, name, description, price, duration_days, activation_window_days, max_photos, max_music_size, extension_enabled, features
@@ -196,6 +201,7 @@ export function createCatalogApi({ queries, demo, tryOnShell, frameAncestors = (
       publicRoute("GET", "collection", async () => ok(await queries.collection())),
       publicRoute("GET", "mobile-featured", async () => ok(await queries.mobileFeatured())),
       publicRoute("GET", "bundles", async () => ok(await queries.bundles())),
+      publicRoute("GET", "order-settings", async () => ok(await queries.orderSettings())),
     ],
   };
 }

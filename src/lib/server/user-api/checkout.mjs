@@ -8,6 +8,7 @@ import { requireVerified } from "./auth.mjs";
 import { assertNoActivePayment, ensureCartLine, latestLineOrder, ownedCartItem } from "./cart.mjs";
 import { UserError, created, ok, route } from "./http.mjs";
 import { readIdempotencyKey, withIdempotency } from "./idempotency.mjs";
+import { assertSelfServiceOpen } from "./order-settings.mjs";
 
 const voucherCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,40}$/);
 const quoteInput = z.strictObject({ templateId: z.uuid(), bundleId: z.uuid(), voucherCode: voucherCode.optional() });
@@ -156,7 +157,8 @@ export function createCheckoutApi({ transact, payments }) {
         const { replayed, result } = await transact(db => withIdempotency(db, { scope: actor.id, operation: "create-order", key, payload }, async () => {
           // Cart-first (PRD v1.2 §2): every purchase belongs to a cart line. "Beli Sekarang" puts the offer in the cart
           // first (or uses the line that holds it), so a failed payment leaves it there as an unpaid line. With a full
-          // cart the purchase goes ahead without a line.
+          // cart the purchase goes ahead without a line. In ADMIN_ASSISTED mode no new self-service order is created.
+          await assertSelfServiceOpen(db);
           const terms = await quote(db, actor, payload);
           let item = null;
           if (payload.cartItemId) {
@@ -198,7 +200,10 @@ export function createCheckoutApi({ transact, payments }) {
         if (!z.uuid().safeParse(params.id).success) throw new UserError("NOT_FOUND", "Pesanan tidak ditemukan.");
         const payload = { orderId: params.id, expectedAmount: input.expectedAmount };
         const { replayed, result } = await transact(db => withIdempotency(db, { scope: actor.id, operation: "retry-order", key, payload },
-          () => retryOrder(db, actor, params.id, input)));
+          async () => {
+            await assertSelfServiceOpen(db);
+            return retryOrder(db, actor, params.id, input);
+          }));
         return replayed || result.replayed ? ok(result) : created(result);
       }, { limit: { group: "order", max: 10 } }),
 

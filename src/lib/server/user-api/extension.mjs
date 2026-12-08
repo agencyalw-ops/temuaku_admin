@@ -12,6 +12,7 @@ import { merchantReference, orderSummary } from "./checkout.mjs";
 import { UserError, created, ok, route } from "./http.mjs";
 import { readIdempotencyKey, withIdempotency } from "./idempotency.mjs";
 import { invitationActions, ownedInvitation } from "./invitations.mjs";
+import { assertSelfServiceOpen } from "./order-settings.mjs";
 
 const voucherCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,40}$/);
 const quoteInput = z.strictObject({ voucherCode: voucherCode.optional() });
@@ -72,6 +73,7 @@ export function createExtensionApi({ transact }) {
         const key = readIdempotencyKey(request, input.idempotencyKey);
         const payload = { invitationId: params.id, voucherCode: input.voucherCode };
         const { replayed, result } = await transact(db => withIdempotency(db, { scope: actor.id, operation: "create-extension", key, payload }, async () => {
+          await assertSelfServiceOpen(db);
           // Lock order: invitation first, then orders (create_order).
           const row = await ownedInvitation(db, actor.id, params.id, { lock: true });
           const { actions } = invitationActions(row);

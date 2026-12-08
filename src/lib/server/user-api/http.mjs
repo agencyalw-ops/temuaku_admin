@@ -19,6 +19,8 @@ const userErrors = new Map(Object.entries({
   ALREADY_IN_CART: 409, ITEM_UNAVAILABLE: 422, PRICE_CHANGED: 409, RETRY_NOT_ELIGIBLE: 409,
   // Cart-first (PRD v1.2): the cart line already has a payment running.
   PAYMENT_ACTIVE: 409,
+  // Assisted Order PRD v1.4: new self-service orders are closed while ordering is admin-assisted.
+  SELF_SERVICE_DISABLED: 403,
 }));
 
 function toProblem(error) {

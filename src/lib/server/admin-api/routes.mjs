@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { ApiError, jsonData, readJson } from "./http.mjs";
 import * as schemas from "./schemas.mjs";
+import { orderSettingsInput } from "../user-api/order-settings.mjs";
 
 const imageSlot = z.string().regex(/^[1-3]$/).transform(Number);
 const paramSchemas = { slot: imageSlot, field: schemas.sampleField };
@@ -175,6 +176,13 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, voucher
     }),
     route("GET","audit-logs",async ({actor,request}) => listResult(await catalog.listAudit(actor,query(request,schemas.auditList)))),
     route("GET","settings",async ({actor}) => success(await catalog.configuration(actor))),
+    route("GET","order-settings",async ({actor}) => success(await catalog.orderSettings(actor))),
+    route("PATCH","order-settings",async ({actor,request}) => {
+      const data=await catalog.updateOrderSettings(actor,await readJson(request,orderSettingsInput));
+      // The public catalog serves the mode and number from the same tagged cache.
+      invalidateCatalog();
+      return success(data);
+    }),
     route("GET","storage/sessions",async ({actor,request}) => listResult(await catalog.listUploadSessions(actor,query(request,schemas.list)))),
     route("GET","storage/sessions/:id",async ({actor,id}) => success(await catalog.uploadSessionDetail(actor,id))),
     route("GET","storage/jobs",async ({actor,request}) => listResult(await catalog.listJobs(actor,query(request,schemas.jobsList)))),

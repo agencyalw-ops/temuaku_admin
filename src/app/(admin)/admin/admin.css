@@ -471,3 +471,10 @@
 .ta-mobile-featured-preview__empty { display: grid; place-items: center; font-size: .65rem; text-align: center; }
 .ta-mobile-featured-preview div { display: grid; gap: 2px; justify-items: start; font-size: .8rem; }
 .ta-mobile-featured-preview strong { font-size: .92rem; }
+
+/* Pengaturan › Pemesanan: service mode choices. */
+.ta-mode-options { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ta-mode-options legend { margin-bottom: 5px; font-size: .79rem; font-weight: 720; }
+.ta-mode-option { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--ta-line); border-radius: 10px; font-size: .82rem; cursor: pointer; }
+.ta-mode-option:has(input:checked) { border-color: var(--ta-brand); background: var(--ta-brand-tint); }
+.ta-mode-option input { flex: none; margin-top: 3px; }

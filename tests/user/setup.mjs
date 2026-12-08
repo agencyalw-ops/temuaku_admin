@@ -13,7 +13,9 @@ export const appOrigin = "https://temuaku.test";
 
 const prisma = new URL("../../prisma/", import.meta.url);
 
-export async function createDatabase({ seed = true } = {}) {
+// serviceMode: the order.service_mode setting. Existing suites exercise the website checkout, so they run in
+// SELF_SERVICE; pass null to keep the production default (no row = ADMIN_ASSISTED).
+export async function createDatabase({ seed = true, serviceMode = "SELF_SERVICE" } = {}) {
   const db = new PGlite();
   await db.exec(await readFile(new URL("shadow-auth.sql", prisma), "utf8"));
   const folders = (await readdir(new URL("migrations/", prisma), { withFileTypes: true }))
@@ -24,6 +26,10 @@ export async function createDatabase({ seed = true } = {}) {
     await db.query("INSERT INTO auth.users (id, email) VALUES ($1,$2)", [id, email]);
   }
   await db.query("INSERT INTO public.profiles (id, full_name, email, role) VALUES ($1,'Admin','admin@temuaku.test','SUPER_ADMIN')", [admin]);
+  if (serviceMode) {
+    await db.query("INSERT INTO public.platform_settings (key, value, updated_by) VALUES ('order.service_mode', $1::jsonb, $2)",
+      [JSON.stringify(serviceMode), admin]);
+  }
   if (seed) await seedDatabase(db, { basic: { price: "99000", activationWindow: 10, maxMusicSize: "5000000" }, demoActorId: admin });
   return db;
 }
