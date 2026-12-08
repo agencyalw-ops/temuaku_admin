@@ -35,7 +35,7 @@ const wib=7*60*60*1000;
 export function wibInput(value) {
   return value ? new Date(new Date(value).getTime()+wib).toISOString().slice(0,16) : "";
 }
-export const inputWib=z.string().regex(/^d{4}-d{2}-d{2}Td{2}:d{2}$/,"Isi tanggal dan jam.")
+export const inputWib=z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/,"Isi tanggal dan jam.")
   .transform(value=>new Date(value+":00+07:00")).refine(date=>!Number.isNaN(date.getTime()),"Tanggal tidak valid.").transform(date=>date.toISOString());
 
 export function ResourceState({ resource, empty, children }) {

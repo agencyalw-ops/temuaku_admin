@@ -106,6 +106,13 @@ model Profile {
   deletionRequests    AccountDeletionRequest[] @relation("DeletionRequester")
   processedDeletions  AccountDeletionRequest[] @relation("DeletionProcessor")
   mediaUploads        CustomerMediaUpload[]
+  orderContacts       OrderContact[]           @relation("ContactCreator")
+  linkedContacts      OrderContact[]           @relation("ContactAccount")
+  manualOrdersCreated ManualOrder[]            @relation("ManualOrderCreator")
+  manualOrdersAssigned ManualOrder[]           @relation("ManualOrderAssignee")
+  manualOrdersApproved ManualOrder[]           @relation("ManualOrderApprover")
+  verifiedReceipts    ManualPaymentReceipt[]
+  productionEvents    ProductionEvent[]
 
   @@map("profiles")
   @@schema("public")
@@ -543,6 +550,9 @@ model Order {
   entitlementEvents        EntitlementEvent[]
   origin                   OrderOrigin?         @relation("OrderOrigin")
   retriedBy                OrderOrigin?         @relation("OrderRetry")
+  manualOrder              ManualOrder?
+  manualReceipt            ManualPaymentReceipt?
+  productionEvents         ProductionEvent[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -566,6 +576,7 @@ model Payment {
   createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   order                Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  manualReceipt        ManualPaymentReceipt?
 
   @@unique([gateway, gatewayTransactionId], map: "payments_gateway_transaction_key")
   @@index([orderId])
@@ -602,6 +613,7 @@ model Invitation {
   media               InvitationMedia[]
   entitlementEvents   EntitlementEvent[]
   mediaUploads        CustomerMediaUpload[]
+  productionEvents    ProductionEvent[]
 
   @@index([userId])
   @@index([userId, status])
@@ -908,5 +920,92 @@ model OrderOrigin {
   retryOf          Order?   @relation("OrderRetry", fields: [retryOfOrderId], references: [id], onDelete: Restrict)
 
   @@map("order_origins")
+  @@schema("public")
+}
+
+// Assisted Order PRD v1.4 (stage 2a). Rules (price check, exact-amount receipts, production transitions with recorded
+// approval) live in the migration's SQL functions.
+model OrderContact {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  displayName    String        @map("display_name")
+  whatsappNumber String        @map("whatsapp_number")
+  linkedUserId   String?       @map("linked_user_id") @db.Uuid
+  createdBy      String        @map("created_by") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  linkedUser     Profile?      @relation("ContactAccount", fields: [linkedUserId], references: [id], onDelete: SetNull)
+  creator        Profile       @relation("ContactCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  manualOrders   ManualOrder[]
+
+  @@index([whatsappNumber])
+  @@map("order_contacts")
+  @@schema("public")
+}
+
+model ManualOrder {
+  orderId          String       @id @map("order_id") @db.Uuid
+  contactId        String       @map("contact_id") @db.Uuid
+  orderSource      String       @default("WHATSAPP") @map("order_source")
+  serviceMode      String       @map("service_mode")
+  productionStatus String       @default("NEW") @map("production_status")
+  assignedAdminId  String?      @map("assigned_admin_id") @db.Uuid
+  approvedAt       DateTime?    @map("approved_at") @db.Timestamptz(6)
+  approvedBy       String?      @map("approved_by") @db.Uuid
+  approvalNote     String?      @map("approval_note")
+  version          Int          @default(0)
+  createdBy        String       @map("created_by") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  order            Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  contact          OrderContact @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  assignedAdmin    Profile?     @relation("ManualOrderAssignee", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  approver         Profile?     @relation("ManualOrderApprover", fields: [approvedBy], references: [id], onDelete: Restrict)
+  creator          Profile      @relation("ManualOrderCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([productionStatus, updatedAt], map: "manual_orders_status_updated_idx")
+  @@index([contactId])
+  @@index([assignedAdminId])
+  @@map("manual_orders")
+  @@schema("public")
+}
+
+model ManualPaymentReceipt {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId                String   @unique @map("order_id") @db.Uuid
+  paymentId              String   @unique @map("payment_id") @db.Uuid
+  provider               String
+  merchantAccountId      String   @map("merchant_account_id")
+  merchantTransactionRef String   @map("merchant_transaction_ref")
+  amountIdr              BigInt   @map("amount_idr")
+  receivedAt             DateTime @map("received_at") @db.Timestamptz(6)
+  proofObjectKey         String?  @map("proof_object_key")
+  verifiedBy             String   @map("verified_by") @db.Uuid
+  verifiedAt             DateTime @map("verified_at") @db.Timestamptz(6)
+  notes                  String?
+  order                  Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  payment                Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  verifier               Profile  @relation(fields: [verifiedBy], references: [id], onDelete: Restrict)
+
+  @@unique([provider, merchantAccountId, merchantTransactionRef], map: "manual_payment_receipts_transaction_key")
+  @@map("manual_payment_receipts")
+  @@schema("public")
+}
+
+model ProductionEvent {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId      String      @map("order_id") @db.Uuid
+  invitationId String?     @map("invitation_id") @db.Uuid
+  eventType    String      @map("event_type")
+  oldState     String?     @map("old_state")
+  newState     String?     @map("new_state")
+  actorId      String      @map("actor_id") @db.Uuid
+  reason       String?
+  createdAt    DateTime    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  order        Order       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  invitation   Invitation? @relation(fields: [invitationId], references: [id], onDelete: Restrict)
+  actor        Profile     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+  @@map("production_events")
   @@schema("public")
 }

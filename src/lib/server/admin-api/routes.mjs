@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ApiError, jsonData, readJson } from "./http.mjs";
 import * as schemas from "./schemas.mjs";
 import { orderSettingsInput } from "../user-api/order-settings.mjs";
+import { manualOrderSchemas as manual } from "./manual-orders.mjs";
 
 const imageSlot = z.string().regex(/^[1-3]$/).transform(Number);
 const paramSchemas = { slot: imageSlot, field: schemas.sampleField };
@@ -21,7 +22,7 @@ function route(method, pattern, handler) {
   return { method, parts:pattern.split("/"), handler };
 }
 
-export function createAdminRoutes({ catalog, assets, workflow, versions, vouchers, business, engine, invalidateCatalog = () => {}, onPublished = () => {} }) {
+export function createAdminRoutes({ catalog, assets, workflow, versions, vouchers, business, manualOrders, engine, invalidateCatalog = () => {}, onPublished = () => {} }) {
   const routes = [
     route("GET","dashboard",async ({actor}) => success({...await catalog.dashboard(actor),business:await business.metrics(actor)})),
     route("GET","templates",async ({actor,request}) => listResult(await catalog.listTemplates(actor,query(request,schemas.templateList)))),
@@ -176,6 +177,18 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, voucher
     }),
     route("GET","audit-logs",async ({actor,request}) => listResult(await catalog.listAudit(actor,query(request,schemas.auditList)))),
     route("GET","settings",async ({actor}) => success(await catalog.configuration(actor))),
+    // Assisted Order PRD v1.4 (stage 2a): WhatsApp orders.
+    ...(manualOrders ? [
+      route("GET","manual-orders",async ({actor,request}) => listResult(await manualOrders.list(actor,query(request,manual.list)))),
+      route("POST","manual-orders",async ({actor,request}) => created(await manualOrders.create(actor,await readJson(request,manual.create)))),
+      route("GET","manual-orders/:id",async ({actor,id}) => success(await manualOrders.detail(actor,id))),
+      route("POST","manual-orders/:id/verify-payment",async ({actor,id,request}) =>
+        success(await manualOrders.verifyPayment(actor,id,await readJson(request,manual.verifyPayment)))),
+      route("POST","manual-orders/:id/assign",async ({actor,id,request}) => success(await manualOrders.assign(actor,id,await readJson(request,manual.assign)))),
+      route("POST","manual-orders/:id/advance",async ({actor,id,request}) => success(await manualOrders.advance(actor,id,await readJson(request,manual.advance)))),
+      route("POST","manual-orders/:id/publish",async ({actor,id,request}) => success(await manualOrders.publish(actor,id,await readJson(request,manual.publish)))),
+      route("POST","manual-orders/:id/cancel",async ({actor,id,request}) => success(await manualOrders.cancel(actor,id,await readJson(request,manual.cancel)))),
+    ] : []),
     route("GET","order-settings",async ({actor}) => success(await catalog.orderSettings(actor))),
     route("PATCH","order-settings",async ({actor,request}) => {
       const data=await catalog.updateOrderSettings(actor,await readJson(request,orderSettingsInput));

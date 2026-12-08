@@ -21,7 +21,7 @@ const refundStates = { REQUESTED:["Diminta","amber"], APPROVED:["Disetujui","tea
   PROCESSING:["Diproses gateway","teal"], COMPLETED:["Selesai","green"], FAILED:["Gagal","red"] };
 const orderTypes = { PURCHASE:"Pembelian", EXTENSION:"Perpanjangan" };
 
-function State({ states, value }) {
+export function State({ states, value }) {
   const [label,tone]=states[value]??[value,"gray"];
   return <Badge tone={tone}>{label}</Badge>;
 }
@@ -38,7 +38,7 @@ function SortFilter({ list, name }) {
   </select>;
 }
 
-function ListPage({ title, description, list, placeholder, empty, columns, children }) {
+export function ListPage({ title, description, list, placeholder, empty, columns, children }) {
   return <div className="ta-page">
     <PageHeader title={title} description={description}/>
     <Panel title={"Daftar "+title.toLowerCase()}>
@@ -117,7 +117,7 @@ const refundColumns = [
   {label:"Diajukan",render:row=>formatDate(row.createdAt)},
 ];
 
-function DetailPage({ title, back, resource, actions, children }) {
+export function DetailPage({ title, back, resource, actions, children }) {
   return <div className="ta-page">
     <PageHeader title={title}><ActionLink href={back}>Kembali</ActionLink>{actions}</PageHeader>
     <ResourceState resource={resource}>{resource.data&&children(resource.data)}</ResourceState>

@@ -12,6 +12,7 @@ export const adminPreloadPaths = [
   "categories?limit=100&sort=name",
   list("invitations"),
   list("orders"),
+  list("manual-orders"),
   list("payments"),
   list("refunds", { status: "REQUESTED" }),
   list("vouchers"),

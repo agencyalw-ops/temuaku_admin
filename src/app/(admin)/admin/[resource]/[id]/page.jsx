@@ -9,6 +9,7 @@ import { LiveProducts } from "@/components/admin/live/products";
 import { Simulation } from "@/components/admin/live/operations";
 import { LiveVoucherDetail, LiveVouchers } from "@/components/admin/live/vouchers";
 import { LiveCustomerDetail, LiveInvitationDetail, LiveOrderDetail, LiveRefundDetail } from "@/components/admin/live/business";
+import { LiveManualOrderDetail } from "@/components/admin/live/manual-orders";
 import { Loading } from "@/components/admin/ui";
 import { adminSeed } from "@/lib/admin/data";
 import { inventoryFor } from "@/lib/admin/service";
@@ -20,7 +21,8 @@ export function generateStaticParams() {
 
 async function Detail({ params }) {
   const { resource, id } = await params;
-  await requireAdminPage();
+  const profile = await requireAdminPage();
+  if (resource==="manual-orders") return <LiveManualOrderDetail id={id} profile={profile}/>;
   if (resource==="templates") return id==="create" ? <LiveTemplateWizard/> : <LiveTemplateDetail id={id}/>;
   if ((resource==="categories"||resource==="bundles")&&id==="create") return <LiveProducts kind={resource} startCreate/>;
   const business={orders:LiveOrderDetail,invitations:LiveInvitationDetail,refunds:LiveRefundDetail,customers:LiveCustomerDetail}[resource];

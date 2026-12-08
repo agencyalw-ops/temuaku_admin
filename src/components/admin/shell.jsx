@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Bell, ChartNoAxesCombined, ChevronDown, ChevronRight, CreditCard, Database, Image, LayoutDashboard, ListChecks,
   LogOut, Mail, Menu, Moon, Package, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, RotateCcw,
-  Settings, ShoppingBag, Sun, Tags, TicketPercent, UserRound, UsersRound, X,
+  MessageCircle, Settings, ShoppingBag, Sun, Tags, TicketPercent, UserRound, UsersRound, X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { adminGroups, adminHref, adminNav, screenTitle, userSiteUrl } from "@/lib/admin/config";
@@ -19,7 +19,7 @@ import { Button, IconButton } from "./ui";
 import { FeedbackProvider, Modal, SearchInput } from "./interactions";
 
 const icons = { ChartNoAxesCombined, CreditCard, Database, Image, LayoutDashboard, ListChecks,
-  Mail, Package, PanelsTopLeft, RotateCcw, Settings, ShoppingBag, Tags, TicketPercent, UsersRound };
+  Mail, MessageCircle, Package, PanelsTopLeft, RotateCcw, Settings, ShoppingBag, Tags, TicketPercent, UsersRound };
 const defaults = { compact: false, dark: false };
 
 function Logo({ logo }) {

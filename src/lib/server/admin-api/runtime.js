@@ -17,6 +17,7 @@ import { createPackageInspector, createWorkflowApi } from "./workflow.mjs";
 import { createVersionApi } from "./versions.mjs";
 import { createVoucherApi } from "./vouchers.mjs";
 import { createBusinessApi } from "./business.mjs";
+import { createManualOrderApi } from "./manual-orders.mjs";
 import { createAdminRoutes } from "./routes.mjs";
 
 let services;
@@ -31,6 +32,8 @@ function api() {
     const storage = createSupabaseStorage(client);
     const transact = postgresTransaction(pool);
     const secured = secureDatabase(transact);
+    // Public invitation links, same origin rule as the user API (INVITATION_BASE_URL, else APP_ORIGIN).
+    const invitationBase = URL.parse((env.INVITATION_BASE_URL || env.APP_ORIGIN || "").trim())?.origin ?? "";
     const upload = createUploadService({transact,storage,limits});
     const dependencies = {secured,storage,upload,limits};
     const assets = createAssetApi(dependencies);
@@ -41,7 +44,8 @@ function api() {
       pool,
       auth:client.auth,
       run:createAdminRoutes({
-        catalog,assets,workflow,versions,vouchers:createVoucherApi({secured}),business:createBusinessApi({secured}),engine:engineServices().engine,
+        catalog,assets,workflow,versions,vouchers:createVoucherApi({secured}),business:createBusinessApi({secured}),
+        manualOrders:createManualOrderApi({secured,publicUrl:slug=>invitationBase+"/"+slug}),engine:engineServices().engine,
         invalidateCatalog:()=>revalidateTag("published-catalog","max"),
         // Catalog card image: mobile screenshot of the new version's demo, taken after the response.
         onPublished:capturePreviewAfterPublish,
