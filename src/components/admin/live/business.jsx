@@ -117,10 +117,16 @@ const refundColumns = [
   {label:"Diajukan",render:row=>formatDate(row.createdAt)},
 ];
 
+// children: one render function for the loaded record, optionally followed by other nodes (dialogs). JSX passes
+// several children as an array, so the function is picked out instead of calling children directly.
 export function DetailPage({ title, back, resource, actions, children }) {
+  const parts=Array.isArray(children)?children:[children];
+  const render=parts.find(part=>typeof part==="function");
+  const rest=parts.filter(part=>typeof part!=="function");
   return <div className="ta-page">
     <PageHeader title={title}><ActionLink href={back}>Kembali</ActionLink>{actions}</PageHeader>
-    <ResourceState resource={resource}>{resource.data&&children(resource.data)}</ResourceState>
+    <ResourceState resource={resource}>{resource.data&&render?.(resource.data)}</ResourceState>
+    {rest}
   </div>;
 }
 
