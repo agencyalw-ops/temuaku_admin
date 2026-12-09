@@ -20,6 +20,11 @@ test("preview shots of published versions", async t => {
       objects.set(bucket + "/" + key, verified);
     },
     async deleteObject(bucket, key) { objects.delete(bucket + "/" + key); },
+    async downloadObject(bucket, key) {
+      const object = objects.get(bucket + "/" + key);
+      if (!object) throw Object.assign(new Error("missing"), { code: "OBJECT_NOT_FOUND" });
+      return object;
+    },
   };
   const rendered = [];
   const failing = new Set();
@@ -69,6 +74,11 @@ test("preview shots of published versions", async t => {
       const stored = objects.get("template-images/" + row.object_key);
       assert.equal(stored.mimeType, "image/webp");
       assert.equal((await sharp(stored.bytes).metadata()).format, "webp");
+      // Phone-sized variant stored next to the master at capture.
+      assert.equal(row.small_key, row.object_key.replace(/\.webp$/, "-w480.webp"));
+      assert.equal(row.small_width, 480);
+      const small = await sharp(objects.get("template-images/" + row.small_key).bytes).metadata();
+      assert.deepEqual([small.format, small.width, small.height], ["webp", 480, Math.round(1688 * 480 / 780)]);
     }
     // The failed version stays pending and is retried; the others are not shot again.
     failing.clear();
@@ -78,6 +88,20 @@ test("preview shots of published versions", async t => {
     assert.deepEqual(rendered, [published[1].version_id]);
     assert.deepEqual(await shots.run({ limit: 10 }), { captured: 0, failed: 0 });
     assert.deepEqual(await shots.captureVersion(published[0].version_id), { captured: 0, failed: 0 });
+  });
+
+  await t.test("fillVariants adds the phone variant to shots taken before variants existed, once", async () => {
+    const { rows: [old] } = await db.query("SELECT template_version_id, small_key FROM public.template_preview_shots ORDER BY template_version_id LIMIT 1");
+    objects.delete("template-images/" + old.small_key);
+    await db.query("UPDATE public.template_preview_shots SET small_key = NULL, small_width = NULL WHERE template_version_id = $1", [old.template_version_id]);
+    const before = captured;
+    assert.deepEqual(await shots.fillVariants({ limit: 10 }), { variants: 1, variantsFailed: 0 });
+    assert.equal(captured, before + 1, "the catalog cache is invalidated");
+    const { rows: [row] } = await db.query("SELECT small_key, small_width FROM public.template_preview_shots WHERE template_version_id = $1", [old.template_version_id]);
+    assert.deepEqual(row, { small_key: old.small_key, small_width: 480 });
+    assert.ok(objects.has("template-images/" + old.small_key));
+    assert.deepEqual(await shots.fillVariants({ limit: 10 }), { variants: 0, variantsFailed: 0 });
+    await assert.rejects(db.query("UPDATE public.template_preview_shots SET small_width = NULL WHERE template_version_id = $1", [old.template_version_id]));
   });
 
   await t.test("captureVersion ignores versions that are not the current published one", async () => {
@@ -97,6 +121,8 @@ test("preview shots of published versions", async t => {
     const { rows } = await db.query("SELECT template_version_id, object_key FROM public.template_preview_shots");
     for (const item of json.data) {
       assert.ok(item.previewImageUrl.startsWith(storageOrigin + "/storage/v1/object/public/template-images/previews/"));
+      assert.match(item.previewImageSrcSet, /^\S+-w480\.webp 480w, \S+\.webp 780w$/);
+      assert.ok(item.previewImageSrcSet.endsWith(item.previewImageUrl + " 780w"));
     }
     assert.equal(rows.length, json.data.length);
     const detail = (await call("GET", "templates/" + published[0].slug, { token: null })).json.data;

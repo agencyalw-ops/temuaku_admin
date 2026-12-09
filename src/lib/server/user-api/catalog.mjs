@@ -37,6 +37,12 @@ export function publicImageUrl(storageOrigin, key) {
     : null;
 }
 
+function previewSrcSet(row, publicImage) {
+  if (!row.preview_key) return null;
+  const master = `${publicImage(row.preview_key)} ${row.preview_width}w`;
+  return row.preview_small_key ? `${publicImage(row.preview_small_key)} ${row.preview_small_width}w, ${master}` : master;
+}
+
 export function createCatalogQueries({ db, storageOrigin }) {
   const publicImage = key => publicImageUrl(storageOrigin, key);
   const columns = `x.id, x.slug, x.name, x.description, x.version_id, x.published_at, c.slug AS category_slug, c.name AS category_name,
@@ -44,12 +50,17 @@ export function createCatalogQueries({ db, storageOrigin }) {
        ON i.template_version_id = v.id AND i.slot = v.thumbnail_slot AND i.bucket = '${buckets.images}'
      WHERE v.id = x.version_id) AS thumbnail_key,
     (SELECT s.object_key FROM public.template_preview_shots s WHERE s.template_version_id = x.version_id) AS preview_key,
+    (SELECT s.width FROM public.template_preview_shots s WHERE s.template_version_id = x.version_id) AS preview_width,
+    (SELECT s.small_key FROM public.template_preview_shots s WHERE s.template_version_id = x.version_id) AS preview_small_key,
+    (SELECT s.small_width FROM public.template_preview_shots s WHERE s.template_version_id = x.version_id) AS preview_small_width,
     (SELECT min(coalesce(tb.price_override, b.price)) FROM public.template_bundles tb JOIN public.bundles b ON b.id = tb.bundle_id
      WHERE tb.template_id = x.id AND tb.is_active AND b.is_active) AS starting_price`;
   const item = row => ({
     id: row.id, slug: row.slug, name: row.name, description: row.description,
     category: { slug: row.category_slug, name: row.category_name },
-    thumbnailUrl: publicImage(row.thumbnail_key), previewImageUrl: publicImage(row.preview_key), startingPrice: money(row.starting_price),
+    thumbnailUrl: publicImage(row.thumbnail_key), previewImageUrl: publicImage(row.preview_key),
+    // Width-described srcset of the shot (phone variant + master) for responsive card images; null until taken.
+    previewImageSrcSet: previewSrcSet(row, publicImage), startingPrice: money(row.starting_price),
     publishedAt: row.published_at, ...(row.position !== undefined && { position: row.position }),
   });
 

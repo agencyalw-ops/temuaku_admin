@@ -198,7 +198,9 @@ export function createCatalogApi({ secured, drafts, storage }) {
         await collect("SELECT html_key FROM public.template_sections WHERE template_version_id=ANY($1::uuid[])",row=>add(buckets.files,row.html_key));
         await collect("SELECT bucket,object_key FROM public.template_images WHERE template_version_id=ANY($1::uuid[])",row=>add(row.bucket,row.object_key));
         await collect("SELECT bucket,object_key FROM public.template_assets WHERE template_version_id=ANY($1::uuid[])",row=>add(row.bucket,row.object_key));
-        await collect("SELECT object_key FROM public.template_preview_shots WHERE template_version_id=ANY($1::uuid[])",row=>add(buckets.images,row.object_key));
+        await collect("SELECT object_key,small_key FROM public.template_preview_shots WHERE template_version_id=ANY($1::uuid[])",row=>{
+          add(buckets.images,row.object_key); add(buckets.images,row.small_key);
+        });
         await collect("SELECT planned_objects FROM public.upload_sessions WHERE template_version_id=ANY($1::uuid[])",row=>{
           for (const item of row.planned_objects??[]) { add(buckets.staging,item.stagingKey); add(item.bucket,item.key); }
         });

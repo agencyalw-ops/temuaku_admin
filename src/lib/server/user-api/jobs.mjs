@@ -104,7 +104,9 @@ export function createUserJobs({ transact, storage, storageCleanup, payments, pr
         ["uploads", () => expireUploads()],
         ["staging", () => drain(cleanupCustomerStage, 200, deadline)],
         ["media", () => storageCleanup ? drain(() => storageCleanup.cleanupInvitationMedia(), 200, deadline) : { skipped: "STORAGE_NOT_CONFIGURED" }],
-        ["previews", () => previewShots ? previewShots.run({ limit: 3, deadline }) : { skipped: "PREVIEW_SHOTS_NOT_CONFIGURED" }],
+        ["previews", async () => previewShots
+          ? { ...await previewShots.run({ limit: 3, deadline }), ...await previewShots.fillVariants({ limit: 5, deadline }) }
+          : { skipped: "PREVIEW_SHOTS_NOT_CONFIGURED" }],
       ];
       for (const [name, step] of steps) {
         if (now() >= deadline) { report.errors[name] = "TIME_BUDGET"; continue; }

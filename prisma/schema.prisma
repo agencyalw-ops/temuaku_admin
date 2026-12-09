@@ -244,6 +244,8 @@ model TemplatePreviewShot {
   width             Int
   height            Int
   checksum          String
+  smallKey          String?         @unique @map("small_key")
+  smallWidth        Int?            @map("small_width")
   createdAt         DateTime        @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
   version           TemplateVersion @relation(fields: [templateVersionId], references: [id], onDelete: Restrict)
 

@@ -14,6 +14,19 @@ export const shotViewport = { width: 390, height: 844, deviceScaleFactor: 2, isM
 const loadTimeoutMs = 20_000;
 const defaultSettleMs = 2_500;
 const webpQuality = 80;
+// Phone-sized variant for catalog cards (Performance PRD v2.0 §11.2); the 780 px shot stays the master.
+export const smallShotWidth = 480;
+const maxShotBytes = 8 * 1024 * 1024;
+const smallKeyOf = key => key.replace(/\.webp$/, `-w${smallShotWidth}.webp`);
+const smallVariant = source => sharp(source).resize({ width: smallShotWidth, withoutEnlargement: true }).webp({ quality: webpQuality }).toBuffer();
+
+async function putObject(storage, key, bytes) {
+  try {
+    await storage.copyObject(buckets.images, key, { bytes, mimeType: "image/webp" });
+  } catch (error) {
+    if (error?.code !== "OBJECT_EXISTS") throw error;
+  }
+}
 
 const localBrowsers = {
   win32: [
@@ -72,18 +85,19 @@ export function createPreviewShots({
     const bytes = await image.webp({ quality: webpQuality }).toBuffer();
     const sum = checksum(bytes);
     const key = `previews/${versionId}-${sum.slice(0, 12)}.webp`;
-    try {
-      await storage.copyObject(buckets.images, key, { bytes, mimeType: "image/webp" });
-    } catch (error) {
-      if (error?.code !== "OBJECT_EXISTS") throw error;
-    }
+    const smallKey = smallKeyOf(key);
+    await putObject(storage, key, bytes);
+    await putObject(storage, smallKey, await smallVariant(png));
     const { rows } = await db.query(
-      `INSERT INTO public.template_preview_shots (template_version_id, object_key, width, height, checksum)
-       VALUES ($1, $2, $3, $4, $5) ON CONFLICT (template_version_id) DO NOTHING RETURNING template_version_id`,
-      [versionId, key, width, height, sum],
+      `INSERT INTO public.template_preview_shots (template_version_id, object_key, width, height, checksum, small_key, small_width)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (template_version_id) DO NOTHING RETURNING template_version_id`,
+      [versionId, key, width, height, sum, smallKey, Math.min(smallShotWidth, width)],
     );
     // A concurrent run stored its own shot first: drop ours so no unreferenced object stays behind.
-    if (!rows.length) await storage.deleteObject(buckets.images, key).catch(() => {});
+    if (!rows.length) {
+      await storage.deleteObject(buckets.images, key).catch(() => {});
+      await storage.deleteObject(buckets.images, smallKey).catch(() => {});
+    }
     return rows.length > 0;
   }
 
@@ -116,6 +130,33 @@ export function createPreviewShots({
     // Worker/CLI: fill missing shots for the current published versions.
     async run({ limit = 3, deadline = Infinity } = {}) {
       return capture(await pending(limit), deadline);
+    },
+    // Worker: adds the phone-sized variant to shots taken before variants existed, from the stored master.
+    async fillVariants({ limit = 5, deadline = Infinity } = {}) {
+      const report = { variants: 0, variantsFailed: 0 };
+      const { rows } = await db.query(
+        `SELECT template_version_id, object_key, width FROM public.template_preview_shots WHERE small_key IS NULL
+         ORDER BY created_at, template_version_id LIMIT $1`, [limit],
+      );
+      for (const row of rows) {
+        if (now() >= deadline) break;
+        try {
+          const { bytes } = await storage.downloadObject(buckets.images, row.object_key, maxShotBytes);
+          const smallKey = smallKeyOf(row.object_key);
+          await putObject(storage, smallKey, await smallVariant(bytes));
+          const { rows: updated } = await db.query(
+            `UPDATE public.template_preview_shots SET small_key = $2, small_width = $3
+             WHERE template_version_id = $1 AND small_key IS NULL RETURNING template_version_id`,
+            [row.template_version_id, smallKey, Math.min(smallShotWidth, row.width)],
+          );
+          if (updated.length) report.variants++;
+        } catch (error) {
+          report.variantsFailed++;
+          log.error("preview variant failed", { versionId: row.template_version_id, code: error?.code, message: error?.message });
+        }
+      }
+      if (report.variants) await Promise.resolve(onCaptured()).catch(() => {});
+      return report;
     },
     // After publish: shoot that version if it is the current published one and has no shot yet.
     async captureVersion(versionId) {
