@@ -7,6 +7,7 @@ import { useFeedback } from "../interactions";
 import { Badge, Button, Panel } from "../ui";
 import { adminRequest, useAdminResource } from "./request";
 import { OperationError, formatBytes, formatDate, useOperation } from "./common";
+import { copyText } from "./business";
 
 const mediaTypes = ["image", "images", "audio"];
 const photoTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -218,11 +219,13 @@ export function ReviewLink({ order }) {
         setLink(data);
       })}>{link ? "Buat ulang link tinjauan" : "Buat link tinjauan untuk pelanggan"}</Button>
       {link && <>
-        <Button onClick={async () => { try { await navigator.clipboard.writeText(link.url); notify("Link disalin."); } catch { window.prompt("Salin:", link.url); } }}>Salin link</Button>
+        <a className="ta-btn ta-btn-primary" target="_blank" rel="noreferrer" href={link.url}>Buka</a>
+        <Button onClick={async () => { if (await copyText(link.url)) notify("Link disalin: " + link.url); else window.prompt("Salin link:", link.url); }}>Salin link</Button>
         <a className="ta-btn ta-btn-outline" target="_blank" rel="noreferrer" href={"https://wa.me/" + digits + "?text=" + encodeURIComponent(
           "Halo " + order.contactName + ", berikut pratinjau undangan Anda untuk ditinjau: " + link.url + "\nMohon balas setuju atau sebutkan revisinya. Terima kasih!")}>
           Kirim via WhatsApp</a></>}
     </div>
+    {link && <p className="ta-muted"><a className="ta-inline-link" href={link.url} target="_blank" rel="noreferrer">{link.url}</a></p>}
     {link && <small className="ta-muted">Berlaku sampai {formatDate(link.expiresAt)} dan tertutup saat pesanan kembali dikerjakan atau sudah terbit.</small>}
     <OperationError error={op.error}/>
   </div>;

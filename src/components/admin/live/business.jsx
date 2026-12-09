@@ -119,6 +119,35 @@ const refundColumns = [
 
 // children: one render function for the loaded record, optionally followed by other nodes (dialogs). JSX passes
 // several children as an array, so the function is picked out instead of calling children directly.
+// Copies text; falls back to a hidden textarea where the Clipboard API is blocked (http, older browsers, iframes).
+export async function copyText(value) {
+  try { await navigator.clipboard.writeText(value); return true; }
+  catch {
+    const area=document.createElement("textarea");
+    area.value=value; area.setAttribute("readonly",""); area.style.position="fixed"; area.style.opacity="0";
+    document.body.appendChild(area); area.select();
+    let copied=false;
+    try { copied=document.execCommand("copy"); } catch { copied=false; }
+    area.remove();
+    return copied;
+  }
+}
+
+// Full public link of a live invitation (customer domain), ready to open, copy or send.
+export function PublicLink({ url, whatsapp, name }) {
+  const notify=useFeedback();
+  const number=String(whatsapp??"").replace(/\D/g,"");
+  const send=number&&"https://wa.me/"+number+"?text="+encodeURIComponent((name?"Halo "+name+", u":"U")+"ndangan Anda sudah terbit: "+url);
+  return <div className="ta-live-banner" role="status">
+    <p><strong>Link undangan:</strong> <a className="ta-inline-link" href={url} target="_blank" rel="noreferrer">{url}</a></p>
+    <div className="ta-record-actions">
+      <a className="ta-btn ta-btn-primary" href={url} target="_blank" rel="noreferrer">Buka undangan</a>
+      <Button onClick={async()=>{ if(await copyText(url)) notify("Link disalin: "+url); else window.prompt("Salin link:",url); }}>Salin link</Button>
+      {send&&<a className="ta-btn ta-btn-outline" href={send} target="_blank" rel="noreferrer">Kirim link via WhatsApp</a>}
+    </div>
+  </div>;
+}
+
 export function DetailPage({ title, back, resource, actions, children }) {
   const parts=Array.isArray(children)?children:[children];
   const render=parts.find(part=>typeof part==="function");
@@ -205,6 +234,7 @@ export function LiveInvitationDetail({ id }) {
   return <DetailPage title={row?"Undangan "+(row.slug??"belum terbit"):"Undangan"} back="/admin/invitations" resource={resource}
     actions={row?.canExtendActivation&&<Button variant="primary" onClick={()=>setExtending(true)}>Perpanjang batas aktivasi</Button>}>
     {invitation=><>
+      {invitation.publicUrl&&<PublicLink url={invitation.publicUrl}/>}
       <Panel title="Status" actions={<State states={invitationStates} value={invitation.status}/>}><KeyValues items={[
         ["Pelanggan",invitation.customerEmail],["Template",invitation.templateName],["Paket",invitation.bundleName],
         ["Terbit sekarang",invitation.isPublished?"Ya":"Tidak"],["Batas aktivasi",formatDate(invitation.activationDeadline)],

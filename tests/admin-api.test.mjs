@@ -463,6 +463,7 @@ test("admin API integration on PostgreSQL", async t=>{
     assert.equal((await request("GET","invitations?status=DRAFT")).data.some(row=>row.id===invitation.id),true);
     const before=(await request("GET","invitations/"+invitation.id)).data;
     assert.deepEqual([before.canExtendActivation,before.orders.length,before.media.photos],[true,1,0]);
+    assert.equal(before.publicUrl,null,"a draft has no public link");
     await request("POST","invitations/"+invitation.id+"/activation-deadline",{body:{deadline:new Date().toISOString()},status:422});
     const early=await request("POST","invitations/"+invitation.id+"/activation-deadline",
       {body:{deadline:new Date(Date.parse(before.activationDeadline)-86400000).toISOString(),reason:"Uji"},status:422});

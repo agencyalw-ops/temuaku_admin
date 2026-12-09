@@ -48,7 +48,7 @@ function api() {
       pool,
       auth:client.auth,
       run:createAdminRoutes({
-        catalog,assets,workflow,versions,vouchers:createVoucherApi({secured}),business:createBusinessApi({secured}),
+        catalog,assets,workflow,versions,vouchers:createVoucherApi({secured}),business:createBusinessApi({secured,publicUrl:slug=>invitationBase+"/"+slug}),
         manualOrders:createManualOrderApi({secured,publicUrl:slug=>invitationBase+"/"+slug,storage,mediaLimits:customerMediaLimits(limits),
           engine,reviewTokens:createReviewTokens(env),reviewUrl:token=>invitationBase+"/api/review/"+token}),engine,
         invalidateCatalog:()=>revalidateTag("published-catalog","max"),

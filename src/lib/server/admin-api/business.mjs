@@ -58,7 +58,7 @@ const invitationColumns = `x.id,x.slug,x.status,x.is_published,x.activation_dead
   (SELECT o.template_name_snapshot FROM public.orders o WHERE o.id=x.initial_order_id) AS template_name,
   (SELECT o.bundle_name_snapshot FROM public.orders o WHERE o.id=x.initial_order_id) AS bundle_name`;
 
-function invitationView(row) {
+function baseInvitationView(row) {
   return {
     id:row.id, slug:row.slug, status:row.status, isPublished:row.is_published, activationDeadline:row.activation_deadline,
     activationExpiredAt:row.activation_expired_at, firstPublishedAt:row.first_published_at, expiredAt:row.expired_at,
@@ -110,8 +110,11 @@ async function one(db, sql, id, message) {
   return row;
 }
 
-export function createBusinessApi({ secured }) {
+export function createBusinessApi({ secured, publicUrl = slug => "/" + slug }) {
   const run = (actor, operation) => secured(actor, operation).catch(error => { throw translate(error); });
+  // Live invitations carry their full public link (customer domain) for the open/copy buttons.
+  const invitationView = row => ({ ...baseInvitationView(row),
+    publicUrl:row.is_published && row.slug && row.status === "ACTIVE" ? publicUrl(row.slug) : null });
 
   async function orderDetail(db, id) {
     const order = await one(db, `SELECT ${orderColumns} FROM public.orders x WHERE x.id=$1`, id, "Pesanan tidak ditemukan.");

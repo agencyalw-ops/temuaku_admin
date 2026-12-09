@@ -10,7 +10,7 @@ import { ActionLink, Badge, Button, KeyValues, Panel } from "../ui";
 import { adminRequest, useAdminResource } from "./request";
 import { DataTable, OperationError, formatDate, formatMoney, inputWib, useOperation } from "./common";
 import { useList } from "./products";
-import { DetailPage, ListPage, State } from "./business";
+import { DetailPage, ListPage, PublicLink, State } from "./business";
 import { ManualOrderEditor, ReviewLink } from "./manual-order-editor";
 
 const paymentStates = { UNPAID:["Belum bayar","amber"], PAID:["Lunas","green"], CANCELED:["Dibatalkan","gray"], REFUNDED:["Dikembalikan","teal"] };
@@ -197,10 +197,10 @@ function Publish({ order, close, done }) {
     description={"Link langsung aktif setelah terbit. Masa aktif "+order.durationSnapshot+" hari dihitung sejak pertama terbit."}
     submit={async form=>{
       const slug=text(form,"slug");
-      await adminRequest("manual-orders/"+order.id+"/publish",{method:"POST",body:{version:order.version,...(slug&&{slug})}});
-      done("Undangan terbit. Link sudah bisa dibuka.");
+      const {data}=await adminRequest("manual-orders/"+order.id+"/publish",{method:"POST",body:{version:order.version,...(slug&&{slug})}});
+      done(data?.publicUrl?"Undangan terbit: "+data.publicUrl:"Undangan terbit. Link sudah bisa dibuka.");
     }}>
-    {order.slug?<p className="ta-muted">Alamat tetap: <strong>{order.slug}</strong></p>
+    {order.slug?<p className="ta-muted">Alamat tetap: <strong>{order.publicUrl??order.slug}</strong></p>
       :<label className="ta-field"><span>Nama di link (opsional)</span><input name="slug" maxLength={50} placeholder="mis. rina dan arka"/>
         <small className="ta-muted">Kode acak ditambahkan otomatis, contoh: rina-arka-7k3p9x. Kosongkan untuk memakai nama mempelai.</small></label>}
   </Dialog>;
@@ -219,14 +219,6 @@ function CancelOrder({ order, close, done }) {
   </Dialog>;
 }
 
-function CopyButton({ value, label }) {
-  const notify=useFeedback();
-  return <Button onClick={async()=>{
-    try { await navigator.clipboard.writeText(value); notify("Disalin."); }
-    catch { window.prompt("Salin:",value); }
-  }}>{label}</Button>;
-}
-
 export function LiveManualOrderDetail({ id, profile }) {
   const resource=useAdminResource("manual-orders/"+encodeURIComponent(id));
   const [dialog,setDialog]=useState(null);
@@ -241,8 +233,6 @@ export function LiveManualOrderDetail({ id, profile }) {
   // Quick flow: publish as soon as it is paid; a published order can be re-published when it was taken offline.
   const canPublish=Boolean(paid&&order?.invitationId&&order.productionStatus!=="CANCELLED"&&order.productionStatus!=="EXPIRED"
     &&!(order.productionStatus==="PUBLISHED"&&order.isPublished));
-  const sendLink=order?.publicUrl&&"https://wa.me/"+digits(order.contactWhatsapp)+"?text="+encodeURIComponent(
-    "Halo "+order.contactName+", undangan Anda sudah terbit: "+order.publicUrl);
   return <DetailPage title={order?"Pesanan WhatsApp "+order.reference:"Pesanan WhatsApp"} back="/admin/manual-orders" resource={resource}
     actions={order&&<>
       {order.paymentStatus==="UNPAID"&&order.productionStatus==="NEW"&&<>
@@ -279,13 +269,7 @@ export function LiveManualOrderDetail({ id, profile }) {
 
       <Panel title="Undangan" actions={item.publicUrl?<Badge tone="green">Terbit</Badge>:null}>
         <div className="ta-live-stack">
-          {item.publicUrl&&<div className="ta-live-banner" role="status">
-            <p><strong>Link undangan:</strong> <a className="ta-inline-link" href={item.publicUrl} target="_blank" rel="noreferrer">{item.publicUrl}</a></p>
-            <div className="ta-record-actions">
-              <a className="ta-btn ta-btn-primary" href={item.publicUrl} target="_blank" rel="noreferrer">Buka undangan</a>
-              <CopyButton value={item.publicUrl} label="Salin link"/>
-              <a className="ta-btn ta-btn-outline" href={sendLink} target="_blank" rel="noreferrer">Kirim link via WhatsApp</a>
-            </div></div>}
+          {item.publicUrl&&<PublicLink url={item.publicUrl} whatsapp={item.contactWhatsapp} name={item.contactName}/>}
           <KeyValues items={[
             ["Undangan",item.invitationId?<ActionLink key="inv" variant="ghost" href={adminHref("invitations",item.invitationId)}>{item.slug??"Draf (belum terbit)"}</ActionLink>:"Dibuat setelah pembayaran diverifikasi"],
             ["Batas aktivasi",formatDate(item.activationDeadline)],["Terbit",formatDate(item.firstPublishedAt)],["Berakhir",formatDate(item.expiredAt)],
