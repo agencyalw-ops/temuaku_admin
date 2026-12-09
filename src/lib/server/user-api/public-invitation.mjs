@@ -177,6 +177,16 @@ export function createPreviewHandler({ transact, engine, previewTokens, frameAnc
 // cancelling the order closes the link (the public link replaces it).
 export const reviewStates = ["NEW", "IN_PROGRESS", "READY_FOR_REVIEW", "REVISION", "READY_TO_PUBLISH"];
 
+// Origin of every link a customer or guest opens (invitations, review links): the customer domain, which proxies
+// these paths to this backend. INVITATION_BASE_URL, else USER_APP_URL, else this backend (APP_ORIGIN).
+export function customerOrigin(env) {
+  for (const value of [env.INVITATION_BASE_URL, env.USER_APP_URL, env.APP_ORIGIN]) {
+    const origin = value ? URL.parse(value.trim())?.origin : null;
+    if (origin && origin !== "null") return origin;
+  }
+  return "";
+}
+
 export function createReviewTokens(env) {
   const base = env.USER_PREVIEW_SECRET || createHmac("sha256", env.SUPABASE_SECRET_KEY).update("temuaku-preview-v1").digest("hex");
   return createPreviewTokens(createHmac("sha256", base).update("temuaku-review-v1").digest("hex"), { ttlSeconds: 72 * 3600 });

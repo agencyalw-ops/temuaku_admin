@@ -3,7 +3,7 @@ import { storagePool, postgresTransaction } from "../storage/postgres.mjs";
 import { createSupabaseStorage, storageClient } from "../storage/supabase.mjs";
 import { readStorageLimits } from "../storage/config.mjs";
 import { customerMediaLimits } from "./media.mjs";
-import { createPreviewTokens, createReviewTokens } from "./public-invitation.mjs";
+import { createPreviewTokens, createReviewTokens, customerOrigin } from "./public-invitation.mjs";
 import { createLogger } from "./observability.mjs";
 import { createHmac } from "node:crypto";
 import { requestOrigin } from "../admin-auth/client";
@@ -31,8 +31,8 @@ export function userServices() {
     if (payment?.clientKeyRejected) createLogger("payments").error("MIDTRANS_CLIENT_KEY ignored: not a client key of this environment");
     const appUrl = env.USER_APP_URL ? URL.parse(env.USER_APP_URL.trim())?.origin ?? null : null;
     if (env.USER_APP_URL && !appUrl) createLogger("config").error("USER_APP_URL is not a full URL (https://…)");
-    // Public invitations are served by this backend at /{slug}; INVITATION_BASE_URL may point at the customer domain.
-    const invitationBase = URL.parse((env.INVITATION_BASE_URL || env.APP_ORIGIN || "").trim())?.origin ?? "";
+    // Public invitations are served by this backend at /{slug} and linked on the customer domain, which proxies them.
+    const invitationBase = customerOrigin(env);
     services = {
       env, pool, transact, supabase, storage: createSupabaseStorage(supabase),
       mediaLimits: customerMediaLimits(readStorageLimits(env)),

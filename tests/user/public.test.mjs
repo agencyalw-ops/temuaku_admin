@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  createPreviewApi, createPreviewHandler, createPreviewTokens, createPublicInvitationHandler, publicInvitation,
+  createPreviewApi, createPreviewHandler, createPreviewTokens, createPublicInvitationHandler, customerOrigin, publicInvitation,
 } from "../../src/lib/server/user-api/public-invitation.mjs";
 import { alice, appOrigin, attachMedia, bob, createDatabase, createTestApi, installManifest, one, purchase } from "./setup.mjs";
 import { manifest, storageOrigin, templateFixture } from "./engine-fixture.mjs";
@@ -135,4 +135,12 @@ test("§11 public gate mapping", () => {
     assert.equal(publicInvitation({ ...row, ...change }, now), null);
   }
   assert.equal(publicInvitation(row, now).passwordRequired, false);
+});
+
+test("customer links use the customer domain, never the admin app when it is known", () => {
+  const admin = "https://admin.temuaku.test", site = "https://temuaku.test";
+  assert.equal(customerOrigin({ APP_ORIGIN: admin, USER_APP_URL: site + "/" }), site);
+  assert.equal(customerOrigin({ APP_ORIGIN: admin, USER_APP_URL: site, INVITATION_BASE_URL: " https://undangan.temuaku.test/x " }), "https://undangan.temuaku.test");
+  assert.equal(customerOrigin({ APP_ORIGIN: admin, USER_APP_URL: "temuaku.test" }), admin);
+  assert.equal(customerOrigin({}), "");
 });
