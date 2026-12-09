@@ -53,7 +53,7 @@ test("WhatsApp orders: create, verify manual payment, produce with approval, pub
 
   await t.test("production cannot start before the payment is verified", async () => {
     await rejects(api.advance(admin, order.id, { to: "IN_PROGRESS", version: order.version }), 409, "INVALID_STATE");
-    await rejects(api.publish(admin, order.id, { version: order.version }), 409, "APPROVAL_REQUIRED");
+    await rejects(api.publish(admin, order.id, { version: order.version }), 409, "INVALID_STATE");
   });
 
   await t.test("manual payment needs the exact amount and a receipt used once; it creates exactly one draft", async () => {
@@ -101,8 +101,9 @@ test("WhatsApp orders: create, verify manual payment, produce with approval, pub
   await t.test("publication checks content, starts the timer once and returns the public link", async () => {
     await rejects(api.publish(admin, order.id, { version: order.version }), 422, "INCOMPLETE_CONTENT");
     await db.query("UPDATE public.invitations SET personalization=$2::jsonb WHERE initial_order_id=$1", [order.id, JSON.stringify(complete)]);
-    const published = await api.publish(admin, order.id, { version: order.version, slug: "rina-dan-arka" });
+    const published = await api.publish(admin, order.id, { version: order.version, slug: "Rina dan Arka" });
     assert.equal(published.productionStatus, "PUBLISHED");
+    assert.match(published.slug, /^rina-dan-arka-[a-z2-9]{6}$/, "readable part plus a random code");
     assert.equal(published.publicUrl, "https://temuaku.test/" + published.slug);
     const first = await one(db, "SELECT first_published_at, expired_at, status FROM public.invitations WHERE initial_order_id=$1", [order.id]);
     assert.equal(first.status, "ACTIVE");
@@ -131,6 +132,12 @@ test("WhatsApp orders: create, verify manual payment, produce with approval, pub
     const paid = await api.verifyPayment(admin, linked.id, receipt({ merchantTransactionRef: "TRX-0100" }));
     const { user_id } = await one(db, "SELECT user_id FROM public.invitations WHERE id=$1", [paid.invitationId]);
     assert.equal(user_id, alice);
+    // Quick flow: paid, filled in, published directly without the optional review steps.
+    await db.query("UPDATE public.invitations SET personalization=$2::jsonb WHERE id=$1", [paid.invitationId, JSON.stringify(complete)]);
+    const quick = await api.publish(admin, linked.id, { version: paid.version });
+    assert.equal(quick.productionStatus, "PUBLISHED");
+    assert.match(quick.slug, /^arka-nara-[a-z2-9]{6}$/, "names from the invitation when no slug is given");
+    assert.equal(quick.approvedAt, null);
   });
 
   await t.test("lists filter by payment and production state and search contacts", async () => {
@@ -139,7 +146,7 @@ test("WhatsApp orders: create, verify manual payment, produce with approval, pub
     const unpaid = await api.list(admin, schemas.list.parse({ paymentStatus: "UNPAID" }));
     assert.equal(unpaid.meta.total, 1);
     const published = await api.list(admin, schemas.list.parse({ productionStatus: "PUBLISHED" }));
-    assert.equal(published.data.length, 1);
+    assert.equal(published.data.length, 2);
     const found = await api.list(admin, schemas.list.parse({ search: "6281234567890" }));
     assert.equal(found.meta.total, 4);
     const audit = await one(db, "SELECT count(*)::int AS n FROM public.audit_logs WHERE action IN ('CREATE_MANUAL_ORDER','VERIFY_MANUAL_PAYMENT','PUBLISH_MANUAL_ORDER','CANCEL_MANUAL_ORDER')");

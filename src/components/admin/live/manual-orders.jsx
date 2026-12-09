@@ -31,6 +31,8 @@ const steps = {
 };
 
 const digits = number => String(number??"").replace(/\D/g,"");
+// Receipt time when the payment is recorded together with the order (a minute back absorbs device clock drift).
+const aMinuteAgo = () => new Date(Date.now()-60_000).toISOString();
 const text = (form, name) => String(form.get(name)??"").trim();
 const newKey = () => "mo-"+(globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+Math.random().toString(36).slice(2));
 
@@ -57,20 +59,31 @@ function invalid(message, fields) {
 function CreateOrder({ close, onCreated }) {
   const templates=useAdminResource("templates?status=PUBLISHED&limit=100");
   const [templateId,setTemplateId]=useState("");
+  const [paidNow,setPaidNow]=useState(true);
   const [key]=useState(newKey);
   const detail=useAdminResource(templateId?"templates/"+encodeURIComponent(templateId):null);
   const offers=(detail.data?.bundles??[]).filter(item=>item.isActive&&item.bundleActive)
     .map(item=>({id:item.bundleId,name:item.name,price:item.priceOverride??item.price}));
-  return <Dialog title="Pesanan WhatsApp baru" submitLabel="Buat pesanan" close={close}
-    description="Catat pesanan yang sudah disepakati lewat WhatsApp. Harga diambil dari katalog dan harus sama dengan yang dikonfirmasi ke pelanggan."
+  return <Dialog title="Pesanan WhatsApp baru" submitLabel={paidNow?"Buat & catat lunas":"Buat pesanan"} close={close}
+    description="Catat pesanan dari WhatsApp. Harga diambil dari katalog. Bila dana sudah masuk, centang lunas: editor undangan langsung siap dipakai."
     submit={async form=>{
       const offer=offers.find(item=>item.id===text(form,"bundleId"));
       const displayName=text(form,"displayName"), whatsappNumber=text(form,"whatsappNumber"), linkEmail=text(form,"linkEmail");
       if(!templateId||!offer) throw invalid("Pilih template dan paket.");
       if(!displayName||!whatsappNumber) throw invalid("Isi nama dan nomor WhatsApp pelanggan.");
+      const payment={provider:text(form,"provider"),merchantAccountId:text(form,"merchantAccountId"),merchantTransactionRef:text(form,"merchantTransactionRef")};
+      if(paidNow&&(!payment.merchantAccountId||!payment.merchantTransactionRef)) throw invalid("Isi rekening penerima dan nomor referensi transaksi.");
       const { data }=await adminRequest("manual-orders",{method:"POST",body:{templateId,bundleId:offer.id,expectedAmount:offer.price,
         contact:{displayName,whatsappNumber},...(linkEmail&&{linkEmail}),idempotencyKey:key}});
-      onCreated(data);
+      if(!paidNow) { onCreated(data); return; }
+      // The confirmed amount is the order total; one transaction reference pays one order only.
+      try {
+        await adminRequest("manual-orders/"+data.id+"/verify-payment",{method:"POST",body:{...payment,amount:offer.price,
+          receivedAt:aMinuteAgo(),reason:"Dana "+formatMoney(offer.price)+" diterima, dicatat saat pesanan dibuat"}});
+        onCreated(data);
+      } catch(error) {
+        onCreated(data,"Pesanan dibuat, tetapi pembayaran belum tercatat: "+error.message);
+      }
     }}>
     <div className="ta-form-grid">
       <label className="ta-field ta-field-wide"><span>Template</span>
@@ -88,6 +101,15 @@ function CreateOrder({ close, onCreated }) {
       <label className="ta-field ta-field-wide"><span>Email akun pelanggan (opsional)</span>
         <input name="linkEmail" type="email" maxLength={254} placeholder="Kosongkan untuk tamu"/>
         <small className="ta-muted">Bila diisi, undangan juga masuk ke dasbor akun tersebut dan pelanggan bisa mengisinya sendiri.</small></label>
+      <label className="ta-field ta-field-wide ta-field-check"><input type="checkbox" checked={paidNow} onChange={event=>setPaidNow(event.target.checked)}/>
+        <span>Dana sudah masuk sesuai total paket (sudah dicek di mutasi rekening / QRIS)</span></label>
+      {paidNow&&<>
+        <label className="ta-field"><span>Metode</span><select name="provider">
+          {Object.entries(providers).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+        <label className="ta-field"><span>Rekening / merchant penerima</span><input name="merchantAccountId" maxLength={80} placeholder="mis. BCA 123…" required/></label>
+        <label className="ta-field ta-field-wide"><span>Nomor referensi transaksi</span><input name="merchantTransactionRef" maxLength={120} required/>
+          <small className="ta-muted">Satu nomor referensi hanya bisa dipakai untuk satu pesanan.</small></label>
+      </>}
     </div>
   </Dialog>;
 }
@@ -121,8 +143,8 @@ export function LiveManualOrders({ profile }) {
       <Button aria-pressed={mine} onClick={()=>list.filter({assignedAdminId:mine?"":profile?.id})}>{mine?"Semua admin":"Tugas saya"}</Button>
       <Button variant="primary" onClick={()=>setCreating(true)}>Pesanan baru</Button>
     </ListPage>
-    {creating&&<CreateOrder close={()=>setCreating(false)} onCreated={order=>{
-      notify("Pesanan "+order.reference+" dibuat. Kirim instruksi pembayaran ke pelanggan.");
+    {creating&&<CreateOrder close={()=>setCreating(false)} onCreated={(order,problem)=>{
+      notify(problem??"Pesanan "+order.reference+" dibuat.");
       setCreating(false);
       router.push(adminHref("manual-orders",order.id));
     }}/>}
@@ -171,15 +193,16 @@ function Advance({ order, step, close, done }) {
 }
 
 function Publish({ order, close, done }) {
-  return <Dialog title={"Terbitkan undangan "+order.reference+"?"} submitLabel="Terbitkan" close={close}
-    description="Masa aktif undangan mulai dihitung saat pertama terbit. Isi undangan harus lengkap sesuai template dan batas paket."
+  return <Dialog title={"Terbitkan undangan "+order.reference+"?"} submitLabel="Terbitkan sekarang" close={close}
+    description={"Link langsung aktif setelah terbit. Masa aktif "+order.durationSnapshot+" hari dihitung sejak pertama terbit."}
     submit={async form=>{
       const slug=text(form,"slug");
       await adminRequest("manual-orders/"+order.id+"/publish",{method:"POST",body:{version:order.version,...(slug&&{slug})}});
-      done("Undangan terbit.");
+      done("Undangan terbit. Link sudah bisa dibuka.");
     }}>
-    <label className="ta-field"><span>Alamat undangan (opsional)</span><input name="slug" maxLength={60} defaultValue={order.slug??""}
-      placeholder="mis. andi-dan-sari"/><small className="ta-muted">Kosongkan untuk dibuat otomatis.</small></label>
+    {order.slug?<p className="ta-muted">Alamat tetap: <strong>{order.slug}</strong></p>
+      :<label className="ta-field"><span>Nama di link (opsional)</span><input name="slug" maxLength={50} placeholder="mis. rina dan arka"/>
+        <small className="ta-muted">Kode acak ditambahkan otomatis, contoh: rina-arka-7k3p9x. Kosongkan untuk memakai nama mempelai.</small></label>}
   </Dialog>;
 }
 
@@ -215,6 +238,9 @@ export function LiveManualOrderDetail({ id, profile }) {
   const close=()=>setDialog(null);
   const done=message=>{ notify(message); setDialog(null); resource.reload(); };
   const mine=order?.assignedAdminId===profile?.id;
+  // Quick flow: publish as soon as it is paid; a published order can be re-published when it was taken offline.
+  const canPublish=Boolean(paid&&order?.invitationId&&order.productionStatus!=="CANCELLED"&&order.productionStatus!=="EXPIRED"
+    &&!(order.productionStatus==="PUBLISHED"&&order.isPublished));
   const sendLink=order?.publicUrl&&"https://wa.me/"+digits(order.contactWhatsapp)+"?text="+encodeURIComponent(
     "Halo "+order.contactName+", undangan Anda sudah terbit: "+order.publicUrl);
   return <DetailPage title={order?"Pesanan WhatsApp "+order.reference:"Pesanan WhatsApp"} back="/admin/manual-orders" resource={resource}
@@ -248,30 +274,34 @@ export function LiveManualOrderDetail({ id, profile }) {
         ?"Menunggu pembayaran. Setelah dana masuk, verifikasi dengan nomor referensi transaksi."
         :"Tidak ada pembayaran tercatat."}</p>}</Panel>
 
-      <Panel title="Produksi undangan">
+      {paid&&item.invitationId&&item.productionStatus!=="CANCELLED"&&<ManualOrderEditor key={item.id} order={item} onChanged={resource.reload}
+        onPublish={canPublish?()=>setDialog({kind:"publish"}):null}/>}
+
+      <Panel title="Undangan" actions={item.publicUrl?<Badge tone="green">Terbit</Badge>:null}>
         <div className="ta-live-stack">
+          {item.publicUrl&&<div className="ta-live-banner" role="status">
+            <p><strong>Link undangan:</strong> <a className="ta-inline-link" href={item.publicUrl} target="_blank" rel="noreferrer">{item.publicUrl}</a></p>
+            <div className="ta-record-actions">
+              <a className="ta-btn ta-btn-primary" href={item.publicUrl} target="_blank" rel="noreferrer">Buka undangan</a>
+              <CopyButton value={item.publicUrl} label="Salin link"/>
+              <a className="ta-btn ta-btn-outline" href={sendLink} target="_blank" rel="noreferrer">Kirim link via WhatsApp</a>
+            </div></div>}
           <KeyValues items={[
             ["Undangan",item.invitationId?<ActionLink key="inv" variant="ghost" href={adminHref("invitations",item.invitationId)}>{item.slug??"Draf (belum terbit)"}</ActionLink>:"Dibuat setelah pembayaran diverifikasi"],
-            ["Batas aktivasi",formatDate(item.activationDeadline)],["Persetujuan pelanggan",item.approvedAt
-              ?formatDate(item.approvedAt)+" · "+(item.approvedByName??"admin")+(item.approvalNote?" — "+item.approvalNote:""):"Belum dicatat"],
-            ["Terbit",formatDate(item.firstPublishedAt)],["Berakhir",formatDate(item.expiredAt)],
+            ["Batas aktivasi",formatDate(item.activationDeadline)],["Terbit",formatDate(item.firstPublishedAt)],["Berakhir",formatDate(item.expiredAt)],
+            ["Persetujuan pelanggan",item.approvedAt
+              ?formatDate(item.approvedAt)+" · "+(item.approvedByName??"admin")+(item.approvalNote?" — "+item.approvalNote:""):"Tidak dicatat (opsional)"],
           ]}/>
-          {paid&&open&&item.linkedEmail&&<p className="ta-live-banner" role="note"><Badge tone="teal">Akun tertaut</Badge> Pelanggan juga dapat
-            mengisi undangan ini dari dasbornya. Perubahan dari dua sisi dijaga nomor revisi; muat ulang bila ada konflik.</p>}
-          {["READY_FOR_REVIEW","REVISION","READY_TO_PUBLISH"].includes(item.productionStatus)&&<ReviewLink order={item}/>}
-          {paid&&<div className="ta-record-actions">
-            {(steps[item.productionStatus]??[]).map(step=><Button key={step[0]} variant={step[2]?"primary":undefined}
-              onClick={()=>setDialog({kind:"advance",step})}>{step[1]}</Button>)}
-            {(item.productionStatus==="READY_TO_PUBLISH"||(item.productionStatus==="PUBLISHED"&&!item.isPublished))&&
-              <Button variant="primary" onClick={()=>setDialog({kind:"publish"})}>{item.productionStatus==="PUBLISHED"?"Terbitkan ulang":"Terbitkan"}</Button>}
-            {item.publicUrl&&<><ActionLink href={item.publicUrl} target="_blank" rel="noreferrer">Buka undangan</ActionLink>
-              <CopyButton value={item.publicUrl} label="Salin link"/>
-              <ActionLink href={sendLink} target="_blank" rel="noreferrer">Kirim link via WhatsApp</ActionLink></>}
-          </div>}
+          {canPublish&&<div className="ta-record-actions"><Button variant="primary" onClick={()=>setDialog({kind:"publish"})}>
+            {item.productionStatus==="PUBLISHED"?"Terbitkan ulang":"Terbitkan"}</Button></div>}
+          {paid&&open&&<ReviewLink order={item}/>}
+          {paid&&open&&(steps[item.productionStatus]??[]).length>0&&<details className="ta-live-details">
+            <summary>Langkah tinjauan pelanggan (opsional)</summary>
+            <div className="ta-record-actions">{(steps[item.productionStatus]??[]).map(step=><Button key={step[0]}
+              onClick={()=>setDialog({kind:"advance",step})}>{step[1]}</Button>)}</div>
+          </details>}
         </div>
       </Panel>
-
-      {paid&&item.invitationId&&item.productionStatus!=="CANCELLED"&&<ManualOrderEditor key={item.id} order={item} onChanged={resource.reload}/>}
 
       <Panel title="Riwayat">{item.events.length?<DataTable rows={item.events} columns={[
         {label:"Kejadian",render:event=>eventLabels[event.eventType]??event.eventType},

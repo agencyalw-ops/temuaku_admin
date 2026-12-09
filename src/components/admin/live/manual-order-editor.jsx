@@ -98,7 +98,7 @@ function MediaField({ field, ids, media, limits, disabled, busy, onUpload, onRem
   </div>;
 }
 
-export function ManualOrderEditor({ order, onChanged }) {
+export function ManualOrderEditor({ order, onChanged, onPublish }) {
   const path = "manual-orders/" + order.id;
   const editor = useAdminResource(path + "/editor");
   const mediaList = useAdminResource(path + "/media");
@@ -171,8 +171,10 @@ export function ManualOrderEditor({ order, onChanged }) {
       event.preventDefault();
       if (await op.execute(() => save())) { notify("Isi undangan disimpan."); reload(); }
     }}>
-      {!state.writable && <p className="ta-live-banner" role="note"><Badge tone="gray">Hanya baca</Badge> Isi undangan dapat diubah saat status produksi
-        Dikerjakan atau Revisi.</p>}
+      {!state.writable && <p className="ta-live-banner" role="note"><Badge tone="gray">Hanya baca</Badge> Isi undangan ini tidak dapat diubah lagi
+        (pesanan dibatalkan atau masa simpan undangan berakhir).</p>}
+      {state.writable && order.productionStatus === "PUBLISHED" && <p className="ta-live-banner" role="note"><Badge tone="green">Terbit</Badge> Perubahan
+        yang disimpan langsung tampil di link undangan.</p>}
       <div className="ta-form-grid">
         {contentFields.map(field => <FieldInput key={field.key} field={field} value={values[field.key]} disabled={disabled}
           error={issues["personalization." + field.key]} onChange={value => set(field.key, value)}/>)}
@@ -190,7 +192,13 @@ export function ManualOrderEditor({ order, onChanged }) {
       <div className="ta-form-actions">
         <a className="ta-btn ta-btn-outline" href={"/api/admin/" + path + "/preview"} target="_blank" rel="noreferrer">Pratinjau</a>
         {dirty && <Button disabled={op.busy} onClick={() => setDraft(null)}>Batalkan perubahan</Button>}
-        <Button type="submit" variant="primary" disabled={disabled || !dirty}>{op.busy ? "Menyimpan…" : "Simpan"}</Button>
+        <Button type="submit" variant={onPublish ? undefined : "primary"} disabled={disabled || !dirty}>{op.busy ? "Menyimpan…" : "Simpan"}</Button>
+        {onPublish && <Button variant="primary" disabled={op.busy || !state.writable} onClick={async () => {
+          // Unsaved edits are saved first so the published page shows exactly what is on screen.
+          if (dirty && !await op.execute(() => save())) return;
+          if (dirty) reload();
+          onPublish();
+        }}>{dirty ? "Simpan & terbitkan" : "Terbitkan"}</Button>}
       </div>
       <small className="ta-muted">Pratinjau menampilkan isi yang sudah disimpan.</small>
     </form>

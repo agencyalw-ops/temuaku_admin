@@ -58,7 +58,8 @@ test("admin API integration on PostgreSQL", async t=>{
     "migrations/20261207000000_business_policies/migration.sql","migrations/20261208000000_voucher_checkout/migration.sql",
     "migrations/20261209000000_admin_operations/migration.sql",
   "migrations/20261210000000_security_hardening/migration.sql", "migrations/20261211000000_user_accounts/migration.sql", "migrations/20261212000000_user_backend_schema/migration.sql", "migrations/20261213000000_user_publication/migration.sql", "migrations/20261214000000_template_preview_shots/migration.sql", "migrations/20261215000000_template_sample_photos/migration.sql", "migrations/20261216000000_mobile_featured/migration.sql", "migrations/20261217000000_profile_phone/migration.sql", "migrations/20261218000000_cart_and_retry/migration.sql",
-    "migrations/20261219000000_assisted_orders/migration.sql", "migrations/20261220000000_manual_order_media/migration.sql"]){
+    "migrations/20261219000000_assisted_orders/migration.sql", "migrations/20261220000000_manual_order_media/migration.sql",
+    "migrations/20261221000000_manual_order_quick_publish/migration.sql"]){
     await db.exec(await readFile(new URL("../prisma/"+filename,import.meta.url),"utf8"));
   }
   for(const [actor,role] of [[admin,"SUPER_ADMIN"],[customer,"USER"]]){

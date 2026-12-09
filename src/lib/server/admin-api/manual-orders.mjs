@@ -3,16 +3,18 @@
 // exact-amount manual payment with one-use receipts, exactly one draft invitation, production transitions with a
 // recorded customer approval, publication through the shared publish_invitation. This module validates input, maps
 // database errors to API errors, keeps idempotency for order creation and writes the audit log.
+import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { merchantReference } from "../user-api/checkout.mjs";
 import { attachedMedia, editorState, loadManifest, validateContent } from "../user-api/editor.mjs";
 import { UserError, userErrorStatus } from "../user-api/http.mjs";
 import { withIdempotency } from "../user-api/idempotency.mjs";
-import { invitationActions, invitationSelect } from "../user-api/invitations.mjs";
+import { coupleNames, invitationActions, invitationSelect } from "../user-api/invitations.mjs";
 import { createMediaService, mediaCompleteInput, mediaSessionInput } from "../user-api/media.mjs";
 import { engineInvitation, mediaResolver, reviewStates } from "../user-api/public-invitation.mjs";
 import { readOrderSettings } from "../user-api/order-settings.mjs";
 import { normalizePhone } from "../user-api/phone.mjs";
+import { slugBase } from "../user-api/slug.mjs";
 import { ApiError } from "./http.mjs";
 import { audit, camelRow, pageQuery } from "./db.mjs";
 
@@ -65,8 +67,17 @@ export const manualOrderSchemas = {
   mediaComplete: mediaCompleteInput,
 };
 
-// Production states in which the admin may change the invitation content and media.
-const editingStates = ["IN_PROGRESS", "REVISION"];
+// Owner decision (2026-12-08): once paid, the admin may edit (also after publication, changes go live) and publish
+// directly; the review steps are optional. Only a cancelled order is closed.
+const closedStates = ["CANCELLED"];
+
+// Public slug of a WhatsApp order: a readable part (given by the admin, else the couple names, else the contact) and a
+// random code, e.g. "rina-arka-7k3p9x". The database keeps the first slug for good and re-checks reserved words.
+const alphabet = "abcdefghijkmnpqrstuvwxyz23456789";
+export function manualSlug(text) {
+  const code = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join("");
+  return slugBase(text).slice(0, 50).replace(/-+$/, "") + "-" + code;
+}
 
 // One row per WhatsApp order with its payment and production state. EXPIRED is read from the invitation.
 const listSource = `(SELECT m.order_id AS id, o.merchant_order_ref AS reference, c.display_name AS contact_name,
@@ -147,8 +158,8 @@ export function createManualOrderApi({ secured, publicUrl = slug => "/" + slug, 
   }
 
   function assertWritable(row) {
-    if (!editingStates.includes(row.production_status)) {
-      throw new ApiError(409, "INVALID_STATE", "Isi undangan dapat diubah saat status produksi Dikerjakan atau Revisi.");
+    if (closedStates.includes(row.production_status)) {
+      throw new ApiError(409, "INVALID_STATE", "Pesanan sudah dibatalkan; isi undangan tidak dapat diubah.");
     }
     const { actions } = invitationActions(row);
     if (!actions.edit.allowed) throw new ApiError(409, "INVALID_STATE", actions.edit.message);
@@ -156,7 +167,7 @@ export function createManualOrderApi({ secured, publicUrl = slug => "/" + slug, 
 
   async function editor(db, id) {
     const row = await manualInvitation(db, id);
-    return { ...await editorState(db, row), productionStatus: row.production_status, writable: editingStates.includes(row.production_status) };
+    return { ...await editorState(db, row), productionStatus: row.production_status, writable: !closedStates.includes(row.production_status) && invitationActions(row).actions.edit.allowed };
   }
 
   // Media calls go through the customer pipeline with the admin as uploader. id: the order id.
@@ -282,11 +293,18 @@ export function createManualOrderApi({ secured, publicUrl = slug => "/" + slug, 
     publish: (actor, id, input) => run(actor, async db => {
       // Same completeness rules as the customer editor: required fields, media and bundle limits.
       const { rows: [invitation] } = await db.query(invitationSelect + " WHERE i.initial_order_id=$1", [id]);
+      let base = null;
       if (invitation) {
         const { completeness } = await editorState(db, invitation);
         if (!completeness.ready) throw new ApiError(422, "INCOMPLETE_CONTENT", "Isi undangan belum lengkap untuk diterbitkan.", completeness.issues);
+        if (!invitation.slug) {
+          const { rows: [contact] } = await db.query(
+            "SELECT c.display_name FROM public.manual_orders m JOIN public.order_contacts c ON c.id=m.contact_id WHERE m.order_id=$1", [id]);
+          const names = coupleNames(invitation.personalization);
+          base = manualSlug(input.slug || (names.length ? names.join(" ") : contact?.display_name));
+        }
       }
-      await db.query("SELECT public.publish_manual_order($1,$2,$3,$4)", [actor, id, input.version, input.slug || null]);
+      await db.query("SELECT public.publish_manual_order($1,$2,$3,$4)", [actor, id, input.version, base]);
       const result = await detail(db, id);
       await audit(db, actor, "PUBLISH_MANUAL_ORDER", "order", id, { after: { slug: result.slug } });
       return result;
@@ -336,7 +354,7 @@ export function createManualOrderApi({ secured, publicUrl = slug => "/" + slug, 
       if (!reviewTokens || !reviewUrl) throw new ApiError(503, "SERVICE_UNAVAILABLE", "Tautan pratinjau belum dikonfigurasi.");
       const row = await manualInvitation(db, id);
       if (!reviewStates.includes(row.production_status)) {
-        throw new ApiError(409, "INVALID_STATE", "Tautan pratinjau dibuat saat pesanan menunggu tinjauan pelanggan.");
+        throw new ApiError(409, "INVALID_STATE", "Tautan pratinjau tersedia sampai undangan terbit; setelah terbit gunakan link undangan.");
       }
       const { token, expiresAt } = reviewTokens.issue(row.id, id);
       await audit(db, actor, "CREATE_MANUAL_REVIEW_LINK", "order", id, { after: { expiresAt } });

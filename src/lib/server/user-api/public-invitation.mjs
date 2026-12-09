@@ -173,9 +173,9 @@ export function createPreviewHandler({ transact, engine, previewTokens, frameAnc
 }
 
 // Assisted Order PRD v1.4 §4 step 7: the review link an admin sends to a WhatsApp customer (who may have no account).
-// Signed with its own key, valid for 72 hours, and only while the order waits for the customer's review, a revision or
-// publication: moving the order back to "in progress", cancelling or publishing it closes the link.
-export const reviewStates = ["READY_FOR_REVIEW", "REVISION", "READY_TO_PUBLISH"];
+// Signed with its own key, valid for 72 hours, and only while the paid invitation is not published yet: publishing or
+// cancelling the order closes the link (the public link replaces it).
+export const reviewStates = ["NEW", "IN_PROGRESS", "READY_FOR_REVIEW", "REVISION", "READY_TO_PUBLISH"];
 
 export function createReviewTokens(env) {
   const base = env.USER_PREVIEW_SECRET || createHmac("sha256", env.SUPABASE_SECRET_KEY).update("temuaku-preview-v1").digest("hex");
