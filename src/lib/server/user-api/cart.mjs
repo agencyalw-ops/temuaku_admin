@@ -5,7 +5,6 @@
 // while the customer was paying (revision, see payments.mjs). Only the owner's cart is ever read or changed.
 import { z } from "zod";
 import { readJson } from "../admin-api/http.mjs";
-import { buckets } from "../storage/config.mjs";
 import { publicImageUrl } from "./catalog.mjs";
 import { UserError, created, ok, route } from "./http.mjs";
 
@@ -131,9 +130,7 @@ export async function cartView(db, userId, storageOrigin) {
        t.slug, t.name AS template_name, b.name AS bundle_name,
        coalesce(x.id IS NOT NULL AND tb.is_active AND b.is_active, false) AS available,
        coalesce(tb.price_override, b.price) AS price,
-       (SELECT i.object_key FROM public.template_versions v JOIN public.template_images i
-          ON i.template_version_id = v.id AND i.slot = v.thumbnail_slot AND i.bucket = '${buckets.images}'
-        WHERE v.id = x.version_id) AS thumbnail_key,
+       public.version_thumbnail_key(x.version_id) AS thumbnail_key,
        (SELECT s.object_key FROM public.template_preview_shots s WHERE s.template_version_id = x.version_id) AS preview_key
      FROM public.cart_items ci
      JOIN public.carts c ON c.id = ci.cart_id AND c.user_id = $1

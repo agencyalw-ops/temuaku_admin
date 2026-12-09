@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 import { parse } from "parse5";
 import { PGlite } from "@electric-sql/pglite";
@@ -237,8 +237,10 @@ test("renderer fails safely for missing, tampered, and unsafe objects", async ()
 test("loads the engine snapshot with checksums from PostgreSQL and checks the admin role", async t => {
   const db = new PGlite();
   t.after(() => db.close());
-  for (const path of ["shadow-auth.sql", "migrations/20261204000000_admin_foundation/migration.sql",
-    "migrations/20261204010000_storage_lifecycle/migration.sql", "migrations/20261204020000_template_engine_digests/migration.sql"]) {
+  // Every migration: the snapshot reads tables added later (photo library).
+  const migrations = (await readdir(new URL("../prisma/migrations/", import.meta.url), { withFileTypes: true }))
+    .filter(entry => entry.isDirectory()).map(entry => "migrations/" + entry.name + "/migration.sql").sort();
+  for (const path of ["shadow-auth.sql", ...migrations]) {
     await db.exec(await readFile(new URL("../prisma/" + path, import.meta.url), "utf8"));
   }
   for (const [id, role] of [[ids.admin, "SUPER_ADMIN"], [ids.customer, "USER"]]) {
@@ -285,4 +287,54 @@ test("sample photos stand in for empty customer photos in preview and demo only;
   f.version.assets = [{ ...f.version.assets[0], key: prefix + "samples/groom_name.webp" }];
   f.version.checksum = "tampered";
   await assert.rejects(f.engine.preview(ids.admin, ids.version), allowedCode("INVALID_PACKAGE"));
+});
+
+test("photo library: folder photos replace the version's copies, are checksum-verified and change the cache key", async () => {
+  const f = fixture();
+  const publicUrl = key => origin + "/storage/v1/object/public/template-images/" + key;
+  const libraryPhoto = contents => {
+    const sum = checksum(Buffer.from(contents));
+    const key = "photo-library/" + sum.slice(0, 32) + ".webp";
+    f.put(buckets.images, key, contents, "image/webp");
+    return { bucket: buckets.images, key, mime: "image/webp", checksum: sum };
+  };
+  const couple = libraryPhoto("couple-photo");
+  // An own sample photo that the folder overrides: it must not even be downloaded.
+  const ownSample = prefix + "samples/bride_photo.webp";
+  f.version.assets = [{ type: "SAMPLE_PHOTO", bucket: buckets.images, key: ownSample, mime: "image/webp",
+    checksum: f.put(buckets.images, ownSample, "own-sample", "image/webp") }];
+  f.version.folder_photos = [{ role: "image_1", ...couple }, { role: "bride_photo", ...couple }, { role: "image_3", ...couple }];
+  const demo = (await f.engine.demo(ids.version)).html;
+  assert.ok(demo.includes(publicUrl(couple.key)), "folder photo rendered");
+  assert.equal(demo.includes("image-01.webp"), false, "own design image replaced");
+  assert.equal(demo.includes("samples/bride_photo"), false, "own sample replaced");
+  assert.equal(f.fetches.get(buckets.images + "/" + prefix + "image-01.webp") ?? 0, 0);
+  assert.equal(f.fetches.get(buckets.images + "/" + ownSample) ?? 0, 0);
+  // A real invitation that keeps the default design image shows the folder photo as well.
+  assert.ok((await f.publicRender({ slug: "wedding" })).html.includes(publicUrl(couple.key)));
+
+  // The version may drop its own copy of a slot the folder provides; without the folder it is incomplete.
+  f.version.images = [];
+  assert.ok((await f.engine.demo(ids.version)).html.includes(publicUrl(couple.key)));
+  f.version.folder_photos = [{ role: "bride_photo", ...couple }];
+  f.version.checksum = "without-slot";
+  await assert.rejects(f.engine.demo(ids.version), allowedCode("INVALID_PACKAGE"));
+
+  // Same version checksum, new folder photo: the cache key follows the folder, so the new photo shows at once.
+  const fresh = libraryPhoto("new-couple-photo");
+  f.version.checksum = "immutable-version";
+  f.version.folder_photos = [{ role: "image_1", ...couple }];
+  assert.ok((await f.engine.demo(ids.version)).html.includes(publicUrl(couple.key)));
+  f.version.folder_photos = [{ role: "image_1", ...fresh }];
+  const replaced = (await f.engine.demo(ids.version)).html;
+  assert.ok(replaced.includes(publicUrl(fresh.key)));
+  assert.equal(replaced.includes(publicUrl(couple.key)), false);
+
+  // Tampered rows are refused: wrong checksum, a key outside the library, an unknown role.
+  f.version.folder_photos = [{ role: "image_1", ...fresh, checksum: couple.checksum }];
+  await assert.rejects(f.engine.demo(ids.version), allowedCode("INVALID_PACKAGE"));
+  f.version.folder_photos = [{ role: "image_1", ...fresh, key: prefix + "image-01.webp" }];
+  await assert.rejects(f.engine.demo(ids.version), allowedCode("INVALID_PACKAGE"));
+  f.version.folder_photos = [{ role: "cover", ...fresh }];
+  await assert.rejects(f.engine.demo(ids.version), allowedCode("INVALID_PACKAGE"));
 });

@@ -1,6 +1,6 @@
 export const adminGroups = [
   { title: "Ikhtisar", items: [["", "Dashboard", "LayoutDashboard"]] },
-  { title: "Produk", items: [["templates", "Template", "PanelsTopLeft"], ["categories", "Kategori", "Tags"], ["bundles", "Paket & Harga", "Package"]] },
+  { title: "Produk", items: [["templates", "Template", "PanelsTopLeft"], ["photo-folders", "Foto Dasar", "Images"], ["categories", "Kategori", "Tags"], ["bundles", "Paket & Harga", "Package"]] },
   { title: "Bisnis", items: [["invitations", "Undangan", "Mail"], ["orders", "Pesanan", "ShoppingBag"], ["manual-orders", "Pesanan WhatsApp", "MessageCircle"], ["payments", "Pembayaran", "CreditCard"], ["refunds", "Refund", "RotateCcw"], ["customers", "Pelanggan", "UsersRound"]] },
   { title: "Pemasaran", items: [["vouchers", "Voucher", "TicketPercent"], ["content", "Banner & Konten", "Image"]] },
   { title: "Sistem", items: [["reports", "Laporan", "ChartNoAxesCombined"], ["storage", "Penyimpanan", "Database"], ["audit-logs", "Log Audit", "ListChecks"], ["settings", "Pengaturan", "Settings"]] },

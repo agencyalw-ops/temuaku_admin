@@ -4,7 +4,7 @@ import { cookieAccessToken } from "../admin-auth/session";
 import { requestOrigin } from "../admin-auth/client";
 import { engineServices } from "../templates/engine";
 import { getTemplateDraftService } from "../templates";
-import { capturePreviewAfterPublish } from "../templates/preview-shots-runtime";
+import { capturePreviewAfterPublish, capturePreviewsAfterPhotoChange } from "../templates/preview-shots-runtime";
 import { readStorageLimits } from "../storage/config.mjs";
 import { postgresTransaction, requireStorageAdmin, storagePool } from "../storage/postgres.mjs";
 import { createUploadService } from "../storage/sessions.mjs";
@@ -18,6 +18,7 @@ import { createVersionApi } from "./versions.mjs";
 import { createVoucherApi } from "./vouchers.mjs";
 import { createBusinessApi } from "./business.mjs";
 import { createManualOrderApi } from "./manual-orders.mjs";
+import { createPhotoFolderApi } from "./photo-folders.mjs";
 import { customerMediaLimits } from "../user-api/media.mjs";
 import { createReviewTokens, customerOrigin } from "../user-api/public-invitation.mjs";
 import { createAdminRoutes } from "./routes.mjs";
@@ -51,9 +52,11 @@ function api() {
         catalog,assets,workflow,versions,vouchers:createVoucherApi({secured}),business:createBusinessApi({secured,publicUrl:slug=>invitationBase+"/"+slug}),
         manualOrders:createManualOrderApi({secured,publicUrl:slug=>invitationBase+"/"+slug,storage,mediaLimits:customerMediaLimits(limits),
           engine,reviewTokens:createReviewTokens(env),reviewUrl:token=>invitationBase+"/api/review/"+token}),engine,
+        photoFolders:createPhotoFolderApi({secured,storage}),
         invalidateCatalog:()=>revalidateTag("published-catalog","max"),
         // Catalog card image: mobile screenshot of the new version's demo, taken after the response.
         onPublished:capturePreviewAfterPublish,
+        onPhotosChanged:capturePreviewsAfterPhotoChange,
       }),
     };
   }

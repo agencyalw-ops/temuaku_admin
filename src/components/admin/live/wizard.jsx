@@ -40,6 +40,8 @@ function NewDraft({ categories, advance }) {
   </Panel>;
 }
 
+const withFolder=(own,fromFolder,key)=>[...fromFolder,...own.filter(row=>!fromFolder.some(item=>item[key]===row[key]))];
+
 function DraftEditor({ template, version, resource, categories, requested }) {
   const router=useRouter();
   const notify=useFeedback();
@@ -47,6 +49,13 @@ function DraftEditor({ template, version, resource, categories, requested }) {
   const sections=useAdminResource(base+"/sections");
   const images=useAdminResource(base+"/images");
   const samples=useAdminResource(base+"/samples");
+  // Photo library: the template's folder fills design slots and sample photos (and wins over the version's own copy).
+  const folder=useAdminResource(template.photoFolderId?"photo-folders/"+template.photoFolderId:null);
+  const folderPhotos=folder.data?.photos??[];
+  const slotImages=withFolder(images.data??[],folderPhotos.filter(photo=>/^image_[1-3]$/.test(photo.role))
+    .map(photo=>({slot:Number(photo.role.slice(6)),url:photo.url,fromFolder:true})),"slot");
+  const sampleRows=withFolder(samples.data??[],folderPhotos.filter(photo=>!photo.role.startsWith("image_"))
+    .map(photo=>({field:photo.role,url:photo.url,fromFolder:true})),"field");
   const uploadSession=useAdminResource(base+"/upload-session");
   const bundles=useAdminResource("bundles?limit=100&sort=name");
   const editor=useAdminResource(base+"/editor-state");
@@ -179,10 +188,10 @@ function DraftEditor({ template, version, resource, categories, requested }) {
         <SectionsStep base={base} sections={sections.data??[]} context={context} next={()=>advance(3)}/>
       </ResourceState></ResourceState>}
       {stage===3&&<ResourceState resource={uploadSession}><ResourceState resource={images}><ResourceState resource={editor}>
-        <ImagesStep base={base} images={images.data??[]} samples={samples.data??[]} manifest={version.manifest} thumbnail={thumbnail} select={chooseThumbnail} context={context} next={()=>advance(4)}/>
+        <ImagesStep base={base} images={slotImages} samples={sampleRows} manifest={version.manifest} thumbnail={thumbnail} select={chooseThumbnail} context={context} next={()=>advance(4)}/>
       </ResourceState></ResourceState></ResourceState>}
       {stage===4&&<ResourceState resource={uploadSession}><ResourceState resource={sections}><ResourceState resource={images}><ResourceState resource={bundles}><ResourceState resource={editor}>
-        <ConfigStep template={template} version={version} sections={sections.data??[]} images={images.data??[]} thumbnail={thumbnail}
+        <ConfigStep template={template} version={version} sections={sections.data??[]} images={slotImages} thumbnail={thumbnail}
           context={context} base={base} bundles={bundles.data??[]} prepared={manifestText} editManifest={editManifest} next={()=>advance(5)}/>
       </ResourceState></ResourceState></ResourceState></ResourceState></ResourceState>}
       {stage===5&&<div className="ta-live-stack">

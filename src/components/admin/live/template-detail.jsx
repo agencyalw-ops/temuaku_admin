@@ -12,6 +12,7 @@ import {
 import { TemplateActions } from "./products";
 import { AuditEntries } from "./operations";
 import { LivePreview } from "./preview";
+import { TemplatePhotoFolder } from "./photo-folders";
 
 export const metadataSchema=z.object({
   name:inputText,slug:inputSlug,description:inputDescription.pipe(z.string().min(1,"Isi deskripsi template.")),categoryId:z.uuid(),
@@ -143,6 +144,7 @@ function TemplateRecord({ row, reload }) {
         </div>},
       ]}/> : <Empty title="Belum ada versi"/>}
     </Panel>
+    <TemplatePhotoFolder template={row} reload={reload}/>
     <Panel title="Paket" actions={editable&&<Button onClick={()=>setDialog("bundles")}>Tetapkan paket</Button>}>
       {row.bundles.some(item=>item.isActive) ? <DataTable rows={row.bundles.filter(item=>item.isActive)} columns={[
         {label:"Paket",render:item=>item.name},

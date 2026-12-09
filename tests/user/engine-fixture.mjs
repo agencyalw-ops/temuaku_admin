@@ -81,8 +81,9 @@ export function templateFixture() {
   });
   return {
     engine, storage, objects, signatures, put,
-    register(id, status = "PUBLISHED") {
-      versions.set(id, { ...base, id, status });
+    // extra: snapshot overrides, e.g. folder_photos (photo library) or images.
+    register(id, status = "PUBLISHED", extra = {}) {
+      versions.set(id, { ...base, id, status, ...extra });
       return id;
     },
   };

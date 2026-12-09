@@ -23,6 +23,18 @@ export function previewShots() {
   return shots;
 }
 
+// Photo library change: the affected templates' shots were dropped; shoot them again after the response (bounded so
+// the function ends in time). The worker step "previews" fills whatever is left.
+export function capturePreviewsAfterPhotoChange(versionIds) {
+  after(async () => {
+    try {
+      await previewShots().captureVersions(versionIds, Date.now() + 45_000);
+    } catch (error) {
+      createLogger("preview-shots").error("preview shots after photo change failed", { versions: versionIds.length, message: error?.message });
+    }
+  });
+}
+
 // Best effort after the publish response: the worker step "previews" retries anything this misses.
 export function capturePreviewAfterPublish(versionId) {
   after(async () => {

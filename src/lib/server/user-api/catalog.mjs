@@ -46,9 +46,7 @@ function previewSrcSet(row, publicImage) {
 export function createCatalogQueries({ db, storageOrigin }) {
   const publicImage = key => publicImageUrl(storageOrigin, key);
   const columns = `x.id, x.slug, x.name, x.description, x.version_id, x.published_at, c.slug AS category_slug, c.name AS category_name,
-    (SELECT i.object_key FROM public.template_versions v JOIN public.template_images i
-       ON i.template_version_id = v.id AND i.slot = v.thumbnail_slot AND i.bucket = '${buckets.images}'
-     WHERE v.id = x.version_id) AS thumbnail_key,
+    public.version_thumbnail_key(x.version_id) AS thumbnail_key,
     (SELECT s.object_key FROM public.template_preview_shots s WHERE s.template_version_id = x.version_id) AS preview_key,
     (SELECT s.width FROM public.template_preview_shots s WHERE s.template_version_id = x.version_id) AS preview_width,
     (SELECT s.small_key FROM public.template_preview_shots s WHERE s.template_version_id = x.version_id) AS preview_small_key,

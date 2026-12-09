@@ -62,6 +62,34 @@ export async function readJson(request, schema, { optional = false, limit = 128 
   return schema.parse(input);
 }
 
+// Raw image body (photo library uploads: the browser sends one JPEG, PNG or WebP, already scaled down).
+const imageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+export async function readImage(request, { limit = 4 * 1024 * 1024 } = {}) {
+  const type = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (!imageTypes.has(type)) throw new ApiError(415, "INVALID_CONTENT_TYPE", "Kirim foto JPG, PNG, atau WebP.");
+  if (Number(request.headers.get("content-length")) > limit) throw new ApiError(413, "BODY_TOO_LARGE", "Ukuran foto melewati batas.");
+  if (!request.body) throw new ApiError(400, "BODY_REQUIRED", "Foto diperlukan.");
+  const reader = request.body.getReader();
+  const chunks = [];
+  let received = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      received += value.byteLength;
+      if (received > limit) {
+        await reader.cancel();
+        throw new ApiError(413, "BODY_TOO_LARGE", "Ukuran foto melewati batas.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (!received) throw new ApiError(400, "BODY_REQUIRED", "Foto diperlukan.");
+  return { bytes: Buffer.concat(chunks, received), mimeType: type };
+}
+
 export function convertError(error) {
   if (error instanceof ApiError) return error;
   if (error instanceof ZodError) {

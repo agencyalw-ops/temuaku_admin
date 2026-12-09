@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { ApiError, jsonData, readJson } from "./http.mjs";
+import { ApiError, jsonData, readImage, readJson } from "./http.mjs";
 import * as schemas from "./schemas.mjs";
 import { orderSettingsInput } from "../user-api/order-settings.mjs";
 import { manualOrderSchemas as manual } from "./manual-orders.mjs";
+import { photoFolderSchemas as folders, photoRole } from "./photo-folders.mjs";
 
 const imageSlot = z.string().regex(/^[1-3]$/).transform(Number);
-const paramSchemas = { slot: imageSlot, field: schemas.sampleField };
+const paramSchemas = { slot: imageSlot, field: schemas.sampleField, role: photoRole };
 const requestKey = z.string().min(1).max(100).regex(/^[a-zA-Z0-9_-]+$/);
 
 function query(request, schema) {
@@ -22,7 +23,16 @@ function route(method, pattern, handler) {
   return { method, parts:pattern.split("/"), handler };
 }
 
-export function createAdminRoutes({ catalog, assets, workflow, versions, vouchers, business, manualOrders, engine, invalidateCatalog = () => {}, onPublished = () => {} }) {
+export function createAdminRoutes({
+  catalog, assets, workflow, versions, vouchers, business, manualOrders, photoFolders, engine,
+  invalidateCatalog = () => {}, onPublished = () => {}, onPhotosChanged = () => {},
+}) {
+  // A photo library change shows on the catalog and in the demos of every template using the folder.
+  const photosChanged = data => {
+    invalidateCatalog();
+    if (data.refreshVersionIds?.length) onPhotosChanged(data.refreshVersionIds);
+    return success(data.folder ?? { templateId: data.templateId, photoFolderId: data.photoFolderId });
+  };
   const routes = [
     route("GET","dashboard",async ({actor}) => success({...await catalog.dashboard(actor),business:await business.metrics(actor)})),
     route("GET","templates",async ({actor,request}) => listResult(await catalog.listTemplates(actor,query(request,schemas.templateList)))),
@@ -56,6 +66,21 @@ export function createAdminRoutes({ catalog, assets, workflow, versions, voucher
       invalidateCatalog();
       return success(data);
     }),
+    ...(photoFolders ? [
+      route("PUT","templates/:id/photo-folder",async ({actor,id,request}) =>
+        photosChanged(await photoFolders.assign(actor,id,await readJson(request,folders.assign)))),
+      route("GET","photo-folders",async ({actor}) => success(await photoFolders.list(actor))),
+      route("POST","photo-folders",async ({actor,request}) => created(await photoFolders.create(actor,await readJson(request,folders.create)))),
+      route("GET","photo-folders/:id",async ({actor,id}) => success(await photoFolders.detail(actor,id))),
+      route("PATCH","photo-folders/:id",async ({actor,id,request}) => success(await photoFolders.rename(actor,id,await readJson(request,folders.rename)))),
+      route("DELETE","photo-folders/:id",async ({actor,id}) => success(await photoFolders.remove(actor,id))),
+      route("PUT","photo-folders/:id/photos/:role",async ({actor,id,role,request}) =>
+        photosChanged(await photoFolders.putPhoto(actor,id,role,await readImage(request)))),
+      route("POST","photo-folders/:id/photos/:role/copy",async ({actor,id,role,request}) =>
+        photosChanged(await photoFolders.copyPhoto(actor,id,role,await readJson(request,folders.copy)))),
+      route("DELETE","photo-folders/:id/photos/:role",async ({actor,id,role}) =>
+        photosChanged(await photoFolders.deletePhoto(actor,id,role))),
+    ] : []),
     route("PUT","templates/:id/bundles",async ({actor,id,request}) => {
       const data=await catalog.assignBundles(actor,id,await readJson(request,schemas.bundles));
       invalidateCatalog();

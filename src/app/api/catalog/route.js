@@ -21,9 +21,7 @@ export async function GET(request) {
       name:query.featured ? "x.position" : "lower(x.name)",date:"x.published_at",
       search:query.featured ? undefined : "concat_ws(' ',x.name,x.slug,x.description)",
       columns:`x.*,
-        (SELECT i.object_key FROM public.template_versions v JOIN public.template_images i
-         ON i.template_version_id=v.id AND i.slot=v.thumbnail_slot AND i.bucket='template-images'
-         WHERE v.id=x.version_id) AS thumbnail_key,
+        public.version_thumbnail_key(x.version_id) AS thumbnail_key,
         (SELECT min(coalesce(tb.price_override,b.price))::text FROM public.template_bundles tb JOIN public.bundles b ON b.id=tb.bundle_id
          WHERE tb.template_id=x.id AND tb.is_active AND b.is_active) AS starting_price`,
       translate:row=>{

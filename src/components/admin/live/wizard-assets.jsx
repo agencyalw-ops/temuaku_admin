@@ -126,14 +126,15 @@ function SampleCard({ field, sample, base, context }) {
   const source=sample?.url??sample?.previewUrl;
   return <article className="ta-wizard-section">
     <div className="ta-live-controls"><strong>{field.label??field.key}</strong><Badge>Opsional</Badge>
-      <Badge tone={sample?"green":"gray"}>{sample?"Terisi":"Kosong"}</Badge></div>
+      <Badge tone={sample?"green":"gray"}>{sample?"Terisi":"Kosong"}</Badge>{sample?.fromFolder&&<Badge tone="teal">Folder foto dasar</Badge>}</div>
     <FileProgress progress={context.progress?.kind==="sample"&&context.progress.field===field.key?context.progress:null} label={field.label??field.key}/>
     <div className="ta-live-thumb">
       {source?<Image src={source} alt={"Contoh "+(field.label??field.key)} fill unoptimized sizes="256px"/>
         :<span className="ta-muted">{sample?"Pratinjau tidak tersedia":"Belum ada foto contoh"}</span>}
     </div>
     <div className="ta-live-controls"><code>{"{{"+field.key+"}}"}</code></div>
-    {!context.fileLocked&&<>
+    {sample?.fromFolder&&<p className="ta-muted">Diisi folder foto dasar template. Ganti fotonya di menu Foto Dasar.</p>}
+    {!context.fileLocked&&!sample?.fromFolder&&<>
       <FileUpload label={(sample?"Ganti":"Upload")+" foto contoh"} accept="image/png,image/jpeg,image/webp"
         disabled={context.op.busy||context.waitingSession}
         onChange={([file])=>context.upload(file,{kind:"sample",field:field.key,mimeType:mimeFor(file)},field.label??field.key)}/>
@@ -176,7 +177,7 @@ export function ImagesStep({ images, samples, manifest, thumbnail, select, base,
           return <article key={slot} className="ta-wizard-section">
             <div className="ta-live-controls"><strong>{name}</strong><Badge>Slot {slot}</Badge><Badge tone={image?"green":"gray"}>{image?"Terisi":"Kosong"}</Badge>
               {imported?.slots?.some(item=>item.slot===slot)&&<Badge tone={image?"teal":"amber"}>Dipakai HTML</Badge>}
-              {thumbnail===slot&&<Badge tone="teal">Thumbnail</Badge>}</div>
+              {thumbnail===slot&&<Badge tone="teal">Thumbnail</Badge>}{image?.fromFolder&&<Badge tone="teal">Folder foto dasar</Badge>}</div>
             <FileProgress progress={context.progress?.kind==="image"&&context.progress.slot===slot?context.progress:null} label={name}/>
             <div className="ta-live-thumb">
               {source?<Image src={source} alt={name} fill unoptimized sizes="256px"/>:<span className="ta-muted">{image?"Pratinjau tidak tersedia":"Belum ada gambar"}</span>}
@@ -187,7 +188,8 @@ export function ImagesStep({ images, samples, manifest, thumbnail, select, base,
             }}>Salin</Button></div>
             <label className="ta-field ta-field-check"><span>Thumbnail</span><input name="thumbnail" type="radio" checked={thumbnail===slot}
               disabled={!image||context.fileLocked||context.op.busy} onChange={()=>select(slot)}/></label>
-            {!context.fileLocked&&<>
+            {image?.fromFolder&&<p className="ta-muted">Diisi folder foto dasar template. Ganti fotonya di menu Foto Dasar.</p>}
+            {!context.fileLocked&&!image?.fromFolder&&<>
               <FileUpload label={(image?"Ganti ":"Upload ")+name.charAt(0).toLowerCase()+name.slice(1)} accept="image/png,image/jpeg,image/webp"
                 disabled={context.op.busy||context.waitingSession} onChange={([file])=>context.upload(file,{kind:"image",slot,mimeType:mimeFor(file)},name)}/>
               {image&&<Button disabled={context.op.busy} onClick={()=>context.change(async()=>{

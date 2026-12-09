@@ -4,7 +4,7 @@ import Link from "next/link";
 import NextImage from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Bell, ChartNoAxesCombined, ChevronDown, ChevronRight, CreditCard, Database, Image, LayoutDashboard, ListChecks,
+  Bell, ChartNoAxesCombined, ChevronDown, ChevronRight, CreditCard, Database, Image, Images, LayoutDashboard, ListChecks,
   LogOut, Mail, Menu, Moon, Package, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, RotateCcw,
   MessageCircle, Settings, ShoppingBag, Sun, Tags, TicketPercent, UserRound, UsersRound, X,
 } from "lucide-react";
@@ -18,7 +18,7 @@ import { OperationError, useOperation } from "./live/common";
 import { Button, IconButton } from "./ui";
 import { FeedbackProvider, Modal, SearchInput } from "./interactions";
 
-const icons = { ChartNoAxesCombined, CreditCard, Database, Image, LayoutDashboard, ListChecks,
+const icons = { ChartNoAxesCombined, CreditCard, Database, Image, Images, LayoutDashboard, ListChecks,
   Mail, MessageCircle, Package, PanelsTopLeft, RotateCcw, Settings, ShoppingBag, Tags, TicketPercent, UsersRound };
 const defaults = { compact: false, dark: false };
 

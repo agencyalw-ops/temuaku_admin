@@ -22,7 +22,9 @@ export function createPackageInspector({ storage, limits, origin }) {
     for (const section of snapshot.sections) {
       if (section.enabled&&!section.checksum) findings.push(finding("sections","SECTION_FILE_REQUIRED","Upload HTML untuk section ini.",section.key));
     }
-    if (!snapshot.thumbnail_slot || !snapshot.images.some(image=>image.slot===snapshot.thumbnail_slot)) {
+    // The thumbnail slot needs an image: the version's own or the template's photo folder (image_<slot>).
+    if (!snapshot.thumbnail_slot || !(snapshot.images.some(image=>image.slot===snapshot.thumbnail_slot) ||
+      (snapshot.folder_photos??[]).some(photo=>photo.role==="image_"+snapshot.thumbnail_slot))) {
       findings.push(finding("images","THUMBNAIL_REQUIRED","Pilih thumbnail dari slot gambar yang sudah terisi."));
     }
     if (findings.length) return { findings };

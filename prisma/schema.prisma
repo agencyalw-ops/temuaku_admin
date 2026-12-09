@@ -90,6 +90,7 @@ model Profile {
   updatedAt           DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   createdTemplates    Template[]
   createdVersions     TemplateVersion[]
+  photoFolders        PhotoFolder[]
   featuredTemplates   FeaturedCollection[]
   mobileFeatured      MobileFeaturedTemplate[]
   mobileFeaturedEdits MobileFeaturedState[]
@@ -146,9 +147,12 @@ model Template {
   publishedAt      DateTime?               @map("published_at") @db.Timestamptz(6)
   archivedAt       DateTime?               @map("archived_at") @db.Timestamptz(6)
   removedAt        DateTime?               @map("removed_at") @db.Timestamptz(6)
+  /// Photo library folder that fills groom_photo, bride_photo and design slots 1–3 (overrides the version's copies).
+  photoFolderId    String?                 @map("photo_folder_id") @db.Uuid
   createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   category         Category                @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  photoFolder      PhotoFolder?            @relation(fields: [photoFolderId], references: [id], onDelete: Restrict)
   author           Profile                 @relation(fields: [createdBy], references: [id], onDelete: Restrict)
   versions         TemplateVersion[]       @relation("TemplateVersions")
   currentVersion   TemplateVersion?        @relation("CurrentVersion", fields: [id, currentVersionId], references: [templateId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -187,7 +191,6 @@ model TemplateVersion {
   author           Profile                     @relation(fields: [createdBy], references: [id], onDelete: Restrict)
   sections         TemplateSection[]
   images           TemplateImage[]             @relation("VersionImages")
-  thumbnail        TemplateImage?              @relation("VersionThumbnail", fields: [id, thumbnailSlot], references: [templateVersionId, slot], onDelete: NoAction, onUpdate: NoAction)
   assets           TemplateAsset[]
   uploads          UploadSession[]
   editorState      TemplateVersionEditorState?
@@ -268,11 +271,47 @@ model TemplateImage {
   createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   version           TemplateVersion  @relation("VersionImages", fields: [templateVersionId], references: [id], onDelete: Restrict)
-  thumbnailFor      TemplateVersion? @relation("VersionThumbnail")
 
   @@unique([templateVersionId, slot])
   @@unique([bucket, objectKey])
   @@map("template_images")
+  @@schema("public")
+}
+
+/// Photo library ("Foto Dasar"): shared base photos. A template picks one folder (templates.photo_folder_id).
+model PhotoFolder {
+  id        String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  createdBy String            @map("created_by") @db.Uuid
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  author    Profile           @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  items     PhotoFolderItem[]
+  templates Template[]
+
+  @@map("photo_folders")
+  @@schema("public")
+}
+
+/// role: groom_photo, bride_photo, image_1..image_3. object_key photo-library/<checksum[0:32]>.webp (content-addressed,
+/// shared by every role and folder with the same photo).
+model PhotoFolderItem {
+  folderId  String      @map("folder_id") @db.Uuid
+  role      String
+  bucket    String
+  objectKey String      @map("object_key")
+  mimeType  String      @map("mime_type")
+  fileSize  BigInt      @map("file_size")
+  width     Int
+  height    Int
+  checksum  String
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  folder    PhotoFolder @relation(fields: [folderId], references: [id], onDelete: Restrict)
+
+  @@id([folderId, role])
+  @@index([objectKey])
+  @@map("photo_folder_items")
   @@schema("public")
 }
 

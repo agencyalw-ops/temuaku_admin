@@ -83,7 +83,10 @@ export function createAssetApi({ secured, upload, storage, limits }) {
       await secured(actor,db=>db.query(
         `UPDATE public.template_version_editor_states e SET thumbnail_slot=NULL,updated_at=clock_timestamp()
          WHERE e.template_version_id=$1 AND e.thumbnail_slot IS NOT NULL AND NOT EXISTS (
-           SELECT 1 FROM public.template_images i WHERE i.template_version_id=e.template_version_id AND i.slot=e.thumbnail_slot)`,[id],
+           SELECT 1 FROM public.template_images i WHERE i.template_version_id=e.template_version_id AND i.slot=e.thumbnail_slot
+           UNION ALL SELECT 1 FROM public.template_versions v JOIN public.templates t ON t.id=v.template_id
+             JOIN public.photo_folder_items p ON p.folder_id=t.photo_folder_id AND p.role='image_'||e.thumbnail_slot
+           WHERE v.id=e.template_version_id)`,[id],
       ));
     },
 
@@ -300,8 +303,12 @@ export function createAssetApi({ secured, upload, storage, limits }) {
         }
         const slot=thumbnailSlot===undefined ? version.thumbnail_slot : thumbnailSlot;
         if (slot!==null) {
-          const {rows}=await db.query("SELECT id FROM public.template_images WHERE template_version_id=$1 AND slot=$2",[id,slot]);
-          if (!rows.length) throw new ApiError(422,"THUMBNAIL_NOT_FOUND","Thumbnail harus menunjuk gambar yang sudah diunggah.");
+          // The version's own image or the template's photo folder (image_<slot>).
+          const {rows}=await db.query(
+            `SELECT 1 FROM public.template_images WHERE template_version_id=$1 AND slot=$2
+             UNION ALL SELECT 1 FROM public.templates t JOIN public.photo_folder_items p
+               ON p.folder_id=t.photo_folder_id AND p.role='image_'||$2::integer WHERE t.id=$3`,[id,slot,template.id]);
+          if (!rows.length) throw new ApiError(422,"THUMBNAIL_NOT_FOUND","Thumbnail harus menunjuk gambar yang sudah diunggah atau ada di folder foto dasar.");
         }
         if (bundleIds!==undefined) {
           const {rows: currentOffers}=await db.query(

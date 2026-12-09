@@ -48,10 +48,8 @@ export function createCatalogApi({ secured, drafts, storage }) {
     const { rows: [state] } = await db.query("SELECT active FROM public.featured_collection_state WHERE singleton");
     const { rows } = await db.query(
       `SELECT f.position,t.id,t.name,t.slug,t.status,t.current_version_id,
-         i.object_key AS thumbnail_key
+         public.version_thumbnail_key(t.current_version_id) AS thumbnail_key
        FROM public.featured_collection f JOIN public.templates t ON t.id=f.template_id
-       LEFT JOIN public.template_versions v ON v.id=t.current_version_id
-       LEFT JOIN public.template_images i ON i.template_version_id=v.id AND i.slot=v.thumbnail_slot
        ORDER BY f.position`,
     );
     return { active: state?.active ?? false, requiredCount: 7,
@@ -63,14 +61,13 @@ export function createCatalogApi({ secured, drafts, storage }) {
   async function mobileEntries(db, ids) {
     const { rows } = await db.query(
       `SELECT s.position::integer AS position,s.id AS requested_id,t.id,t.name,t.slug,t.status,cat.name AS category_name,cat.is_active AS category_active,
-         (t.status='PUBLISHED' AND v.status='PUBLISHED') AS published,i.object_key AS thumbnail_key,
+         (t.status='PUBLISHED' AND v.status='PUBLISHED') AS published,public.version_thumbnail_key(v.id) AS thumbnail_key,
          (SELECT min(coalesce(tb.price_override,b.price))::text FROM public.template_bundles tb JOIN public.bundles b ON b.id=tb.bundle_id
           WHERE tb.template_id=t.id AND tb.is_active AND b.is_active) AS starting_price
        FROM unnest($1::uuid[]) WITH ORDINALITY AS s(id,position)
        LEFT JOIN public.templates t ON t.id=s.id
        LEFT JOIN public.categories cat ON cat.id=t.category_id
        LEFT JOIN public.template_versions v ON v.id=t.current_version_id
-       LEFT JOIN public.template_images i ON i.template_version_id=v.id AND i.slot=v.thumbnail_slot AND i.bucket='${buckets.images}'
        ORDER BY s.position`, [ids]);
     return rows.map(row => {
       const issues = !row.id ? ["Template tidak ditemukan"] : [
@@ -107,9 +104,8 @@ export function createCatalogApi({ secured, drafts, storage }) {
 
     listTemplates: (actor, query) => secured(actor, db => pageQuery(db, query, {
       table:"public.templates",
-      columns:`x.*,(SELECT i.object_key FROM public.template_versions v JOIN public.template_images i
-        ON i.template_version_id=v.id AND i.slot=v.thumbnail_slot AND i.bucket='template-images'
-        WHERE v.template_id=x.id ORDER BY (v.id=x.current_version_id) DESC NULLS LAST,v.version DESC LIMIT 1) AS thumbnail_key`,
+      columns:`x.*,(SELECT k.key FROM public.template_versions v CROSS JOIN LATERAL (SELECT public.version_thumbnail_key(v.id) AS key) k
+        WHERE v.template_id=x.id AND k.key IS NOT NULL ORDER BY (v.id=x.current_version_id) DESC NULLS LAST,v.version DESC LIMIT 1) AS thumbnail_key`,
       translate:({thumbnail_key,...row})=>({...camelRow(row),thumbnailUrl:thumbnail_key?storage.resolvePublicImageUrl(thumbnail_key):null}),
       filters:[["x.status",query.status],["x.category_id",query.categoryId]],
       search:"concat_ws(' ',x.name,x.slug,x.description)",name:"lower(x.name)",

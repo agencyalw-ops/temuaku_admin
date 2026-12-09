@@ -158,13 +158,17 @@ export function createPreviewShots({
       if (report.variants) await Promise.resolve(onCaptured()).catch(() => {});
       return report;
     },
-    // After publish: shoot that version if it is the current published one and has no shot yet.
-    async captureVersion(versionId) {
+    // After publish or a photo library change: shoot the given versions that are current published ones without a shot.
+    async captureVersions(versionIds, deadline = Infinity) {
       const { rows } = await db.query(
-        `SELECT 1 FROM public.published_catalog x WHERE x.version_id = $1
-         AND NOT EXISTS (SELECT 1 FROM public.template_preview_shots s WHERE s.template_version_id = x.version_id)`, [versionId],
+        `SELECT x.version_id FROM public.published_catalog x WHERE x.version_id = ANY($1::uuid[])
+         AND NOT EXISTS (SELECT 1 FROM public.template_preview_shots s WHERE s.template_version_id = x.version_id)
+         ORDER BY x.version_id`, [versionIds],
       );
-      return rows.length ? capture([versionId]) : { captured: 0, failed: 0 };
+      return rows.length ? capture(rows.map(row => row.version_id), deadline) : { captured: 0, failed: 0 };
+    },
+    captureVersion(versionId) {
+      return this.captureVersions([versionId]);
     },
   };
 }

@@ -8,6 +8,13 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
 const sha256 = /^[0-9a-f]{64}$/;
 const fontKey = /^assets\/[a-z0-9]+(?:-[a-z0-9]+)*\.woff2$/;
 const sampleKey = /^samples\/([a-z][a-z0-9_]{0,79})\.webp$/;
+const libraryKey = /^photo-library\/[0-9a-f]{32}\.webp$/;
+// Photo library roles: a folder photo replaces the version's own design image (image_N) or sample photo (field).
+export const photoRoles = Object.freeze(["groom_photo", "bride_photo", "image_1", "image_2", "image_3"]);
+export const slotOfRole = role => {
+  const match = /^image_([1-3])$/.exec(role ?? "");
+  return match ? Number(match[1]) : null;
+};
 // Asset rows: fonts (template-files) and sample photos for customer photo fields (template-images, preview only).
 const isSample = asset => asset.type === "SAMPLE_PHOTO";
 export const sampleFieldOf = (asset, prefix) => asset.key.startsWith(prefix) ? sampleKey.exec(asset.key.slice(prefix.length))?.[1] : undefined;
@@ -32,7 +39,11 @@ export async function loadVersionSnapshot(db, id) {
              ) ORDER BY i.slot),'[]'::jsonb) FROM public.template_images i WHERE i.template_version_id=v.id) AS images,
             (SELECT coalesce(jsonb_agg(jsonb_build_object(
               'type',a.asset_type,'bucket',a.bucket,'key',a.object_key,'mime',a.mime_type,'checksum',a.checksum
-             ) ORDER BY a.object_key),'[]'::jsonb) FROM public.template_assets a WHERE a.template_version_id=v.id) AS assets
+             ) ORDER BY a.object_key),'[]'::jsonb) FROM public.template_assets a WHERE a.template_version_id=v.id) AS assets,
+            (SELECT coalesce(jsonb_agg(jsonb_build_object(
+              'role',p.role,'bucket',p.bucket,'key',p.object_key,'mime',p.mime_type,'checksum',p.checksum
+             ) ORDER BY p.role),'[]'::jsonb) FROM public.templates t JOIN public.photo_folder_items p ON p.folder_id=t.photo_folder_id
+             WHERE t.id=v.template_id) AS folder_photos
      FROM public.template_versions v WHERE v.id=$1`, [id],
   );
   return snapshot;
@@ -69,11 +80,32 @@ async function batches(items, job) {
   return results;
 }
 
+// Folder photos (photo library) used by this version: role -> row. Only roles the manifest uses take part: a design
+// slot the manifest declares, or a customer photo field that may show a sample.
+export function folderPhotosFor(version, manifest) {
+  const slots = new Set(manifest.images.slots.map(item => item.slot));
+  const photoFields = new Set(manifest.fields.filter(field => field.type === "image").map(field => field.key));
+  const used = new Map();
+  for (const item of version.folder_photos ?? []) {
+    const slot = slotOfRole(item.role);
+    if (slot ? slots.has(slot) : photoFields.has(item.role)) used.set(item.role, item);
+  }
+  return used;
+}
+
 function validateCatalogRows(version, manifest, limits) {
   const prefix = version.template_id + "/" + version.version + "/";
+  const folder = folderPhotosFor(version, manifest);
+  for (const item of version.folder_photos ?? []) {
+    if (!photoRoles.includes(item.role) || item.bucket !== buckets.images || item.mime !== "image/webp" || !libraryKey.test(item.key)) {
+      throw invalidPackage();
+    }
+  }
+  const covered = manifest.images.slots.every(item =>
+    version.images.some(image => image.slot === item.slot) || folder.has("image_" + item.slot));
   if (version.css_key !== prefix + "style.css" || version.manifest_key !== prefix + "manifest.json" ||
       version.sections.length !== manifest.sections.length || version.sections.length > limits.maxSections ||
-      version.images.length !== manifest.images.slots.length || version.images.length > 3 ||
+      !covered || version.images.length > manifest.images.slots.length || version.images.length > 3 ||
       version.assets.filter(asset => !isSample(asset)).length > limits.maxFonts ||
       (version.thumbnail_slot ?? null) !== (manifest.images.thumbnailSlot ?? null)) throw invalidPackage();
 
@@ -94,19 +126,24 @@ function validateCatalogRows(version, manifest, limits) {
     } else if (item.bucket !== buckets.files || item.mime !== "font/woff2" ||
       !item.key.startsWith(prefix) || !fontKey.test(item.key.slice(prefix.length))) throw invalidPackage();
   }
-  return prefix;
+  return { prefix, folder };
 }
 
 async function loadPackage(version, storage, limits, origin, sectionKey) {
   const manifest = parseManifest(version.manifest);
-  const prefix = validateCatalogRows(version, manifest, limits);
+  const { prefix, folder } = validateCatalogRows(version, manifest, limits);
+  // A folder photo replaces the version's own copy for the same role, so that copy is not downloaded.
+  const ownSample = asset => !isSample(asset) || !folder.has(sampleFieldOf(asset, prefix));
   const jobs = [
     { kind: "manifest", key: version.manifest_key, checksum: version.manifest_checksum, mime: "application/json", bucket: buckets.files },
     { kind: "css", key: version.css_key, checksum: version.css_checksum, mime: "text/css", bucket: buckets.files },
     ...version.sections.filter(section => section.enabled || section.key === sectionKey)
       .map(section => ({ ...section, kind: "section", sectionKey: section.key, key: section.file, mime: "text/html", bucket: buckets.files })),
-    ...version.assets.map(asset => ({ ...asset, kind: isSample(asset) ? "sample" : "font" })),
-    ...version.images.map(image => ({ ...image, kind: "image" })),
+    ...version.assets.filter(ownSample).map(asset => ({ ...asset, kind: isSample(asset) ? "sample" : "font" })),
+    ...version.images.filter(image => !folder.has("image_" + image.slot)).map(image => ({ ...image, kind: "image" })),
+    ...[...folder.values()].map(item => slotOfRole(item.role)
+      ? { ...item, kind: "image", slot: slotOfRole(item.role) }
+      : { ...item, kind: "sample", field: item.role }),
   ];
   const files = await batches(jobs, async item => {
     const bytes = await fetchFile(storage, item.bucket, item.key, item.checksum, item.mime, limits.maxFileBytes);
@@ -144,7 +181,7 @@ async function loadPackage(version, storage, limits, origin, sectionKey) {
       return { key: item.sectionKey, name: item.name, required: item.required, enabled: item.enabled, html: item.text };
     });
     const imageUrls = new Map(files.filter(item => item.kind === "image").map(item => ["image_" + item.slot, item.url]));
-    const sampleUrls = new Map(files.filter(item => item.kind === "sample").map(item => [sampleFieldOf(item, prefix), item.url]));
+    const sampleUrls = new Map(files.filter(item => item.kind === "sample").map(item => [item.field ?? sampleFieldOf(item, prefix), item.url]));
     return { manifest, sections, css, imageUrls, sampleUrls };
   } catch (error) {
     if (error instanceof EngineError) throw error;
@@ -158,7 +195,9 @@ export function createPackageLoader({ storage, limits, origin }) {
   return async function packageFor(version, sectionKey) {
     const includesDisabled = sectionKey && version.sections.some(section => section.key === sectionKey && !section.enabled);
     const immutable = !includesDisabled && ["PUBLISHED", "RETIRED"].includes(version.status) && version.checksum;
-    const key = immutable ? version.id + ":" + version.checksum : null;
+    // Folder photos can change after publication: their checksums are part of the cache key.
+    const photos = (version.folder_photos ?? []).map(item => item.role + "=" + item.key + "@" + item.checksum).join(",");
+    const key = immutable ? version.id + ":" + version.checksum + ":" + photos : null;
     if (key && cache.has(key)) {
       const item = cache.get(key);
       cache.delete(key);
