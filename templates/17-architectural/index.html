@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architectural</title>
+<style>
+@font-face { font-family: "Space Grotesk"; src: url(assets/space-grotesk-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url(assets/space-grotesk-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+:root {
+  --paper: #eef0ed; --ink: #111418; --blue: #1f4fd1; --grid: #1f4fd114; --grid-2: #1f4fd126; --concrete: #cfccc5; --red: #d23b2f; --mute: #5d636b;
+  --font: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+/* Drafting paper: a fine 8px grid with a heavier 40px grid */
+body { margin: 0; color: var(--ink); font: 400 16px/1.6 var(--font);
+  background: linear-gradient(var(--grid-2) 1px, #0000 1px) 0 0 / 40px 40px, linear-gradient(90deg, var(--grid-2) 1px, #0000 1px) 0 0 / 40px 40px,
+    linear-gradient(var(--grid) 1px, #0000 1px) 0 0 / 8px 8px, linear-gradient(90deg, var(--grid) 1px, #0000 1px) 0 0 / 8px 8px, var(--paper); }
+h1, h2, h3, p, blockquote, figure, dl, dd { margin: 0; }
+h1, h2, h3 { font-weight: 700; line-height: .95; letter-spacing: -.03em; text-transform: uppercase; overflow-wrap: anywhere; }
+.opt:empty { display: none; }
+.sheet { width: min(100% - 32px, 1160px); margin-inline: auto; padding: 80px 0; }
+/* Sheet header: a code, a title and a thick rule */
+.code { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 3px solid var(--ink); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
+.code b { padding: 2px 8px; background: var(--ink); color: var(--paper); font-weight: 700; letter-spacing: .06em; }
+.code span:last-child { margin-left: auto; color: var(--blue); }
+.title { margin-top: 22px; font-size: clamp(44px, 12.5vw, 112px); }
+.title span { color: var(--blue); }
+/* Dimension line: a hairline with tick ends and a centred measurement */
+.dim { position: relative; display: flex; justify-content: center; height: 22px; color: var(--blue); font-size: 11px; letter-spacing: .1em; }
+.dim::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 1px; background: currentColor; transform-origin: 0 50%; }
+.dim::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 13px; border-inline: 1px solid currentColor; }
+.dim span { position: relative; z-index: 1; padding: 0 8px; background: var(--paper); line-height: 22px; }
+.dim--v { position: absolute; top: 0; bottom: 0; left: -26px; width: 22px; height: auto; flex-direction: column; align-items: center; justify-content: center; }
+.dim--v::before { left: 10px; right: auto; top: 0; bottom: 0; width: 1px; height: auto; }
+.dim--v::after { left: 4px; right: auto; top: 0; bottom: 0; width: 13px; height: auto; border-inline: 0; border-block: 1px solid currentColor; }
+.dim--v span { writing-mode: vertical-rl; transform: rotate(180deg); padding: 8px 0; line-height: 22px; }
+.drawing { position: relative; }
+.drawing img { display: block; width: 100%; object-fit: cover; outline: 1px solid var(--ink); outline-offset: 6px; }
+.callout { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1.5px solid var(--ink); border-radius: 50%; font-size: 13px; font-weight: 700; background: var(--paper); }
+.btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 22px; min-height: 52px; padding: 0 20px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink);
+  font: 700 14px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; cursor: pointer; transition: background .2s, color .2s; }
+.btn::after { content: "↗"; font-size: 18px; letter-spacing: 0; }
+.btn:hover, .btn--ink { background: var(--ink); color: var(--paper); }
+.btn--ink:hover { background: var(--blue); border-color: var(--blue); }
+.btn:focus-visible, .mu button:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+
+/* Cover: the drawing with its title block */
+.cover { min-height: 100svh; display: grid; align-content: center; gap: 28px; padding: max(24px, env(safe-area-inset-top)) 16px 34px; width: min(100%, 1240px); margin-inline: auto; }
+.cover__head { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+.cover h1 { font-size: clamp(56px, 18vw, 168px); }
+.cover h1 span { display: block; color: var(--blue); }
+.cover h1 small { display: block; font-size: .22em; letter-spacing: .1em; font-weight: 400; color: var(--mute); }
+.cover .drawing { margin-left: 26px; }
+.cover .drawing img { aspect-ratio: 16 / 11; }
+.cover .dim:first-child { margin-bottom: 12px; }
+/* Title block: the table in the corner of every drawing */
+.tblock { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--ink); background: var(--paper); font-size: 12px; }
+.tblock > div { padding: 8px 10px; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); min-width: 0; }
+.tblock > div:nth-child(2n) { border-right: 0; }
+.tblock .wide { grid-column: 1 / -1; border-right: 0; }
+.tblock dt { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+.tblock dd { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.tblock > div:has(dd:empty) { display: none; }
+.cover__side .btn { width: 100%; margin-top: -2px; }
+.cover__guest { font-size: 15px; color: var(--mute); }
+
+/* Verse: the foundation, a section cut with hatching */
+.found { display: grid; gap: 0; margin-top: 30px; border: 2px solid var(--ink); background: var(--paper); }
+.found blockquote { padding: 28px 22px; font-size: clamp(20px, 5vw, 30px); line-height: 1.35; letter-spacing: -.01em; }
+.found p { padding: 12px 22px; border-top: 2px solid var(--ink); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
+.hatch { min-height: 40px; border-top: 2px solid var(--ink); background: repeating-linear-gradient(45deg, var(--ink) 0 1px, #0000 1px 9px); }
+
+/* Couple: two elevations with callouts */
+.elev { display: grid; gap: 54px; margin-top: 44px; }
+.person .drawing { margin-left: 26px; }
+.person .drawing img { aspect-ratio: 4 / 5; object-position: 50% 24%; filter: grayscale(.25) contrast(1.04); }
+.person__cap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin-top: 22px; }
+.person__cap .callout { grid-row: span 3; }
+.person h3 { font-size: clamp(36px, 9vw, 56px); }
+.person .full { font-weight: 700; color: var(--blue); }
+.person .par { color: var(--mute); font-size: 15px; }
+.person .par span { display: block; }
+
+/* Countdown: construction progress */
+.progress { background: var(--ink); color: var(--paper); }
+.progress .code { border-color: var(--paper); }
+.progress .code b { background: var(--paper); color: var(--ink); }
+.progress .code span:last-child { color: #8fb0ff; }
+.progress__clock { display: block; margin-top: 30px; font-size: clamp(36px, 10vw, 96px); font-weight: 700; line-height: .98; letter-spacing: -.03em; text-transform: uppercase; }
+.bar { height: 16px; margin-top: 30px; border: 1.5px solid var(--paper); background: repeating-linear-gradient(45deg, var(--paper) 0 1px, #0000 1px 8px); }
+.bar i { display: block; width: 78%; height: 100%; background: var(--blue); }
+.progress p { margin-top: 10px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #aeb4bd; }
+
+/* Events: the schedule table */
+.sched { margin-top: 36px; border: 2px solid var(--ink); background: var(--paper); }
+.sched__row { display: grid; grid-template-columns: 64px minmax(0, 1fr); border-bottom: 1px solid var(--ink); }
+.sched__row:last-child { border-bottom: 0; }
+.sched__row > * { padding: 14px 14px; min-width: 0; }
+.sched__id { grid-row: span 3; border-right: 1px solid var(--ink); font-weight: 700; color: var(--blue); }
+.sched h3 { font-size: 26px; letter-spacing: -.02em; }
+.sched p { overflow-wrap: anywhere; padding-top: 0; }
+.sched__head { display: none; }
+.events .btn { margin-top: 30px; }
+
+/* Venue: photo and a site plan with a north arrow */
+.site { display: grid; gap: 30px; margin-top: 40px; }
+.site .drawing { margin-left: 26px; }
+.site .drawing img { aspect-ratio: 3 / 2; }
+.plan { position: relative; display: grid; align-content: end; gap: 18px; min-height: 220px; padding: 22px; border: 2px solid var(--ink); background: var(--paper); }
+.north { position: absolute; top: 18px; right: 18px; width: 54px; height: 54px; border: 1.5px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.north::before { content: ""; position: absolute; top: 6px; left: 50%; width: 12px; height: 22px; margin-left: -6px; background: var(--ink); clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); }
+.north span { margin-top: 22px; }
+.plan .lbl { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
+.plan .addr { font-size: clamp(22px, 5.6vw, 32px); font-weight: 700; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; padding-right: 70px; }
+
+/* Story: phases on a gantt chart */
+.gantt { margin-top: 40px; border-left: 2px solid var(--ink); }
+.phase { position: relative; padding: 0 0 30px 18px; }
+.phase__bar { height: 14px; margin-bottom: 14px; background: var(--blue); width: var(--w); margin-left: var(--x); transform-origin: 0 50%; }
+.phase:nth-child(1) { --x: 0%; --w: 38%; }
+.phase:nth-child(2) { --x: 30%; --w: 46%; }
+.phase:nth-child(3) { --x: 68%; --w: 32%; }
+.phase:nth-child(2) .phase__bar { background: var(--ink); }
+.phase:nth-child(3) .phase__bar { background: var(--red); }
+.phase h3 { font-size: 22px; letter-spacing: -.01em; text-transform: none; }
+.phase p { margin-top: 6px; max-width: 60ch; color: var(--mute); }
+.phase:has(h3:empty):has(p:empty) { display: none; }
+
+/* Gallery: a modular grid of documentation photographs */
+.gallery [data-engine-gallery] { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 36px; padding: 2px; background: var(--ink); }
+.gallery [data-engine-gallery] img { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; }
+.gallery [data-engine-gallery] img:nth-child(7n+1) { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+
+/* RSVP: approval box */
+.approve { display: grid; gap: 18px; margin-top: 34px; padding: 22px; border: 2px solid var(--ink); background: var(--paper); }
+.approve p { font-size: 19px; }
+.boxes { display: flex; flex-wrap: wrap; gap: 12px 26px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+.boxes span::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 10px; vertical-align: -3px; border: 1.5px solid var(--ink); }
+
+/* Gift: the budget line in the specification */
+.spec { margin-top: 34px; border: 2px solid var(--ink); background: var(--paper); }
+.spec > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); border-bottom: 1px solid var(--ink); }
+.spec > div:last-child { border-bottom: 0; }
+.spec dt, .spec dd { padding: 12px 14px; min-width: 0; overflow-wrap: anywhere; }
+.spec dt { border-right: 1px solid var(--ink); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+.spec dd { font-weight: 700; }
+.gift__no { font-size: clamp(24px, 7vw, 34px); letter-spacing: .02em; user-select: all; -webkit-user-select: all; }
+.gift__lead { margin-top: 22px; max-width: 54ch; color: var(--mute); }
+
+.closing { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+.closing .drawing { margin: 40px 0 0 26px; }
+.closing .drawing img { aspect-ratio: 16 / 10; }
+.closing__grid { display: grid; gap: 26px; margin-top: 40px; }
+.closing p { max-width: 52ch; }
+.closing .names { font-size: clamp(30px, 8vw, 56px); font-weight: 700; letter-spacing: -.03em; text-transform: uppercase; line-height: 1; }
+.brand { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
+
+.mu { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 20; }
+.mu button { width: 52px; height: 52px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font-size: 19px; cursor: pointer; box-shadow: 4px 4px 0 var(--blue); }
+.mu audio { display: none; }
+.mu:not(:has(audio)) { display: none; }
+
+/* Motion: dimension lines are drawn, photos are scanned in, gantt bars extend */
+@keyframes ar-draw { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes ar-drawv { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes ar-scan { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes ar-scan-cover { from { clip-path: inset(0 0 0 40%); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cover .dim::before { animation: ar-draw 1.2s cubic-bezier(.2, .7, .2, 1) .2s both; }
+  .cover .dim--v::before { animation-name: ar-drawv; transform-origin: 50% 0; }
+  .cover .drawing img { animation: ar-scan-cover 1.4s cubic-bezier(.2, .7, .2, 1) both; }
+  @supports (animation-timeline: view()) {
+    .rv { animation: ar-scan linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+    .phase__bar { animation: ar-draw linear both; animation-timeline: view(); animation-range: entry 20% cover 40%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (min-width: 768px) {
+  .elev { grid-template-columns: 1fr 1fr; gap: 6vw; }
+  .person:nth-child(2) { margin-top: 120px; }
+  .site { grid-template-columns: 1.6fr 1fr; align-items: stretch; }
+  .sched__head { display: grid; grid-template-columns: 64px 1fr 1.2fr 1.2fr; border-bottom: 2px solid var(--ink); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+  .sched__head span { padding: 10px 14px; border-right: 1px solid var(--ink); }
+  .sched__head span:last-child { border-right: 0; }
+  .sched__row { grid-template-columns: 64px 1fr 1.2fr 1.2fr; }
+  .sched__id { grid-row: auto; }
+  .sched__row > * { border-right: 1px solid var(--ink); padding: 18px 14px; }
+  .sched__row > *:last-child { border-right: 0; }
+  .sched p { padding-top: 18px; }
+  .gallery [data-engine-gallery] { grid-template-columns: repeat(4, 1fr); grid-auto-rows: clamp(150px, 16vw, 250px); }
+  .gallery [data-engine-gallery] img, .gallery [data-engine-gallery] img:nth-child(7n+1) { aspect-ratio: auto; grid-column: auto; }
+  .gallery [data-engine-gallery] img:nth-child(7n+1) { grid-column: span 2; grid-row: span 2; }
+  .gallery [data-engine-gallery] img:nth-child(7n), .gallery [data-engine-gallery] img:nth-child(7n+6) { grid-column: span 2; }
+  .gallery [data-engine-gallery] img:nth-child(2):nth-last-child(2), .gallery [data-engine-gallery] img:nth-child(3):last-child { grid-column: span 2; }
+  .found { grid-template-columns: minmax(0, 1fr) 120px; }
+  .found blockquote { grid-column: 1; }
+  .found p { grid-column: 1; }
+  .hatch { grid-column: 2; grid-row: 1 / span 2; border-top: 0; border-left: 2px solid var(--ink); }
+  .closing__grid { grid-template-columns: 1.4fr 1fr; align-items: end; }
+}
+@media (min-width: 1024px) {
+  .cover { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 5vw; padding: 32px 40px 40px; }
+  .cover__head { grid-column: 1 / -1; }
+  .cover h1 { grid-column: 1; align-self: center; font-size: clamp(64px, 8.2vw, 150px); }
+  .cover__fig { grid-column: 2; grid-row: 2 / span 2; align-self: center; }
+  .cover__side { grid-column: 1; grid-row: 3; display: grid; gap: 16px; }
+  .gantt .phase__bar { height: 18px; }
+}
+</style>
+</head>
+<body>
+
+<section data-section="cover" class="cover">
+  <div class="cover__head"><span>Proyek No. 2027-01</span><span>Lembar A-01</span></div>
+  <h1>{{groom_name}} <small>+ bersama +</small> <span>{{bride_name}}</span></h1>
+  <div class="cover__fig">
+    <div class="dim" aria-hidden="true"><span>1 KEHIDUPAN</span></div>
+    <figure class="drawing"><span class="dim dim--v" aria-hidden="true"><span>2 HATI</span></span><img src="{{image_1}}" alt="Foto sampul pasangan" width="1536" height="1024"></figure>
+  </div>
+  <div class="cover__side" data-component="opening">
+    <p class="cover__guest">Kepada Yth. Bapak/Ibu/Saudara/i, dengan hormat kami mengundang Anda meninjau rancangan terbesar kami.</p>
+    <dl class="tblock">
+      <div class="wide"><dt>Proyek</dt><dd>Pernikahan {{mempelai}}</dd></div>
+      <div><dt>Tanggal</dt><dd><time datetime="{{event_date_iso}}">{{event_date}}</time></dd></div>
+      <div><dt>Skala</dt><dd>1 : 1 selamanya</dd></div>
+    </dl>
+    <button class="btn btn--ink" data-action="open-invitation">Buka Undangan</button>
+  </div>
+  <div class="mu" data-component="music_player"><button data-action="toggle-music" aria-label="Putar atau jeda musik">♪</button></div>
+</section>
+
+<section data-section="ayat" class="sheet">
+  <p class="code"><b>A-02</b><span>Fondasi</span><span>Potongan 1–1</span></p>
+  <div class="found rv">
+    <blockquote>{{quote_text}}</blockquote>
+    <p class="opt">{{quote_source}}</p>
+    <div class="hatch" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section data-section="mempelai" class="sheet">
+  <p class="code"><b>A-03</b><span>Elevasi</span><span>Tampak depan</span></p>
+  <h2 class="title">Dua <span>Struktur</span>, Satu Rumah</h2>
+  <div class="elev">
+    <article class="person">
+      <figure class="drawing rv"><span class="dim dim--v" aria-hidden="true"><span>EL. A</span></span><img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024"></figure>
+      <div class="person__cap">
+        <span class="callout" aria-hidden="true">1</span>
+        <h3>{{groom_name}}</h3>
+        <p class="full opt">{{groom_full_name}}</p>
+        <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
+      </div>
+    </article>
+    <article class="person">
+      <figure class="drawing rv"><span class="dim dim--v" aria-hidden="true"><span>EL. B</span></span><img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024"></figure>
+      <div class="person__cap">
+        <span class="callout" aria-hidden="true">2</span>
+        <h3>{{bride_name}}</h3>
+        <p class="full opt">{{bride_full_name}}</p>
+        <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section data-section="hitung-mundur" class="progress">
+  <div class="sheet">
+    <p class="code"><b>A-04</b><span>Progres</span><span>Menuju serah terima</span></p>
+    <span class="progress__clock" data-component="countdown">{{event_date}}</span>
+    <div class="bar" aria-hidden="true"><i></i></div>
+    <p>Sisa waktu hingga hari peresmian</p>
+  </div>
+</section>
+
+<section data-section="acara" class="sheet events">
+  <p class="code"><b>A-05</b><span>Jadwal</span><span>Daftar kegiatan</span></p>
+  <h2 class="title">Jadwal <span>Acara</span></h2>
+  <div class="sched rv">
+    <div class="sched__head" aria-hidden="true"><span>Kode</span><span>Kegiatan</span><span>Waktu</span><span>Lokasi</span></div>
+    <article class="sched__row"><span class="sched__id">K-1</span><h3>Akad Nikah</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
+    <article class="sched__row"><span class="sched__id">K-2</span><h3>Resepsi</h3><p>{{reception_date}}</p><p>{{reception_location}}</p></article>
+  </div>
+  <a class="btn" href="{{maps_url}}">Petunjuk Arah</a>
+</section>
+
+<section data-section="lokasi" class="sheet">
+  <p class="code"><b>A-06</b><span>Rencana Tapak</span><span>Lokasi</span></p>
+  <div class="site">
+    <figure class="drawing rv"><span class="dim dim--v" aria-hidden="true"><span>TAPAK</span></span><img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024" loading="lazy" decoding="async"></figure>
+    <div class="plan">
+      <span class="north" aria-hidden="true"><span>U</span></span>
+      <p class="lbl">Alamat tapak</p>
+      <p class="addr">{{event_location}}</p>
+      <a class="btn btn--ink" href="{{maps_url}}">Buka Google Maps</a>
+    </div>
+  </div>
+</section>
+
+<section data-section="cerita" class="sheet">
+  <p class="code"><b>A-07</b><span>Tahapan</span><span>Riwayat proyek</span></p>
+  <h2 class="title">Kisah <span>Kami</span></h2>
+  <div class="gantt">
+    <article class="phase"><div class="phase__bar" aria-hidden="true"></div><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
+    <article class="phase"><div class="phase__bar" aria-hidden="true"></div><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
+    <article class="phase"><div class="phase__bar" aria-hidden="true"></div><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
+  </div>
+</section>
+
+<section data-section="galeri" class="sheet gallery">
+  <p class="code"><b>A-08</b><span>Dokumentasi</span><span>Foto lapangan</span></p>
+  <h2 class="title">Galeri <span>Kami</span></h2>
+  <div data-component="gallery"></div>
+</section>
+
+<section data-section="rsvp" class="sheet">
+  <p class="code"><b>A-09</b><span>Persetujuan</span><span>Konfirmasi kehadiran</span></p>
+  <div class="approve rv">
+    <p>{{rsvp_note}}</p>
+    <div class="boxes" aria-hidden="true"><span>Hadir</span><span>Berhalangan</span></div>
+  </div>
+</section>
+
+<section data-section="amplop" class="sheet">
+  <p class="code"><b>A-10</b><span>Spesifikasi</span><span>Amplop digital</span></p>
+  <p class="gift__lead">Doa restu Anda adalah bahan bangunan terbaik. Bila berkenan memberi tanda kasih:</p>
+  <dl class="spec rv">
+    <div><dt>Bank</dt><dd>{{bank_name}}</dd></div>
+    <div><dt>No. Rek.</dt><dd class="gift__no">{{account_number}}</dd></div>
+    <div><dt>Atas nama</dt><dd>{{account_holder}}</dd></div>
+  </dl>
+</section>
+
+<section data-section="penutup" class="sheet closing">
+  <p class="code"><b>A-11</b><span>Serah Terima</span><span>Selesai</span></p>
+  <figure class="drawing rv"><span class="dim dim--v" aria-hidden="true"><span>SELAMANYA</span></span><img src="{{image_2}}" alt="Foto pasangan" width="1536" height="1024" loading="lazy" decoding="async"></figure>
+  <div class="closing__grid">
+    <div>
+      <h2 class="title">Terima <span>Kasih</span></h2>
+      <p>{{closing_message}}</p>
+    </div>
+    <dl class="tblock">
+      <div class="wide"><dt>Disusun oleh</dt><dd class="names">{{mempelai}}</dd></div>
+      <div class="wide"><dt>Tagar</dt><dd>{{hashtag}}</dd></div>
+      <div class="wide"><dt>Platform</dt><dd class="brand">Undangan digital oleh Temuaku.com</dd></div>
+    </dl>
+  </div>
+</section>
+
+</body>
+</html>

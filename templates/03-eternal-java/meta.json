@@ -1,0 +1,22 @@
+{
+  "id": "tmk-03-eternal-java",
+  "number": 3,
+  "slug": "eternal-java",
+  "name": "Eternal Java",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Traditional",
+  "style": "Jawa kontemporer: pintu gebyok yang terbuka, foto berbentuk gunungan, motif kawung dari CSS",
+  "description": "Undangan Jawa kontemporer berwarna soga, emas dan gading. Pintu gebyok bermotif kawung terbuka saat undangan dimuat, foto sampul berbentuk gunungan, dan setiap bagian memakai sebutan Jawa yang halus.",
+  "palette": { "soga": "#3b2415", "gold": "#c39a4e", "gold-soft": "#e3c78f", "ivory": "#f4ebd9" },
+  "fonts": { "display": "Cinzel", "body": "Lora" },
+  "motion": "Pintu gebyok bergeser terbuka saat dimuat; isi naik perlahan (scroll-driven)",
+  "navigation": "Kolom tengah berbingkai emas di atas latar kawung; tombol musik belah ketupat di kanan atas",
+  "demoImages": { "image_1": "gallery-04", "image_2": "gallery-05", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto sampul dalam gunungan (potret)" },
+    "image_2": { "label": "Foto penutup (potret)" },
+    "image_3": { "label": "Foto lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

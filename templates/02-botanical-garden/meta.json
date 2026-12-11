@@ -1,0 +1,22 @@
+{
+  "id": "tmk-02-botanical-garden",
+  "number": 2,
+  "slug": "botanical-garden",
+  "name": "Botanical Garden",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Garden",
+  "style": "Herbarium organik: lengkung taman, potret oval, ranting daun dari CSS, kartu paket benih",
+  "description": "Undangan bernuansa taman botani dengan warna sage, krem dan zaitun. Foto berada di dalam lengkung taman, potret mempelai berbentuk kameo oval, dan setiap bab cerita tumbuh dari satu tangkai.",
+  "palette": { "cream": "#f4efe2", "sage": "#8a9a78", "sage-deep": "#56664a", "olive": "#3f4a2f", "clay": "#a9825a" },
+  "fonts": { "display": "Cormorant Garamond", "body": "Georgia (sistem)" },
+  "motion": "Daun mengembang dari tangkai, teks naik perlahan (scroll-driven)",
+  "navigation": "Desktop: lengkung sampul tetap di kiri, isi bergulir di kanan; tombol musik berbentuk daun",
+  "demoImages": { "image_1": "gallery-04", "image_2": "gallery-06", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto sampul dalam lengkung (potret)" },
+    "image_2": { "label": "Foto penutup (bulat)" },
+    "image_3": { "label": "Foto lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

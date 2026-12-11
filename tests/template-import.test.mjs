@@ -149,7 +149,7 @@ test("the starter template (Template dasar) imports without issues and renders w
   const information = { manifest, css: result.css, imageUrls, sections: result.sections.map(row => ({ ...row, enabled: true })) };
   const { html } = renderDocument(information, { context: previewContext(information), origin, mode: "preview" });
   assert.match(html, /Aditya &amp; Anindya/);
-  assert.match(html, /Orang tua mempelai pria/);
+  assert.match(html, /Putra pertama dari Bapak Hartono Wibisono/);
   assert.match(html, /data-countdown-target="2027-01-15T03:00:00.000Z"/);
   assert.match(html, /href="https:\/\/www.google.com\/maps\/search\/\?api=1&amp;query=Jakarta"/);
   assert.match(html, /class="cover__foto"[^>]*src="https:\/\/storage.test\/1.webp"/);

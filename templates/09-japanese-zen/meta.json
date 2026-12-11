@@ -1,0 +1,22 @@
+{
+  "id": "tmk-09-japanese-zen",
+  "number": 9,
+  "slug": "japanese-zen",
+  "name": "Japanese Zen",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Minimalist",
+  "style": "Minimalisme Jepang: judul vertikal, cap hanko merah, ensō, galeri berbingkai shoji, ruang kosong yang seimbang",
+  "description": "Undangan yang tenang dengan warna washi, sumi dan tanah. Nama ditulis vertikal seperti gulungan gantung, cap hanko merah menjadi aksen, hitung mundur dikelilingi ensō, dan galeri tersusun seperti panel shoji.",
+  "palette": { "washi": "#efe7d8", "sand": "#e2d6c0", "sumi": "#1d1b18", "earth": "#7d6248", "shu": "#b4432c" },
+  "fonts": { "display": "Shippori Mincho (latin; aksara Jepang memakai font sistem)", "body": "System sans" },
+  "motion": "Sangat tenang: hanya opacity yang lambat; ensō digambar sekali saat terlihat",
+  "navigation": "Judul vertikal (writing-mode) sebagai penanda bagian; tombol musik '音'",
+  "demoImages": { "image_1": "gallery-05", "image_2": "gallery-07", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto sampul (potret)" },
+    "image_2": { "label": "Foto penutup (potret)" },
+    "image_3": { "label": "Foto lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

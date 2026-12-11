@@ -1,0 +1,22 @@
+{
+  "id": "tmk-05-cinematic-love",
+  "number": 5,
+  "slug": "cinematic-love",
+  "name": "Cinematic Love",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Cinematic",
+  "style": "Sinematik gelap: still layar penuh dengan letterbox, kartu judul, kredit film, galeri berbentuk reel 2.39:1",
+  "description": "Undangan bergaya film layar lebar. Setiap bagian adalah still layar penuh dengan bilah letterbox, mempelai tampil sebagai pemeran utama, jadwal acara bergulir seperti kredit penutup, dan galeri tersusun seperti reel film.",
+  "palette": { "black": "#0b0a09", "film": "#ece4d8", "dim": "#a39a8c", "amber": "#d6a55c" },
+  "fonts": { "display": "Italiana", "body": "Manrope" },
+  "motion": "Fade from black saat dibuka, push-in lambat pada setiap still, kredit naik (scroll-driven)",
+  "navigation": "Tombol suara di tengah bawah layar seperti kontrol pemutar",
+  "demoImages": { "image_1": "cover", "image_2": "gallery-07", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Still sampul layar penuh (lanskap)" },
+    "image_2": { "label": "Still penutup (potret)" },
+    "image_3": { "label": "Still lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

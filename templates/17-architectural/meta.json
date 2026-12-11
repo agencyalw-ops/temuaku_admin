@@ -1,0 +1,22 @@
+{
+  "id": "tmk-17-architectural",
+  "number": 17,
+  "slug": "architectural",
+  "name": "Architectural",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Modern",
+  "style": "Gambar kerja arsitek: kertas milimeter, garis ukuran, blok judul, kode lembar A-01 sampai A-11, arsir potongan, tabel jadwal, diagram gantt",
+  "description": "Undangan yang disusun seperti satu set gambar kerja arsitektur. Setiap bagian adalah lembar bernomor dengan garis ukuran dan blok judul, ayat menjadi potongan fondasi berarsir, acara menjadi tabel jadwal, lokasi lengkap dengan panah utara, dan kisah cinta digambar sebagai diagram gantt.",
+  "palette": { "paper": "#eef0ed", "ink": "#111418", "blue": "#1f4fd1", "concrete": "#cfccc5", "red": "#d23b2f", "mute": "#5d636b" },
+  "fonts": { "display": "Space Grotesk Bold", "body": "Space Grotesk" },
+  "motion": "Garis ukuran tergambar di sampul; foto dipindai dari kanan ke kiri; batang gantt memanjang saat digulir (scroll-driven)",
+  "navigation": "Kode lembar dan judul di setiap bagian; tombol musik persegi dengan bayangan biru",
+  "demoImages": { "image_1": "cover", "image_2": "gallery-01", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto sampul bergaris ukuran (lanskap)" },
+    "image_2": { "label": "Foto serah terima / penutup (lanskap)" },
+    "image_3": { "label": "Foto tapak / lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

@@ -1,0 +1,1519 @@
+{
+  "generatedBy": "templates/tools/build.mjs",
+  "engineManifestSchema": 2,
+  "templates": [
+    {
+      "id": "tmk-01-maison-blanche",
+      "number": 1,
+      "slug": "maison-blanche",
+      "name": "Maison Blanche",
+      "directory": "01-maison-blanche",
+      "description": "Undangan bergaya sampul majalah mode kelas atas. Nama pasangan dalam serif Bodoni berukuran besar menindih foto yang diletakkan tidak simetris, dengan aksen champagne di atas ivory dan hitam.",
+      "category": "Luxury",
+      "style": "Editorial majalah mode: tipografi serif raksasa, foto asimetris, garis rambut hitam",
+      "version": "1.0.0",
+      "palette": {
+        "ivory": "#f6f1e7",
+        "ink": "#121110",
+        "champagne": "#b89c66",
+        "grey": "#6b645a"
+      },
+      "fonts": {
+        "display": "Bodoni Moda",
+        "body": "System sans (Helvetica Neue/Arial)"
+      },
+      "motion": "Mask reveal editorial: judul muncul dari bawah lewat clip-path, foto memudar dari skala 1.04 (scroll-driven)",
+      "thumbnail": "01-maison-blanche/thumbnail.webp",
+      "source": "01-maison-blanche/index.html",
+      "preview": "dist/01-maison-blanche/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 50454,
+      "htmlBytes": 60693,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 1324,
+        "cls": 0,
+        "initialTransferBytes": 473962,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "bodoni-moda-400-normal.woff2",
+        "bodoni-moda-400-italic.woff2"
+      ]
+    },
+    {
+      "id": "tmk-02-botanical-garden",
+      "number": 2,
+      "slug": "botanical-garden",
+      "name": "Botanical Garden",
+      "directory": "02-botanical-garden",
+      "description": "Undangan bernuansa taman botani dengan warna sage, krem dan zaitun. Foto berada di dalam lengkung taman, potret mempelai berbentuk kameo oval, dan setiap bab cerita tumbuh dari satu tangkai.",
+      "category": "Garden",
+      "style": "Herbarium organik: lengkung taman, potret oval, ranting daun dari CSS, kartu paket benih",
+      "version": "1.0.0",
+      "palette": {
+        "cream": "#f4efe2",
+        "sage": "#8a9a78",
+        "sage-deep": "#56664a",
+        "olive": "#3f4a2f",
+        "clay": "#a9825a"
+      },
+      "fonts": {
+        "display": "Cormorant Garamond",
+        "body": "Georgia (sistem)"
+      },
+      "motion": "Daun mengembang dari tangkai, teks naik perlahan (scroll-driven)",
+      "thumbnail": "02-botanical-garden/thumbnail.webp",
+      "source": "02-botanical-garden/index.html",
+      "preview": "dist/02-botanical-garden/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "cerita",
+        "acara",
+        "lokasi",
+        "hitung-mundur",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul dalam lengkung (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup (bulat)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 70531,
+      "htmlBytes": 80343,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 532,
+        "cls": 0,
+        "initialTransferBytes": 508926,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "cormorant-garamond-400-normal.woff2",
+        "cormorant-garamond-400-italic.woff2"
+      ]
+    },
+    {
+      "id": "tmk-03-eternal-java",
+      "number": 3,
+      "slug": "eternal-java",
+      "name": "Eternal Java",
+      "directory": "03-eternal-java",
+      "description": "Undangan Jawa kontemporer berwarna soga, emas dan gading. Pintu gebyok bermotif kawung terbuka saat undangan dimuat, foto sampul berbentuk gunungan, dan setiap bagian memakai sebutan Jawa yang halus.",
+      "category": "Traditional",
+      "style": "Jawa kontemporer: pintu gebyok yang terbuka, foto berbentuk gunungan, motif kawung dari CSS",
+      "version": "1.0.0",
+      "palette": {
+        "soga": "#3b2415",
+        "gold": "#c39a4e",
+        "gold-soft": "#e3c78f",
+        "ivory": "#f4ebd9"
+      },
+      "fonts": {
+        "display": "Cinzel",
+        "body": "Lora"
+      },
+      "motion": "Pintu gebyok bergeser terbuka saat dimuat; isi naik perlahan (scroll-driven)",
+      "thumbnail": "03-eternal-java/thumbnail.webp",
+      "source": "03-eternal-java/index.html",
+      "preview": "dist/03-eternal-java/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "acara",
+        "hitung-mundur",
+        "cerita",
+        "galeri",
+        "lokasi",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul dalam gunungan (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 54861,
+      "htmlBytes": 64962,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 1324,
+        "cls": 0,
+        "initialTransferBytes": 602221,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "cinzel-400-normal.woff2",
+        "lora-400-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-04-modern-romance",
+      "number": 4,
+      "slug": "modern-romance",
+      "name": "Modern Romance",
+      "directory": "04-modern-romance",
+      "description": "Undangan minimalis berwarna merah muda lembut dan putih hangat. Tipografi serif yang lapang, jadwal berbentuk tabel yang bersih, dan galeri foto yang digeser seperti lookbook.",
+      "category": "Minimalist",
+      "style": "Minimalis kontemporer: tipografi lebar, banyak ruang kosong, galeri geser dengan scroll snap",
+      "version": "1.0.0",
+      "palette": {
+        "white": "#fffaf6",
+        "blush": "#f6e3de",
+        "pink": "#ecc9c1",
+        "rose": "#b25d63",
+        "ink": "#2f2828"
+      },
+      "fonts": {
+        "display": "DM Serif Display",
+        "body": "DM Sans"
+      },
+      "motion": "Geser lembut dari kiri seperti membalik lookbook; judul sampul merapat (letter-spacing)",
+      "thumbnail": "04-modern-romance/thumbnail.webp",
+      "source": "04-modern-romance/index.html",
+      "preview": "dist/04-modern-romance/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul lebar (lanskap)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup (persegi)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 91168,
+      "htmlBytes": 101142,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 328,
+        "cls": 0,
+        "initialTransferBytes": 452557,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "dm-serif-display-400-normal.woff2",
+        "dm-serif-display-400-italic.woff2",
+        "dm-sans-400-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-05-cinematic-love",
+      "number": 5,
+      "slug": "cinematic-love",
+      "name": "Cinematic Love",
+      "directory": "05-cinematic-love",
+      "description": "Undangan bergaya film layar lebar. Setiap bagian adalah still layar penuh dengan bilah letterbox, mempelai tampil sebagai pemeran utama, jadwal acara bergulir seperti kredit penutup, dan galeri tersusun seperti reel film.",
+      "category": "Cinematic",
+      "style": "Sinematik gelap: still layar penuh dengan letterbox, kartu judul, kredit film, galeri berbentuk reel 2.39:1",
+      "version": "1.0.0",
+      "palette": {
+        "black": "#0b0a09",
+        "film": "#ece4d8",
+        "dim": "#a39a8c",
+        "amber": "#d6a55c"
+      },
+      "fonts": {
+        "display": "Italiana",
+        "body": "Manrope"
+      },
+      "motion": "Fade from black saat dibuka, push-in lambat pada setiap still, kredit naik (scroll-driven)",
+      "thumbnail": "05-cinematic-love/thumbnail.webp",
+      "source": "05-cinematic-love/index.html",
+      "preview": "dist/05-cinematic-love/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Still sampul layar penuh (lanskap)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Still penutup (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Still lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 39181,
+      "htmlBytes": 48728,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 416,
+        "cls": 0,
+        "initialTransferBytes": 481067,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "italiana-400-normal.woff2",
+        "manrope-400-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-06-the-newspaper",
+      "number": 6,
+      "slug": "the-newspaper",
+      "name": "The Newspaper",
+      "directory": "06-the-newspaper",
+      "description": "Kabar pernikahan disajikan sebagai halaman depan koran edisi khusus. Ada masthead blackletter, tajuk utama, kolom berita dengan garis kolom, profil mempelai, agenda berbingkai, dan amplop digital berupa iklan baris. Semua foto tampil hitam-putih seperti cetakan koran.",
+      "category": "Vintage",
+      "style": "Koran vintage edisi khusus: masthead blackletter, tajuk utama, kolom berita, iklan baris, foto hitam-putih",
+      "version": "1.0.0",
+      "palette": {
+        "paper": "#f2ebdc",
+        "ink": "#1b1915",
+        "grey": "#5a554c",
+        "newsprint": "#d9cfba"
+      },
+      "fonts": {
+        "display": "UnifrakturMaguntia (masthead)",
+        "body": "Libre Caslon Text"
+      },
+      "motion": "Halaman tercetak dari atas ke bawah (clip-path bertahap), foto muncul seperti tinta yang mengering",
+      "thumbnail": "06-the-newspaper/thumbnail.webp",
+      "source": "06-the-newspaper/index.html",
+      "preview": "dist/06-the-newspaper/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto berita utama (lanskap)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 112776,
+      "htmlBytes": 123300,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 872,
+        "cls": 0,
+        "initialTransferBytes": 733662,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "unifrakturmaguntia-400-normal.woff2",
+        "libre-caslon-text-400-normal.woff2",
+        "libre-caslon-text-400-italic.woff2"
+      ]
+    },
+    {
+      "id": "tmk-07-dear-diary",
+      "number": 7,
+      "slug": "dear-diary",
+      "name": "Dear Diary",
+      "directory": "07-dear-diary",
+      "description": "Undangan yang terasa seperti buku harian pribadi. Kertas bergaris dengan margin merah, polaroid yang direkatkan selotip, hitung mundur di catatan tempel kuning, acara berbentuk daftar tugas, dan amplop kertas kraft.",
+      "category": "Playful",
+      "style": "Scrapbook pribadi: kertas bergaris, polaroid miring, selotip washi, catatan tempel, tulisan tangan",
+      "version": "1.0.0",
+      "palette": {
+        "page": "#fdf9f0",
+        "line": "#c9dbe8",
+        "margin": "#e7a3a3",
+        "ink": "#2d3a4a",
+        "note": "#fbe68c",
+        "kraft": "#d7bf98"
+      },
+      "fonts": {
+        "display": "Caveat",
+        "body": "Courier Prime"
+      },
+      "motion": "Judul ditulis dari kiri ke kanan, polaroid jatuh lalu menempel di halaman (scroll-driven)",
+      "thumbnail": "07-dear-diary/thumbnail.webp",
+      "source": "07-dear-diary/index.html",
+      "preview": "dist/07-dear-diary/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Polaroid sampul (persegi)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Polaroid penutup (persegi)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Polaroid lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 96974,
+      "htmlBytes": 106335,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 548,
+        "cls": 0,
+        "initialTransferBytes": 566435,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "caveat-400-normal.woff2",
+        "courier-prime-400-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-08-french-countryside",
+      "number": 8,
+      "slug": "french-countryside",
+      "name": "French Countryside",
+      "directory": "08-french-countryside",
+      "description": "Undangan romantis bernuansa pedesaan Prancis berwarna lavender, krem dan hijau redup. Foto dibingkai oval vintage dengan sedikit sepia, pita di sampul, ranting lavender dari CSS, dan jadwal acara disusun seperti menu bistro bertitik.",
+      "category": "Romantic",
+      "style": "Pedesaan Prancis: kartu di atas linen bergaris, bingkai oval vintage, ranting lavender, kartu menu bistro",
+      "version": "1.0.0",
+      "palette": {
+        "cream": "#f8f3e8",
+        "lavender": "#a593c2",
+        "lav-deep": "#5f4f80",
+        "green": "#7f8b6a",
+        "linen": "#efe7d6"
+      },
+      "fonts": {
+        "display": "Pinyon Script",
+        "body": "EB Garamond"
+      },
+      "motion": "Lavender bergoyang tertiup angin (3 kali, lalu diam); isi melayang masuk dengan sepia yang memudar",
+      "thumbnail": "08-french-countryside/thumbnail.webp",
+      "source": "08-french-countryside/index.html",
+      "preview": "dist/08-french-countryside/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "acara",
+        "lokasi",
+        "hitung-mundur",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul oval (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup oval (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 124591,
+      "htmlBytes": 134543,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 632,
+        "cls": 0,
+        "initialTransferBytes": 604842,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "pinyon-script-400-normal.woff2",
+        "eb-garamond-400-normal.woff2",
+        "eb-garamond-400-italic.woff2"
+      ]
+    },
+    {
+      "id": "tmk-09-japanese-zen",
+      "number": 9,
+      "slug": "japanese-zen",
+      "name": "Japanese Zen",
+      "directory": "09-japanese-zen",
+      "description": "Undangan yang tenang dengan warna washi, sumi dan tanah. Nama ditulis vertikal seperti gulungan gantung, cap hanko merah menjadi aksen, hitung mundur dikelilingi ensō, dan galeri tersusun seperti panel shoji.",
+      "category": "Minimalist",
+      "style": "Minimalisme Jepang: judul vertikal, cap hanko merah, ensō, galeri berbingkai shoji, ruang kosong yang seimbang",
+      "version": "1.0.0",
+      "palette": {
+        "washi": "#efe7d8",
+        "sand": "#e2d6c0",
+        "sumi": "#1d1b18",
+        "earth": "#7d6248",
+        "shu": "#b4432c"
+      },
+      "fonts": {
+        "display": "Shippori Mincho (latin; aksara Jepang memakai font sistem)",
+        "body": "System sans"
+      },
+      "motion": "Sangat tenang: hanya opacity yang lambat; ensō digambar sekali saat terlihat",
+      "thumbnail": "09-japanese-zen/thumbnail.webp",
+      "source": "09-japanese-zen/index.html",
+      "preview": "dist/09-japanese-zen/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 43118,
+      "htmlBytes": 52285,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 316,
+        "cls": 0,
+        "initialTransferBytes": 331341,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "shippori-mincho-400-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-10-golden-heritage",
+      "number": 10,
+      "slug": "golden-heritage",
+      "name": "Golden Heritage",
+      "directory": "10-golden-heritage",
+      "description": "Undangan mewah bernuansa istana berwarna hijau zamrud dan emas. Setiap foto dibingkai jendela lengkung bergaris emas ganda, judul bersinar emas sekali saat dibuka, dan jadwal acara tampil di dua panel berpuncak lengkung.",
+      "category": "Luxury",
+      "style": "Kemewahan tradisional: zamrud dan emas, kisi damask, jendela istana berbentuk lengkung, bingkai ornamen ganda",
+      "version": "1.0.0",
+      "palette": {
+        "emerald": "#0f3b2e",
+        "deep": "#0a2a20",
+        "gold": "#c9a54c",
+        "gold-hi": "#ecd38f",
+        "ivory": "#f6efdf"
+      },
+      "fonts": {
+        "display": "Playfair Display",
+        "body": "EB Garamond"
+      },
+      "motion": "Kilau emas melintas sekali di judul; jendela lengkung naik ke tempatnya (clip-path, scroll-driven)",
+      "thumbnail": "10-golden-heritage/thumbnail.webp",
+      "source": "10-golden-heritage/index.html",
+      "preview": "dist/10-golden-heritage/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul dalam lengkung (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup dalam lengkung (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 97330,
+      "htmlBytes": 107319,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 480,
+        "cls": 0,
+        "initialTransferBytes": 556926,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "playfair-display-400-normal.woff2",
+        "playfair-display-400-italic.woff2",
+        "eb-garamond-400-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-11-ocean-breeze",
+      "number": 11,
+      "slug": "ocean-breeze",
+      "name": "Ocean Breeze",
+      "directory": "11-ocean-breeze",
+      "description": "Undangan bernuansa pesisir yang ringan dan berangin. Foto sampul berujung gelombang di atas pasir, potret mempelai di jendela kapal bertali tambang, acara dicetak sebagai tiket kapal berlubang, dan galeri berbentuk batu kerikil yang halus.",
+      "category": "Coastal",
+      "style": "Pantai yang lapang: biru laut dan pasir, tepi foto bergelombang, jendela kapal bertali tambang, tiket kapal, galeri batu kerikil",
+      "version": "1.0.0",
+      "palette": {
+        "sea": "#1d5873",
+        "deep": "#123c50",
+        "foam": "#f3f8f7",
+        "sand": "#efe5d4",
+        "sky": "#cfe6ea",
+        "coral": "#d9785b"
+      },
+      "fonts": {
+        "display": "Josefin Sans Light",
+        "body": "Josefin Sans"
+      },
+      "motion": "Ombak kecil bergulir pelan tanpa henti; foto sampul surut seperti air pasang; foto muncul dari permukaan saat digulir (scroll-driven)",
+      "thumbnail": "11-ocean-breeze/thumbnail.webp",
+      "source": "11-ocean-breeze/index.html",
+      "preview": "dist/11-ocean-breeze/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul berujung gelombang (lanskap)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 43829,
+      "htmlBytes": 54476,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 344,
+        "cls": 0,
+        "initialTransferBytes": 366954,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "josefin-sans-300-normal.woff2",
+        "josefin-sans-400-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-12-fine-art",
+      "number": 12,
+      "slug": "fine-art",
+      "name": "Fine Art",
+      "directory": "12-fine-art",
+      "description": "Undangan yang disajikan seperti pembukaan pameran tunggal. Setiap foto digantung dalam bingkai berpassepartout dengan label dinding, acara tampil sebagai jadwal pameran, kisah sebagai katalog bernomor, dan galeri digantung bergaya salon dengan bingkai hitam dan emas berselang.",
+      "category": "Editorial",
+      "style": "Pameran galeri seni: dinding putih hangat, foto berbingkai dengan passe-partout, label dinding, katalog bernomor Romawi, susunan salon",
+      "version": "1.0.0",
+      "palette": {
+        "wall": "#f3f0e9",
+        "wall-2": "#e9e4da",
+        "ink": "#1c1a18",
+        "red": "#9e3b2c",
+        "frame": "#221d19",
+        "gilt": "#b49a6a"
+      },
+      "fonts": {
+        "display": "Instrument Serif",
+        "body": "Inter"
+      },
+      "motion": "Lampu galeri menyala saat dibuka; karya tergantung lurus; setiap karya terang saat dilewati (scroll-driven)",
+      "thumbnail": "12-fine-art/thumbnail.webp",
+      "source": "12-fine-art/index.html",
+      "preview": "dist/12-fine-art/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Karya sampul berbingkai (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Karya penutup berbingkai (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto ruang pamer / lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 97852,
+      "htmlBytes": 108171,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 336,
+        "cls": 0,
+        "initialTransferBytes": 437404,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "instrument-serif-400-normal.woff2",
+        "instrument-serif-400-italic.woff2",
+        "inter-400-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-13-midnight-promise",
+      "number": 13,
+      "slug": "midnight-promise",
+      "name": "Midnight Promise",
+      "directory": "13-midnight-promise",
+      "description": "Undangan malam yang elegan bergaya art deco. Foto sampul berada di jendela bertingkat dengan pancaran sinar deco, hitung mundur memakai jam yang jarumnya berputar mendekati pukul dua belas, dan nomor rekening tampil di kartu logam hitam.",
+      "category": "Luxury",
+      "style": "Gala art deco tengah malam: hitam onyx dan biru malam, sampanye, jendela bertingkat, sinar matahari deco, bingkai bersudut potong",
+      "version": "1.0.0",
+      "palette": {
+        "onyx": "#0b0c11",
+        "night": "#131a2c",
+        "night-2": "#1b2340",
+        "champagne": "#d8c3a0",
+        "silver": "#b7bac6",
+        "rose": "#9b7c88"
+      },
+      "fonts": {
+        "display": "Poiret One",
+        "body": "Tenor Sans"
+      },
+      "motion": "Sinar deco berputar pelan ke tempatnya; jarum jam berputar menuju pukul dua belas dan bingkai terbuka dari atas saat digulir (scroll-driven)",
+      "thumbnail": "13-midnight-promise/thumbnail.webp",
+      "source": "13-midnight-promise/index.html",
+      "preview": "dist/13-midnight-promise/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul di jendela bertingkat (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup di jendela bertingkat (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 46450,
+      "htmlBytes": 56966,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 384,
+        "cls": 0,
+        "initialTransferBytes": 245179,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "poiret-one-400-normal.woff2",
+        "tenor-sans-400-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-14-tropical-escape",
+      "number": 14,
+      "slug": "tropical-escape",
+      "name": "Tropical Escape",
+      "directory": "14-tropical-escape",
+      "description": "Undangan ceria untuk pernikahan bernuansa liburan. Foto sampul berbentuk kapsul di depan matahari terbenam bergaris retro dengan daun palem yang bergoyang, mempelai tampil di label koper, acara sebagai itinerary, dan kisah cinta ditulis di kartu pos.",
+      "category": "Destination",
+      "style": "Liburan tropis yang ceria: matahari terbenam bergaris, daun palem, label koper, kartu pos, warna kembang sepatu dan mangga",
+      "version": "1.0.0",
+      "palette": {
+        "jungle": "#1d4a37",
+        "palm": "#3c7a4c",
+        "hibiscus": "#e0533f",
+        "mango": "#f3b23e",
+        "peach": "#f8d7bf",
+        "cream": "#fff6e7"
+      },
+      "fonts": {
+        "display": "Fraunces",
+        "body": "Outfit"
+      },
+      "motion": "Matahari terbit di sampul; daun palem bergoyang pelan; kartu melayang masuk (scroll-driven)",
+      "thumbnail": "14-tropical-escape/thumbnail.webp",
+      "source": "14-tropical-escape/index.html",
+      "preview": "dist/14-tropical-escape/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul berbentuk kapsul (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup berbentuk kapsul (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto destinasi / lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 83907,
+      "htmlBytes": 94651,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 564,
+        "cls": 0,
+        "initialTransferBytes": 401380,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "fraunces-400-normal.woff2",
+        "fraunces-400-italic.woff2",
+        "outfit-400-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-15-retro-film",
+      "number": 15,
+      "slug": "retro-film",
+      "name": "Retro Film",
+      "directory": "15-retro-film",
+      "description": "Undangan bernuansa kamera film analog. Sampul meniru kotak rol film bergaris retro dengan cetakan foto yang bocor cahaya, mempelai tampil di potongan negatif berlubang, lokasi dalam bingkai slide 35mm, galeri sebagai lembar kontak, dan rekening dicetak di struk lab.",
+      "category": "Retro",
+      "style": "Fotografi film analog tahun 70-an: kotak rol film bergaris kuning-oranye-merah, cetakan foto berbingkai putih, bocoran cahaya, lembar kontak, struk lab foto",
+      "version": "1.0.0",
+      "palette": {
+        "yellow": "#f2b632",
+        "orange": "#e2662b",
+        "red": "#c23b22",
+        "brown": "#3b2418",
+        "cream": "#f4ead8",
+        "black": "#161210"
+      },
+      "fonts": {
+        "display": "Bebas Neue",
+        "body": "Special Elite"
+      },
+      "motion": "Bocoran cahaya menyala sekali di sampul; foto 'dicuci' dari pucat ke warna penuh saat digulir (scroll-driven)",
+      "thumbnail": "15-retro-film/thumbnail.webp",
+      "source": "15-retro-film/index.html",
+      "preview": "dist/15-retro-film/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Cetakan foto sampul (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Cetakan foto penutup (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Slide lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 100088,
+      "htmlBytes": 110954,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 352,
+        "cls": 0,
+        "initialTransferBytes": 440427,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "bebas-neue-400-normal.woff2",
+        "special-elite-400-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-16-the-love-letter",
+      "number": 16,
+      "slug": "the-love-letter",
+      "name": "The Love Letter",
+      "directory": "16-the-love-letter",
+      "description": "Undangan yang dibaca seperti sepucuk surat cinta. Amplop di sampul terbuka dan suratnya naik keluar, lalu seluruh isi undangan ditulis sebagai paragraf surat: foto ditahan sudut foto, acara di kartu kecil berpita, kisah dalam bundel surat lama, dan ditutup dengan tanda tangan kedua mempelai.",
+      "category": "Romantic",
+      "style": "Surat cinta tulisan tangan: amplop bersegel lilin, kertas surat bertepi renda, sudut foto, kartu terselip di bawah pita, tanda tangan",
+      "version": "1.0.0",
+      "palette": {
+        "linen": "#e9d6cf",
+        "paper": "#fbf6ee",
+        "ink": "#2b2d4f",
+        "wax": "#8e1f2b",
+        "rose": "#cf9a96",
+        "envelope": "#efe2d2"
+      },
+      "fonts": {
+        "display": "Mrs Saint Delafield",
+        "body": "Crimson Pro"
+      },
+      "motion": "Tutup amplop terangkat dan surat meluncur keluar saat dibuka; paragraf tertulis dari kiri ke kanan saat digulir (scroll-driven)",
+      "thumbnail": "16-the-love-letter/thumbnail.webp",
+      "source": "16-the-love-letter/index.html",
+      "preview": "dist/16-the-love-letter/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "acara",
+        "hitung-mundur",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto di dalam amplop sampul (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto di samping tanda tangan (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi berpenjepit (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 85174,
+      "htmlBytes": 95346,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 500,
+        "cls": 0,
+        "initialTransferBytes": 533645,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "mrs-saint-delafield-400-normal.woff2",
+        "crimson-pro-400-normal.woff2",
+        "crimson-pro-400-italic.woff2"
+      ]
+    },
+    {
+      "id": "tmk-17-architectural",
+      "number": 17,
+      "slug": "architectural",
+      "name": "Architectural",
+      "directory": "17-architectural",
+      "description": "Undangan yang disusun seperti satu set gambar kerja arsitektur. Setiap bagian adalah lembar bernomor dengan garis ukuran dan blok judul, ayat menjadi potongan fondasi berarsir, acara menjadi tabel jadwal, lokasi lengkap dengan panah utara, dan kisah cinta digambar sebagai diagram gantt.",
+      "category": "Modern",
+      "style": "Gambar kerja arsitek: kertas milimeter, garis ukuran, blok judul, kode lembar A-01 sampai A-11, arsir potongan, tabel jadwal, diagram gantt",
+      "version": "1.0.0",
+      "palette": {
+        "paper": "#eef0ed",
+        "ink": "#111418",
+        "blue": "#1f4fd1",
+        "concrete": "#cfccc5",
+        "red": "#d23b2f",
+        "mute": "#5d636b"
+      },
+      "fonts": {
+        "display": "Space Grotesk Bold",
+        "body": "Space Grotesk"
+      },
+      "motion": "Garis ukuran tergambar di sampul; foto dipindai dari kanan ke kiri; batang gantt memanjang saat digulir (scroll-driven)",
+      "thumbnail": "17-architectural/thumbnail.webp",
+      "source": "17-architectural/index.html",
+      "preview": "dist/17-architectural/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul bergaris ukuran (lanskap)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto serah terima / penutup (lanskap)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto tapak / lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 47892,
+      "htmlBytes": 60083,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 808,
+        "cls": 0,
+        "initialTransferBytes": 263324,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "space-grotesk-400-normal.woff2",
+        "space-grotesk-700-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-18-watercolor-bloom",
+      "number": 18,
+      "slug": "watercolor-bloom",
+      "name": "Watercolor Bloom",
+      "directory": "18-watercolor-bloom",
+      "description": "Undangan lembut bernuansa lukisan cat air. Noda pigmen merah muda, ungu muda, hijau sage, dan biru langit menyebar di belakang foto yang tepinya memudar seperti sapuan kuas, dihiasi bunga-bunga kecil yang dilukis langsung dengan CSS.",
+      "category": "Romantic",
+      "style": "Lukisan cat air pastel: noda pigmen yang menyebar, bunga lima kelopak yang dilukis dengan CSS, foto bertepi lembut seperti sapuan kuas",
+      "version": "1.0.0",
+      "palette": {
+        "paper": "#fffaf6",
+        "blush": "#f2bdb8",
+        "peach": "#f8d6bf",
+        "lilac": "#cdb6dc",
+        "sage": "#a9c6a1",
+        "sky": "#bcd9f2",
+        "plum": "#5b4a6b"
+      },
+      "fonts": {
+        "display": "Allura",
+        "body": "Quicksand"
+      },
+      "motion": "Pigmen menyebar dan bunga mekar saat sampul terbuka; foto dan teks 'mengering' dari buram ke tajam saat digulir (scroll-driven)",
+      "thumbnail": "18-watercolor-bloom/thumbnail.webp",
+      "source": "18-watercolor-bloom/index.html",
+      "preview": "dist/18-watercolor-bloom/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul bertepi lembut (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup bertepi lembut (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 66983,
+      "htmlBytes": 78399,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 584,
+        "cls": 0,
+        "initialTransferBytes": 622647,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "allura-400-normal.woff2",
+        "quicksand-400-normal.woff2"
+      ]
+    },
+    {
+      "id": "tmk-19-celestial",
+      "number": 19,
+      "slug": "celestial",
+      "name": "Celestial",
+      "directory": "19-celestial",
+      "description": "Undangan bertema langit malam berwarna nila dan ungu dengan aksen emas pucat. Foto mempelai berada di tengah orbit yang dilalui planet kecil, hitung mundur ditemani deretan fase bulan, lokasi terlihat melalui lensa teropong, dan kisah cinta tersusun sebagai rasi bintang.",
+      "category": "Dreamy",
+      "style": "Langit malam yang magis: bintang berkelip, bulan sabit, foto di dalam orbit dengan planet kecil yang beredar, fase bulan, teropong, rasi bintang",
+      "version": "1.0.0",
+      "palette": {
+        "void": "#0b0d2b",
+        "indigo": "#1b1a4d",
+        "violet": "#3a2a72",
+        "lavender": "#b9b0e8",
+        "gold": "#f1d99a",
+        "star": "#fffbea"
+      },
+      "fonts": {
+        "display": "Forum",
+        "body": "Cormorant Garamond"
+      },
+      "motion": "Bintang berkelip; planet kecil beredar mengelilingi foto; bulan terbit di sampul; isi muncul seperti cahaya bintang (scroll-driven)",
+      "thumbnail": "19-celestial/thumbnail.webp",
+      "source": "19-celestial/index.html",
+      "preview": "dist/19-celestial/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Foto sampul di dalam orbit (dipotong bulat)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Foto penutup di dalam orbit (dipotong bulat)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Foto lokasi dalam lensa teropong (dipotong bulat)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 104800,
+      "htmlBytes": 114977,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 420,
+        "cls": 0,
+        "initialTransferBytes": 458020,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "forum-400-normal.woff2",
+        "cormorant-garamond-400-normal.woff2",
+        "cormorant-garamond-400-italic.woff2"
+      ]
+    },
+    {
+      "id": "tmk-20-nusantara-contemporary",
+      "number": 20,
+      "slug": "nusantara-contemporary",
+      "name": "Nusantara Contemporary",
+      "directory": "20-nusantara-contemporary",
+      "description": "Undangan modern berakar Nusantara. Seluruh isi tersusun dalam ubin bento berwarna tanah, nila, dan kunyit, dengan motif tumpal dari tepi songket dan lingkaran awan mega mendung yang berputar pelan, berpadu dengan huruf serif kontemporer yang tegas.",
+      "category": "Modern Traditional",
+      "style": "Indonesia kontemporer: susunan bento berwarna terakota, nila batik, dan kunyit; motif tumpal songket dan awan mega mendung yang disederhanakan",
+      "version": "1.0.0",
+      "palette": {
+        "bone": "#f6f0e4",
+        "sand": "#ebe0cc",
+        "terracotta": "#b4532a",
+        "indigo": "#1f2a5a",
+        "kunyit": "#e0a526",
+        "ink": "#1b1712"
+      },
+      "fonts": {
+        "display": "Gloock",
+        "body": "Plus Jakarta Sans"
+      },
+      "motion": "Ubin sampul bergeser menyatu; awan mega mendung berputar sangat pelan; ubin mengendap ke tempatnya saat digulir (scroll-driven)",
+      "thumbnail": "20-nusantara-contemporary/thumbnail.webp",
+      "source": "20-nusantara-contemporary/index.html",
+      "preview": "dist/20-nusantara-contemporary/index.html",
+      "sections": [
+        "cover",
+        "ayat",
+        "mempelai",
+        "hitung-mundur",
+        "acara",
+        "lokasi",
+        "cerita",
+        "galeri",
+        "rsvp",
+        "amplop",
+        "penutup"
+      ],
+      "imageSlots": [
+        {
+          "slot": 1,
+          "key": "image_1",
+          "filename": "image-01.webp",
+          "label": "Ubin foto sampul (potret)"
+        },
+        {
+          "slot": 2,
+          "key": "image_2",
+          "filename": "image-02.webp",
+          "label": "Ubin foto penutup (potret)"
+        },
+        {
+          "slot": 3,
+          "key": "image_3",
+          "filename": "image-03.webp",
+          "label": "Ubin foto lokasi (lanskap)"
+        }
+      ],
+      "galleryCapacity": 20,
+      "status": "built",
+      "cssBytes": 60396,
+      "htmlBytes": 71440,
+      "qa": {
+        "pass": true,
+        "testedAt": "2026-12-11",
+        "lcpMs": 656,
+        "cls": 0,
+        "initialTransferBytes": 491659,
+        "inlineScriptBytes": 1544
+      },
+      "fontFiles": [
+        "gloock-400-normal.woff2",
+        "plus-jakarta-sans-400-normal.woff2"
+      ]
+    }
+  ]
+}

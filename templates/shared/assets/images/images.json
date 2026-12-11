@@ -1,0 +1,90 @@
+{
+  "cover": {
+    "file": "cover.webp",
+    "source": "wedding-cover.webp",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 176658,
+    "checksum": "41d12a80f099c81e3fe654f5eeb181625106667b70c1049484e737051ded0049"
+  },
+  "groom": {
+    "file": "groom.webp",
+    "source": "groom.webp",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 110714,
+    "checksum": "76a259289eea9a5058265f108dab9f32c8dd5c7ced155d9f0992d519b4506123"
+  },
+  "bride": {
+    "file": "bride.webp",
+    "source": "bride.webp",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 119766,
+    "checksum": "813451ec94bc532e8b7f8abd94e162556b0dc77dd4549c8f14f43ca835e6d176"
+  },
+  "venue": {
+    "file": "venue.webp",
+    "source": "wedding-venue.webp",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 386962,
+    "checksum": "8f4f4415236a39dff2092cf935409be445ec56dd80396e06eac7248d37c5f942"
+  },
+  "gallery-01": {
+    "file": "gallery-01.webp",
+    "source": "gallery-01-meadow-walk.webp",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 105020,
+    "checksum": "916d481e43b35b59a6b4bdc0d618be0ed603b7c155fc87c2f3c44845ab15e4d1"
+  },
+  "gallery-02": {
+    "file": "gallery-02.webp",
+    "source": "gallery-02-lakeside-walk.webp",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 143226,
+    "checksum": "48905b0b1f943e80b78b106b1933d5f40adcc7fee54048c0996cacd5e2d7de69"
+  },
+  "gallery-03": {
+    "file": "gallery-03.webp",
+    "source": "gallery-03-lakeside-candid.webp",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 147360,
+    "checksum": "a7573b05fcd35b56741f6d6971982129996906c238c68d32b5c189d60fa4d607"
+  },
+  "gallery-04": {
+    "file": "gallery-04.webp",
+    "source": "gallery-04-golden-hour-portrait.webp",
+    "width": 1122,
+    "height": 1402,
+    "bytes": 270806,
+    "checksum": "473fb88f04d961be85bb406f73adfb4d8561f207e2b1f9d0ded484a582669c2a"
+  },
+  "gallery-05": {
+    "file": "gallery-05.webp",
+    "source": "gallery-05-veil-adjustment.webp",
+    "width": 1122,
+    "height": 1402,
+    "bytes": 140636,
+    "checksum": "8f28ef81a8eb6133424906c557de95037a25c99863a81057f9946a38b448282f"
+  },
+  "gallery-06": {
+    "file": "gallery-06.webp",
+    "source": "gallery-06-laughing-together.webp",
+    "width": 1122,
+    "height": 1402,
+    "bytes": 161446,
+    "checksum": "898ea1e4f73a124a8662f01cf4377d7ed06a41b045f1bae377d123ba5aae0ac1"
+  },
+  "gallery-07": {
+    "file": "gallery-07.webp",
+    "source": "gallery-07-walking-aisle.webp",
+    "width": 1122,
+    "height": 1402,
+    "bytes": 151168,
+    "checksum": "df133f5e4d3b1a4eb4e48e975ceaa1589173ae13787162743d01763deb19af95"
+  }
+}

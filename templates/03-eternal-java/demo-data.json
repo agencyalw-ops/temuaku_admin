@@ -1,0 +1,55 @@
+{
+  "template": "eternal-java",
+  "note": "Demo values come from the engine's sample values (engine/manifest.mjs previewValues). Design slots show the shared photo library; the gallery simulates a customer gallery of 7 photos.",
+  "text": {
+    "mempelai": "Aditya & Anindya",
+    "groom_name": "Aditya",
+    "bride_name": "Anindya",
+    "groom_full_name": "Aditya Pratama, S.T.",
+    "bride_full_name": "Anindya Kirana Putri, S.Ds.",
+    "groom_order": "Putra pertama dari",
+    "bride_order": "Putri kedua dari",
+    "groom_father": "Bapak Hartono Wibisono",
+    "groom_mother": "Ibu Sri Wahyuni",
+    "bride_father": "Bapak Rahmat Hidayat",
+    "bride_mother": "Ibu Dewi Lestari",
+    "quote_text": "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.",
+    "quote_source": "QS. Ar-Rum: 21",
+    "event_date": "15 Januari 2027 pukul 10.00",
+    "event_location": "Jakarta",
+    "reception_date": "15 Januari 2027 pukul 19.00",
+    "reception_location": "Gedung Kirana, Jakarta Selatan",
+    "story_1_title": "2019 · Pertama bertemu",
+    "story_1_text": "Kami bertemu di perpustakaan kampus, berebut buku yang sama di rak paling atas.",
+    "story_2_title": "2023 · Saling mengenal keluarga",
+    "story_2_text": "Empat tahun berbagi cerita, kami memberanikan diri memperkenalkan satu sama lain kepada keluarga.",
+    "story_3_title": "2026 · Lamaran",
+    "story_3_text": "Di hadapan kedua keluarga, kami berjanji melangkah bersama ke jenjang pernikahan.",
+    "rsvp_note": "Mohon konfirmasi kehadiran Anda kepada keluarga mempelai paling lambat 8 Januari 2027.",
+    "bank_name": "Bank BCA",
+    "account_number": "1234 5678 90",
+    "account_holder": "Aditya Pratama",
+    "hashtag": "#AdityaAnindyaMenikah",
+    "closing_message": "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+    "event_date_iso": "2027-01-15T03:00:00.000Z"
+  },
+  "designImages": {
+    "image_1": "gallery-04",
+    "image_2": "gallery-05",
+    "image_3": "venue"
+  },
+  "samplePhotos": {
+    "groom_photo": "groom",
+    "bride_photo": "bride"
+  },
+  "gallery": [
+    "gallery-01",
+    "gallery-02",
+    "gallery-03",
+    "gallery-04",
+    "gallery-05",
+    "gallery-06",
+    "gallery-07"
+  ],
+  "music": null
+}

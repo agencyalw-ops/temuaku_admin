@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Japanese Zen</title>
+<style>
+@font-face { font-family: "Shippori Mincho"; src: url(assets/shippori-mincho-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  --washi: #efe7d8; --sand: #e2d6c0; --sumi: #1d1b18; --earth: #7d6248; --stone: #8f877b; --shu: #b4432c;
+  --mincho: "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", Georgia, serif; --sans: "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--washi); color: var(--sumi); font: 400 15px/2 var(--sans); letter-spacing: .02em; }
+h1, h2, h3, p, blockquote, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--mincho); font-weight: 400; line-height: 1.3; overflow-wrap: anywhere; }
+.opt:empty { display: none; }
+.space { padding: 120px 28px; }
+.mark { font: 400 11px/1.8 var(--sans); letter-spacing: .5em; text-transform: uppercase; color: var(--stone); }
+/* Headings written top-to-bottom, as in a hanging scroll */
+.tate { writing-mode: vertical-rl; text-orientation: mixed; font-size: 26px; letter-spacing: .3em; line-height: 1.4; max-height: 70vh; }
+.hanko { display: inline-grid; place-items: center; width: 58px; height: 58px; border: 2px solid var(--shu); color: var(--shu); font: 400 13px/1.1 var(--mincho); text-align: center; border-radius: 6px; transform: rotate(-4deg); }
+.enso { width: 150px; height: 150px; border-radius: 50%; border: 7px solid var(--sumi); border-right-color: transparent; transform: rotate(-30deg); opacity: .85; }
+.line { display: inline-flex; align-items: center; min-height: 48px; gap: 14px; color: var(--sumi); text-decoration: none; font: 400 14px/1 var(--sans); letter-spacing: .3em; border: 0; background: none; cursor: pointer; padding: 0; }
+.line::before { content: ""; width: 44px; height: 1px; background: var(--sumi); transition: width .6s ease; }
+.line:hover::before { width: 72px; }
+.line:focus-visible, .mu button:focus-visible { outline: 1px solid var(--shu); outline-offset: 6px; }
+
+/* Cover: one photograph, a vertical title, a seal, and a great deal of space */
+.cover { position: relative; min-height: 100svh; display: grid; grid-template-columns: 1fr auto; gap: 18px; padding: max(36px, env(safe-area-inset-top)) 24px 40px; }
+.cover__photo { grid-column: 1; align-self: start; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: 50% 30%; filter: saturate(.75); }
+.cover h1 { grid-column: 2; grid-row: 1 / span 2; writing-mode: vertical-rl; font-size: clamp(30px, 9vw, 52px); letter-spacing: .18em; justify-self: end; }
+.cover h1 span { color: var(--shu); }
+.cover__foot { grid-column: 1; display: grid; gap: 14px; align-content: end; }
+.cover__foot .hanko { margin-bottom: 6px; }
+
+.verse { display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: start; }
+.verse blockquote { font: 400 18px/2.1 var(--mincho); }
+.verse p { margin-top: 18px; }
+
+/* Couple: offset portraits on a stone line */
+.couple__grid { display: grid; gap: 56px; margin-top: 40px; }
+.person { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: end; }
+.person img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; object-position: 50% 20%; filter: saturate(.75); }
+.person h3 { writing-mode: vertical-rl; font-size: 30px; letter-spacing: .2em; }
+.person__info { grid-column: 1 / -1; font-size: 13px; color: var(--earth); }
+.person__info span { display: block; }
+.person:nth-child(2) { grid-template-columns: auto 1fr; }
+.person:nth-child(2) h3 { order: -1; }
+
+.count { text-align: center; background: var(--sand); }
+.count .enso { margin: 0 auto 28px; }
+.count__clock { display: block; font: 400 clamp(20px, 5.6vw, 30px)/1.8 var(--mincho); letter-spacing: .14em; }
+
+/* Events: two stones with generous spacing */
+.events__list { display: grid; gap: 64px; margin-top: 46px; }
+.stone { border-left: 1px solid var(--sumi); padding-left: 22px; }
+.stone h3 { font-size: 24px; margin-bottom: 8px; letter-spacing: .1em; }
+.stone p { color: #3c3832; }
+
+.venue img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; filter: saturate(.75); margin-bottom: 26px; }
+
+.story__list { display: grid; gap: 40px; margin-top: 40px; counter-reset: z; }
+.story__list article { counter-increment: z; display: grid; grid-template-columns: 34px 1fr; gap: 0 18px; }
+.story__list article::before { content: counter(z, cjk-ideographic); grid-row: span 2; font: 400 22px/1.3 var(--mincho); color: var(--shu); }
+.story__list h3 { font-size: 19px; }
+.story__list article:has(h3:empty):has(p:empty) { display: none; }
+
+/* Gallery: a shoji screen of thin dark frames */
+.gallery [data-engine-gallery] { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px; background: var(--sumi); border: 3px solid var(--sumi); margin-top: 40px; }
+.gallery [data-engine-gallery] img { width: 100%; height: 100%; aspect-ratio: 3 / 4; object-fit: cover; filter: saturate(.7) sepia(.08); }
+.gallery [data-engine-gallery] img:nth-child(7n+1) { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+
+.rsvp { text-align: center; }
+.rsvp h2 { margin-top: 22px; font-family: var(--sans); }
+.rsvp p { max-width: 34ch; margin: 14px auto 0; }
+.gift { background: var(--sumi); color: var(--washi); }
+.gift .mark { color: #b9b0a2; }
+.gift h2 { font-size: 26px; letter-spacing: .14em; margin: 12px 0 22px; }
+.gift__no { font: 400 26px/1.4 var(--mincho); letter-spacing: .16em; user-select: all; -webkit-user-select: all; }
+
+.closing { display: grid; justify-items: center; text-align: center; gap: 26px; padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+.closing img { width: min(64%, 300px); aspect-ratio: 3 / 4; object-fit: cover; filter: saturate(.75); }
+.closing p { max-width: 36ch; }
+.closing .names { font: 400 22px/1.4 var(--mincho); letter-spacing: .2em; }
+.brand { font-size: 11px; letter-spacing: .3em; color: var(--stone); text-transform: uppercase; }
+
+.mu { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 20; }
+.mu button { width: 48px; height: 48px; border: 1px solid var(--sumi); border-radius: 50%; background: var(--washi); color: var(--sumi); font: 400 15px/1 var(--mincho); cursor: pointer; }
+.mu audio { display: none; }
+.mu:not(:has(audio)) { display: none; }
+
+/* Motion: quiet. Slow opacity only; the ensō is drawn once */
+@keyframes zn-settle { from { opacity: .35; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes zn-quiet { from { opacity: 0; } to { opacity: 1; } }
+@keyframes zn-enso { from { transform: rotate(-200deg); opacity: 0; } to { transform: rotate(-30deg); opacity: .85; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cover__photo { animation: zn-settle 2.4s ease both; }
+  .cover h1 { animation: zn-settle 2.4s ease .3s both; }
+  @supports (animation-timeline: view()) {
+    .rv { animation: zn-quiet linear both; animation-timeline: view(); animation-range: entry 10% cover 40%; }
+    .enso { animation: zn-enso linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (min-width: 768px) {
+  .space { padding: 160px 8vw; }
+  .cover { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; padding: 48px 8vw; }
+  .cover__photo { grid-column: 2; grid-row: 1 / span 2; height: calc(100vh - 96px); aspect-ratio: auto; }
+  .cover h1 { grid-column: 3; }
+  .cover__foot { grid-column: 1; grid-row: 2; }
+  .couple__grid { grid-template-columns: 1fr 1fr; gap: 10vw; }
+  .person:nth-child(2) { margin-top: 160px; }
+  .events__list { grid-template-columns: 1fr 1fr; }
+  .gallery [data-engine-gallery] { grid-template-columns: repeat(4, 1fr); }
+  .gallery [data-engine-gallery] img:nth-child(7n+1) { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
+  .gallery [data-engine-gallery] img:nth-child(7n+6),
+  .gallery [data-engine-gallery] img:nth-child(7n) { grid-column: span 2; aspect-ratio: 8 / 5; }
+  .gallery [data-engine-gallery] img:nth-child(2):nth-last-child(2),
+  .gallery [data-engine-gallery] img:nth-child(3):last-child { grid-column: span 2; aspect-ratio: auto; }
+  .split { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8vw; align-items: end; }
+}
+</style>
+</head>
+<body>
+
+<section data-section="cover" class="cover">
+  <img class="cover__photo" src="{{image_1}}" alt="Foto sampul pasangan" width="1122" height="1402">
+  <h1>{{groom_name}}<span>・</span>{{bride_name}}</h1>
+  <div class="cover__foot" data-component="opening">
+    <span class="hanko" aria-hidden="true">結<br>婚</span>
+    <span class="mark">Undangan pernikahan</span>
+    <p><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
+    <p>Kepada Yth. Bapak/Ibu/Saudara/i.</p>
+    <button class="line" data-action="open-invitation">Buka</button>
+  </div>
+  <div class="mu" data-component="music_player"><button data-action="toggle-music" aria-label="Putar atau jeda musik">音</button></div>
+</section>
+
+<section data-section="ayat" class="space verse">
+  <h2 class="tate">ことば</h2>
+  <div class="rv">
+    <blockquote>{{quote_text}}</blockquote>
+    <p class="mark opt">{{quote_source}}</p>
+  </div>
+</section>
+
+<section data-section="mempelai" class="space">
+  <span class="mark">Mempelai</span>
+  <div class="couple__grid">
+    <article class="person rv">
+      <img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024">
+      <h3>{{groom_name}}</h3>
+      <p class="person__info"><span class="opt">{{groom_full_name}}</span><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
+    </article>
+    <article class="person rv">
+      <img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024">
+      <h3>{{bride_name}}</h3>
+      <p class="person__info"><span class="opt">{{bride_full_name}}</span><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
+    </article>
+  </div>
+</section>
+
+<section data-section="hitung-mundur" class="space count">
+  <div class="enso" aria-hidden="true"></div>
+  <span class="mark">Menanti</span>
+  <span class="count__clock" data-component="countdown">{{event_date}}</span>
+</section>
+
+<section data-section="acara" class="space">
+  <span class="mark">Waktu dan tempat</span>
+  <div class="events__list">
+    <article class="stone rv"><h3>Akad Nikah</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
+    <article class="stone rv"><h3>Resepsi</h3><p class="opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></article>
+  </div>
+</section>
+
+<section data-section="lokasi" class="space venue">
+  <div class="split">
+    <img class="rv" src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024">
+    <div>
+      <span class="mark">Lokasi</span>
+      <p>{{event_location}}</p>
+      <a class="line" href="{{maps_url}}">Peta</a>
+    </div>
+  </div>
+</section>
+
+<section data-section="cerita" class="space">
+  <span class="mark">Perjalanan</span>
+  <div class="story__list">
+    <article class="rv"><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
+    <article class="rv"><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
+    <article class="rv"><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
+  </div>
+</section>
+
+<section data-section="galeri" class="space gallery">
+  <span class="mark">Galeri</span>
+  <div data-component="gallery"></div>
+</section>
+
+<section data-section="rsvp" class="space rsvp">
+  <span class="hanko" aria-hidden="true">返<br>信</span>
+  <h2 class="mark">Konfirmasi kehadiran</h2>
+  <p>{{rsvp_note}}</p>
+</section>
+
+<section data-section="amplop" class="space gift">
+  <span class="mark">Tanda kasih</span>
+  <h2>Amplop Digital</h2>
+  <p>{{bank_name}}</p>
+  <p class="gift__no">{{account_number}}</p>
+  <p>a.n. {{account_holder}}</p>
+</section>
+
+<section data-section="penutup" class="space closing">
+  <img class="rv" src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402">
+  <p>{{closing_message}}</p>
+  <p class="names">{{mempelai}}</p>
+  <p class="mark opt">{{hashtag}}</p>
+  <span class="hanko" aria-hidden="true">感<br>謝</span>
+  <p class="brand">Undangan digital oleh Temuaku.com</p>
+</section>
+
+</body>
+</html>

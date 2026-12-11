@@ -1,0 +1,22 @@
+{
+  "id": "tmk-19-celestial",
+  "number": 19,
+  "slug": "celestial",
+  "name": "Celestial",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Dreamy",
+  "style": "Langit malam yang magis: bintang berkelip, bulan sabit, foto di dalam orbit dengan planet kecil yang beredar, fase bulan, teropong, rasi bintang",
+  "description": "Undangan bertema langit malam berwarna nila dan ungu dengan aksen emas pucat. Foto mempelai berada di tengah orbit yang dilalui planet kecil, hitung mundur ditemani deretan fase bulan, lokasi terlihat melalui lensa teropong, dan kisah cinta tersusun sebagai rasi bintang.",
+  "palette": { "void": "#0b0d2b", "indigo": "#1b1a4d", "violet": "#3a2a72", "lavender": "#b9b0e8", "gold": "#f1d99a", "star": "#fffbea" },
+  "fonts": { "display": "Forum", "body": "Cormorant Garamond" },
+  "motion": "Bintang berkelip; planet kecil beredar mengelilingi foto; bulan terbit di sampul; isi muncul seperti cahaya bintang (scroll-driven)",
+  "navigation": "Bintang empat sudut di setiap judul bagian; tombol musik bulat bercahaya",
+  "demoImages": { "image_1": "gallery-06", "image_2": "gallery-07", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto sampul di dalam orbit (dipotong bulat)" },
+    "image_2": { "label": "Foto penutup di dalam orbit (dipotong bulat)" },
+    "image_3": { "label": "Foto lokasi dalam lensa teropong (dipotong bulat)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

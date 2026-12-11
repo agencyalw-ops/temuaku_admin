@@ -1,0 +1,22 @@
+{
+  "id": "tmk-06-the-newspaper",
+  "number": 6,
+  "slug": "the-newspaper",
+  "name": "The Newspaper",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Vintage",
+  "style": "Koran vintage edisi khusus: masthead blackletter, tajuk utama, kolom berita, iklan baris, foto hitam-putih",
+  "description": "Kabar pernikahan disajikan sebagai halaman depan koran edisi khusus. Ada masthead blackletter, tajuk utama, kolom berita dengan garis kolom, profil mempelai, agenda berbingkai, dan amplop digital berupa iklan baris. Semua foto tampil hitam-putih seperti cetakan koran.",
+  "palette": { "paper": "#f2ebdc", "ink": "#1b1915", "grey": "#5a554c", "newsprint": "#d9cfba" },
+  "fonts": { "display": "UnifrakturMaguntia (masthead)", "body": "Libre Caslon Text" },
+  "motion": "Halaman tercetak dari atas ke bawah (clip-path bertahap), foto muncul seperti tinta yang mengering",
+  "navigation": "Dateline koran; tombol 'Radio' untuk musik",
+  "demoImages": { "image_1": "gallery-02", "image_2": "gallery-05", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto berita utama (lanskap)" },
+    "image_2": { "label": "Foto penutup (potret)" },
+    "image_3": { "label": "Foto lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ocean Breeze</title>
+<style>
+@font-face { font-family: "Josefin Sans"; src: url(assets/josefin-sans-300-normal.woff2) format("woff2"); font-weight: 300; font-display: swap; }
+@font-face { font-family: "Josefin Sans"; src: url(assets/josefin-sans-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  --sea: #1d5873; --deep: #123c50; --foam: #f3f8f7; --sand: #efe5d4; --shell: #f8f1e6; --sky: #cfe6ea; --coral: #d9785b; --ink: #1c3442;
+  --font: "Josefin Sans", "Century Gothic", "Avenir Next", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--foam); color: var(--ink); font: 300 17px/1.75 var(--font); }
+h1, h2, h3, p, blockquote, figure { margin: 0; }
+h1, h2, h3 { font-weight: 300; line-height: 1.12; text-transform: uppercase; letter-spacing: .12em; overflow-wrap: anywhere; }
+.opt:empty { display: none; }
+.tide { width: min(100% - 40px, 1040px); margin-inline: auto; padding: 88px 0; }
+.label { display: block; font-size: 12px; font-weight: 400; letter-spacing: .38em; text-transform: uppercase; color: var(--coral); }
+.label::before { content: ""; display: inline-block; width: 26px; height: 1px; margin-right: 12px; vertical-align: middle; background: currentColor; }
+.title { margin-top: 12px; font-size: clamp(30px, 8vw, 54px); color: var(--sea); }
+/* Wave edges: a sine-like edge drawn by two radial masks */
+.wave-b { --s: 14px; --R: 23px;
+  -webkit-mask: radial-gradient(var(--R) at 50% calc(100% - 32px), #000 99%, #0000 101%) calc(50% - 28px) 0 / 56px 100%, radial-gradient(var(--R) at 50% calc(100% + 18px), #0000 99%, #000 101%) 50% calc(100% - 14px) / 56px 100% repeat-x;
+  mask: radial-gradient(var(--R) at 50% calc(100% - 32px), #000 99%, #0000 101%) calc(50% - 28px) 0 / 56px 100%, radial-gradient(var(--R) at 50% calc(100% + 18px), #0000 99%, #000 101%) 50% calc(100% - 14px) / 56px 100% repeat-x; }
+.wave-t { --R: 23px;
+  -webkit-mask: radial-gradient(var(--R) at 50% 32px, #000 99%, #0000 101%) calc(50% - 28px) 0 / 56px 100%, radial-gradient(var(--R) at 50% -18px, #0000 99%, #000 101%) 50% 14px / 56px 100% repeat-x;
+  mask: radial-gradient(var(--R) at 50% 32px, #000 99%, #0000 101%) calc(50% - 28px) 0 / 56px 100%, radial-gradient(var(--R) at 50% -18px, #0000 99%, #000 101%) 50% 14px / 56px 100% repeat-x; }
+/* Rolling swell: a wide band of crests that drifts sideways */
+.swell { position: relative; height: 34px; overflow: hidden; pointer-events: none; }
+.swell::before, .swell::after { content: ""; position: absolute; left: 0; bottom: 0; width: 200%; height: 100%;
+  background: radial-gradient(28px 14px at 50% 100%, var(--c1) 98%, #0000 101%) 0 100% / 56px 14px repeat-x; }
+.swell::before { --c1: #ffffff55; bottom: 10px; }
+.swell::after { --c1: #ffffff8c; background-position: 28px 100%; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 30px; border: 1px solid var(--sea); border-radius: 999px; background: transparent; color: var(--sea);
+  font: 400 13px/1 var(--font); letter-spacing: .26em; text-transform: uppercase; text-decoration: none; cursor: pointer; transition: background .3s, color .3s; }
+.btn:hover { background: var(--sea); color: var(--foam); }
+.btn--fill { background: var(--sea); color: var(--foam); }
+.btn--fill:hover { background: var(--deep); }
+.btn:focus-visible, .mu button:focus-visible { outline: 2px solid var(--coral); outline-offset: 4px; }
+
+/* Cover: sea photo with a wave edge over the sand */
+.cover { position: relative; min-height: 100svh; display: grid; grid-template-rows: minmax(300px, 60svh) auto; background: var(--sand); }
+.cover__sea { position: relative; overflow: hidden; }
+.cover__sea img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+.cover__body { padding: 18px 24px max(36px, env(safe-area-inset-bottom)); text-align: center; }
+.cover h1 { margin: 14px 0 6px; font-size: clamp(34px, 11vw, 82px); color: var(--deep); }
+.cover h1 span { display: block; margin: 4px 0; font-size: .34em; letter-spacing: .5em; color: var(--coral); }
+.cover__date { font-size: 15px; font-weight: 400; letter-spacing: .26em; text-transform: uppercase; color: var(--sea); }
+.cover__guest { max-width: 34ch; margin: 14px auto 22px; font-size: 15px; }
+.cover .label::before { display: none; }
+
+/* Verse on a pale sky band */
+.verse { background: var(--sky); text-align: center; }
+.verse blockquote { max-width: 38ch; margin: 18px auto 0; font-size: clamp(19px, 4.6vw, 24px); line-height: 1.7; color: var(--deep); }
+.verse p { margin-top: 16px; font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: var(--sea); }
+
+/* Couple: portholes ringed with rope */
+.couple { text-align: center; }
+.pair { display: grid; gap: 48px; margin-top: 44px; }
+.port { width: min(64vw, 260px); aspect-ratio: 1; margin: 0 auto 22px; padding: 9px; border-radius: 50%;
+  background: repeating-conic-gradient(#c9a978 0 6deg, #ead8b4 6deg 12deg); }
+.port img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; border-radius: 50%; border: 5px solid var(--foam); }
+.person h3 { font-size: clamp(26px, 6vw, 34px); color: var(--deep); }
+.person .full { margin-top: 6px; font-weight: 400; color: var(--sea); }
+.person .par { margin-top: 8px; font-size: 15px; color: #4b6573; }
+.person .par span { display: block; }
+.amp { font-size: 30px; color: var(--coral); }
+
+/* Countdown on deep water */
+.count { position: relative; background: var(--sea); color: var(--foam); text-align: center; }
+.count .swell { background: var(--foam); }
+.count .swell::before { --c1: #1d587333; }
+.count .swell::after { --c1: var(--sea); }
+.count .label { color: #f2c2ae; }
+.count__clock { display: block; max-width: 22ch; margin: 18px auto 0; font-size: clamp(24px, 6.4vw, 40px); line-height: 1.4; letter-spacing: .06em; text-transform: uppercase; }
+.count__sub { margin-top: 14px; font-size: 14px; letter-spacing: .14em; color: #bcd7e0; }
+
+/* Events: boarding passes with punched notches */
+.events { text-align: center; }
+.passes { display: grid; gap: 22px; margin-top: 38px; text-align: left; }
+.pass { --n: 14px; display: grid; grid-template-columns: minmax(0, 1fr); background: #fff; box-shadow: 0 10px 30px #123c5014;
+  -webkit-mask: radial-gradient(circle var(--n) at 0 64px, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--n) at 100% 64px, #0000 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--n) at 0 64px, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--n) at 100% 64px, #0000 98%, #000) right / 51% 100% no-repeat; }
+.pass__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 64px; padding: 0 24px; background: var(--sea); color: var(--foam);
+  font-size: 12px; font-weight: 400; letter-spacing: .3em; text-transform: uppercase; }
+.pass__head b { font-weight: 400; color: #f2c2ae; }
+.pass__body { padding: 22px 24px 26px; }
+.pass h3 { font-size: 24px; color: var(--deep); }
+.pass dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 16px 0 0; }
+.pass dt { font-size: 11px; font-weight: 400; letter-spacing: .3em; text-transform: uppercase; color: var(--coral); }
+.pass dd { margin: 2px 0 0; font-size: 16px; overflow-wrap: anywhere; }
+.pass dl div:has(dd:empty) { display: none; }
+.events .btn { margin-top: 34px; }
+
+/* Venue: photo with a wave on both edges */
+.venue { background: var(--sand); text-align: center; }
+.venue figure { margin-top: 30px; }
+.venue img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.venue__name { margin: 26px auto 22px; max-width: 32ch; font-size: 19px; font-weight: 400; color: var(--deep); }
+
+/* Story: a ship's log with striped buoys */
+.log { display: grid; gap: 30px; margin-top: 40px; padding-left: 0; list-style: none; }
+.log li { position: relative; padding-left: 58px; }
+.log li::before { content: ""; position: absolute; left: 21px; top: 42px; bottom: -34px; border-left: 2px dotted #1d587355; }
+.log li:last-child::before { display: none; }
+.buoy { position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 400; color: var(--deep);
+  background: conic-gradient(from 45deg, #fff 0 25%, #f0b8a4 0 50%, #fff 0 75%, #f0b8a4 0); box-shadow: inset 0 0 0 2px var(--coral); }
+.log h3 { padding-top: 10px; font-size: 18px; letter-spacing: .14em; color: var(--sea); }
+.log p { margin-top: 6px; }
+.log li:has(h3:empty):has(p:empty) { display: none; }
+
+/* Gallery: smooth pebbles */
+.gallery { text-align: center; }
+.gallery [data-engine-gallery] { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 34px; }
+.gallery [data-engine-gallery] img { width: 100%; height: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 46% 54% 42% 58% / 52% 44% 56% 48%; }
+.gallery [data-engine-gallery] img:nth-child(4n+2) { border-radius: 58% 42% 55% 45% / 45% 56% 44% 55%; }
+.gallery [data-engine-gallery] img:nth-child(4n+3) { border-radius: 40% 60% 48% 52% / 58% 42% 58% 42%; }
+.gallery [data-engine-gallery] img:nth-child(4n) { border-radius: 52% 48% 62% 38% / 44% 60% 40% 56%; }
+.gallery [data-engine-gallery] img:nth-child(7n+1) { grid-column: 1 / -1; aspect-ratio: 16 / 10; border-radius: 48% 52% 45% 55% / 42% 46% 54% 58%; }
+
+.rsvp { background: var(--sky); text-align: center; }
+.rsvp p { max-width: 36ch; margin: 18px auto 0; font-size: 18px; }
+
+/* Gift: a card inside a rope border */
+.gift { text-align: center; }
+.rope { max-width: 480px; margin: 34px auto 0; padding: 7px; border-radius: 20px; background: repeating-linear-gradient(45deg, #c9a978 0 5px, #ead8b4 5px 10px); }
+.rope__in { padding: 30px 22px; border-radius: 14px; background: var(--shell); }
+.gift__no { margin: 8px 0; font-size: clamp(24px, 7vw, 32px); font-weight: 400; letter-spacing: .14em; color: var(--deep); user-select: all; -webkit-user-select: all; }
+
+.closing { position: relative; background: var(--deep); color: var(--foam); text-align: center; }
+.closing figure { position: relative; }
+.closing img { display: block; width: 100%; height: min(78svh, 720px); object-fit: cover; }
+.closing__body { padding: 44px 24px calc(80px + env(safe-area-inset-bottom)); }
+.closing h2 { font-size: clamp(34px, 9vw, 64px); }
+.closing p { max-width: 42ch; margin: 16px auto 0; color: #cfe2e8; }
+.closing .names { font-size: 20px; letter-spacing: .3em; text-transform: uppercase; color: #f2c2ae; }
+.brand { margin-top: 34px; font-size: 11px; letter-spacing: .34em; text-transform: uppercase; color: #8fb2bf; }
+
+.mu { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 20; }
+.mu button { width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--sea); color: var(--foam); font-size: 19px; cursor: pointer; box-shadow: 0 0 0 4px #ffffffaa; }
+.mu audio { display: none; }
+.mu:not(:has(audio)) { display: none; }
+
+/* Motion: the swell drifts; photos surface out of the water */
+@keyframes ob-drift { to { transform: translateX(-56px); } }
+@keyframes ob-tide { from { transform: scale(1.12) translateY(3%); } to { transform: none; } }
+@keyframes ob-surface { from { opacity: 0; transform: translateY(40px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .swell::before { animation: ob-drift 7s linear infinite reverse; }
+  .swell::after { animation: ob-drift 5s linear infinite; }
+  .cover__sea img { animation: ob-tide 3.2s cubic-bezier(.2, .7, .2, 1) both; }
+  @supports (animation-timeline: view()) {
+    .rv { animation: ob-surface linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (min-width: 768px) {
+  .pair, .passes { grid-template-columns: 1fr 1fr; }
+  .pair { align-items: start; }
+  .pass dl { grid-template-columns: 1fr 1fr; }
+  .gallery [data-engine-gallery] { grid-template-columns: repeat(3, 1fr); grid-auto-rows: clamp(220px, 24vw, 320px); grid-auto-flow: dense; gap: 20px; }
+  .gallery [data-engine-gallery] img, .gallery [data-engine-gallery] img:nth-child(7n+1) { aspect-ratio: auto; }
+  .gallery [data-engine-gallery] img:nth-child(7n+1), .gallery [data-engine-gallery] img:nth-child(7n+5) { grid-column: span 2; }
+  .gallery [data-engine-gallery] img:first-child:nth-last-child(3) { grid-row: span 2; }
+  .log { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px; }
+  .log li { padding: 60px 0 0; }
+  .log li::before { left: 54px; right: -34px; top: 21px; bottom: auto; border-left: 0; border-top: 2px dotted #1d587355; }
+}
+@media (min-width: 1024px) {
+  /* Desktop: the sea fills the screen, the invitation floats on a sand card */
+  .cover { grid-template-rows: 1fr; }
+  .cover__sea { position: absolute; inset: 0; -webkit-mask: none; mask: none; }
+  .cover__body { position: relative; align-self: end; justify-self: start; width: min(46vw, 560px); margin: 0 0 7vh 6vw; padding: 46px 44px 40px; border-radius: 4px 160px 4px 4px; background: #efe5d4f0; }
+  .verse blockquote { max-width: 46ch; }
+}
+</style>
+</head>
+<body>
+
+<section data-section="cover" class="cover">
+  <figure class="cover__sea wave-b"><img src="{{image_1}}" alt="Foto sampul pasangan" width="1536" height="1024"></figure>
+  <div class="cover__body" data-component="opening">
+    <span class="label">Undangan Pernikahan</span>
+    <h1>{{groom_name}} <span>dan</span> {{bride_name}}</h1>
+    <p class="cover__date"><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
+    <p class="cover__guest">Kepada Yth. Bapak/Ibu/Saudara/i, kami mengundang Anda berlayar bersama kami menuju hari bahagia.</p>
+    <button class="btn btn--fill" data-action="open-invitation">Buka Undangan</button>
+  </div>
+  <div class="mu" data-component="music_player"><button data-action="toggle-music" aria-label="Putar atau jeda musik">♪</button></div>
+</section>
+
+<section data-section="ayat" class="verse">
+  <div class="tide rv">
+    <span class="label">Ayat</span>
+    <blockquote>{{quote_text}}</blockquote>
+    <p class="opt">{{quote_source}}</p>
+  </div>
+</section>
+
+<section data-section="mempelai" class="tide couple">
+  <span class="label">Mempelai</span>
+  <h2 class="title">Dua Hati, Satu Arah</h2>
+  <div class="pair">
+    <article class="person rv">
+      <figure class="port"><img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024"></figure>
+      <h3>{{groom_name}}</h3>
+      <p class="full opt">{{groom_full_name}}</p>
+      <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
+    </article>
+    <article class="person rv">
+      <figure class="port"><img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024"></figure>
+      <h3>{{bride_name}}</h3>
+      <p class="full opt">{{bride_full_name}}</p>
+      <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
+    </article>
+  </div>
+</section>
+
+<section data-section="hitung-mundur" class="count">
+  <div class="swell" aria-hidden="true"></div>
+  <div class="tide">
+    <span class="label">Menuju Pelabuhan</span>
+    <span class="count__clock" data-component="countdown">{{event_date}}</span>
+    <p class="count__sub"><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
+  </div>
+</section>
+
+<section data-section="acara" class="tide events">
+  <span class="label">Jadwal Acara</span>
+  <h2 class="title">Tiket Kebahagiaan</h2>
+  <div class="passes">
+    <article class="pass rv">
+      <div class="pass__head"><span>Akad Nikah</span><b>No. 01</b></div>
+      <div class="pass__body">
+        <h3>Akad Nikah</h3>
+        <dl>
+          <div><dt>Waktu</dt><dd><time datetime="{{event_date_iso}}">{{event_date}}</time></dd></div>
+          <div><dt>Lokasi</dt><dd>{{event_location}}</dd></div>
+        </dl>
+      </div>
+    </article>
+    <article class="pass rv">
+      <div class="pass__head"><span>Resepsi</span><b>No. 02</b></div>
+      <div class="pass__body">
+        <h3>Resepsi</h3>
+        <dl>
+          <div><dt>Waktu</dt><dd>{{reception_date}}</dd></div>
+          <div><dt>Lokasi</dt><dd>{{reception_location}}</dd></div>
+        </dl>
+      </div>
+    </article>
+  </div>
+  <a class="btn" href="{{maps_url}}">Lihat Peta</a>
+</section>
+
+<section data-section="lokasi" class="venue">
+  <div class="tide">
+    <span class="label">Lokasi</span>
+    <h2 class="title">Tempat Berlabuh</h2>
+    <figure class="wave-t rv"><div class="wave-b"><img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024" loading="lazy" decoding="async"></div></figure>
+    <p class="venue__name">{{event_location}}</p>
+    <a class="btn btn--fill" href="{{maps_url}}">Buka Google Maps</a>
+  </div>
+</section>
+
+<section data-section="cerita" class="tide story">
+  <span class="label">Catatan Pelayaran</span>
+  <h2 class="title">Kisah Kami</h2>
+  <ol class="log">
+    <li class="rv"><span class="buoy" aria-hidden="true">01</span><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></li>
+    <li class="rv"><span class="buoy" aria-hidden="true">02</span><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></li>
+    <li class="rv"><span class="buoy" aria-hidden="true">03</span><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></li>
+  </ol>
+</section>
+
+<section data-section="galeri" class="tide gallery">
+  <span class="label">Galeri</span>
+  <h2 class="title">Butiran Kenangan</h2>
+  <div data-component="gallery"></div>
+</section>
+
+<section data-section="rsvp" class="rsvp">
+  <div class="tide">
+    <span class="label">Konfirmasi Kehadiran</span>
+    <h2 class="title">Ikut Berlayar?</h2>
+    <p>{{rsvp_note}}</p>
+  </div>
+</section>
+
+<section data-section="amplop" class="tide gift">
+  <span class="label">Tanda Kasih</span>
+  <h2 class="title">Amplop Digital</h2>
+  <div class="rope rv">
+    <div class="rope__in">
+      <p>Doa restu Anda adalah hadiah terindah. Bila berkenan memberi tanda kasih:</p>
+      <p><strong>{{bank_name}}</strong></p>
+      <p class="gift__no">{{account_number}}</p>
+      <p>a.n. {{account_holder}}</p>
+    </div>
+  </div>
+</section>
+
+<section data-section="penutup" class="closing">
+  <figure class="wave-b"><img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402" loading="lazy" decoding="async"></figure>
+  <div class="closing__body">
+    <h2>Terima Kasih</h2>
+    <p>{{closing_message}}</p>
+    <p class="names">{{mempelai}}</p>
+    <p class="opt">{{hashtag}}</p>
+    <p class="brand">Undangan digital oleh Temuaku.com</p>
+  </div>
+</section>
+
+</body>
+</html>

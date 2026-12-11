@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Katalog Template Undangan · Pratinjau Developer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top__brand">
+    <strong>Katalog Template</strong>
+    <span id="summary">Memuat katalog…</span>
+  </div>
+  <div class="top__tools">
+    <label class="search"><span class="sr">Cari template</span><input id="q" type="search" placeholder="Cari nama, kategori, gaya…" autocomplete="off"></label>
+  </div>
+</header>
+
+<nav class="filters" id="filters" aria-label="Filter kategori"></nav>
+
+<main class="layout">
+  <section class="list" aria-label="Daftar template">
+    <ol id="grid" class="grid"></ol>
+    <p id="empty" class="empty" hidden>Tidak ada template yang cocok.</p>
+  </section>
+
+  <section class="viewer" id="viewer" aria-label="Pratinjau template" hidden>
+    <div class="viewer__bar">
+      <div class="viewer__title"><span id="v-num"></span><strong id="v-name"></strong><span id="v-cat" class="chip"></span></div>
+      <div class="viewer__actions">
+        <div class="seg" role="group" aria-label="Ukuran layar">
+          <button type="button" data-frame="mobile" aria-pressed="true">Mobile</button>
+          <button type="button" data-frame="tablet" aria-pressed="false">Tablet</button>
+          <button type="button" data-frame="desktop" aria-pressed="false">Desktop</button>
+        </div>
+        <div class="seg" role="group" aria-label="Data">
+          <button type="button" data-doc="index.html" aria-pressed="true">Demo lengkap</button>
+          <button type="button" data-doc="minimal.html" aria-pressed="false">Data minimal</button>
+        </div>
+        <a id="v-open" class="btn" target="_blank" rel="noopener">Buka penuh ↗</a>
+        <button type="button" class="btn btn--ghost" id="v-close">Tutup</button>
+      </div>
+    </div>
+    <div class="viewer__body">
+      <div class="stage" id="stage"><div class="device" id="device"><iframe id="frame" title="Pratinjau undangan" loading="lazy"></iframe></div></div>
+      <aside class="info" id="info"></aside>
+    </div>
+  </section>
+</main>
+
+<template id="card-tpl">
+  <li class="card">
+    <button type="button" class="card__hit">
+      <span class="card__thumb"><img alt="" loading="lazy" width="390" height="844"></span>
+      <span class="card__body">
+        <span class="card__row"><span class="card__num"></span><span class="status"></span></span>
+        <span class="card__name"></span>
+        <span class="card__cat chip"></span>
+        <span class="swatches"></span>
+        <span class="card__meta"></span>
+      </span>
+    </button>
+  </li>
+</template>
+
+<script src="script.js"></script>
+</body>
+</html>

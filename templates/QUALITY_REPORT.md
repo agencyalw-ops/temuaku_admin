@@ -1,0 +1,126 @@
+# Laporan kualitas · 20 template undangan
+
+Tanggal uji: 11 Desember 2026. Hasil mentahnya ada di `catalog.json` (field `qa`) dan `dist/qa-results.json`. Ringkasan per template di bawah memakai hasil terakhir `node templates/tools/qa.mjs`.
+
+## Ringkasan
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Template dibangun lewat importer dan engine asli | 20/20 (`build.mjs`, laporan impor kosong) |
+| Manifest lolos `parseManifest` | 20/20 · 11 section, 33 field, 3 slot gambar, 5 komponen |
+| Tata letak pada 9 ukuran layar (320–1920 px, termasuk lanskap 844×390) | 20/20 tanpa temuan |
+| Fungsi (tombol buka, hitung mundur, tautan Maps, galeri, musik, Tab) | 20/20 |
+| Data minimal (hanya field wajib, tanggal lewat, tanpa foto) | 20/20 · "Acara telah dimulai", tidak ada gambar rusak |
+| CLS | 0 di 20 template |
+| JavaScript template | 0 byte. Satu-satunya skrip adalah helper engine (1.544 byte, sama untuk semua) |
+| Test suite admin (`node --test tests/*.test.mjs tests/user/*.test.mjs`) | 272 lulus, 0 gagal |
+| ESLint pada berkas yang diubah | tanpa temuan |
+
+## Yang diuji dan caranya
+
+`qa.mjs` membuka `dist/NN-slug/index.html` dan `minimal.html` di Chrome lokal (puppeteer-core) lewat server lokal.
+
+- **Tata letak**, pada 320×640, 360×740, 390×844, 430×932, 768×1024, 1024×768, 1440×900, 1920×1080, dan 844×390. Yang diperiksa: overflow horizontal, teks keluar layar atau terpotong, target sentuh di bawah 44×44 px, gambar rusak, dan placeholder `{{…}}` yang tersisa. Pemeriksaan memakai `prefers-reduced-motion: reduce`, sehingga posisi akhir tanpa animasi juga teruji.
+- **Fungsi.** Tombol buka menggulir ke section berikutnya, hitung mundur berjalan, semua tautan peta berupa URL Google Maps yang aman, galeri berisi 7 foto, tombol musik tersembunyi bila tidak ada musik, dan elemen pertama yang terfokus dengan Tab adalah tombol buka.
+- **Metrik lab** pada 390×844 (mobile, DPR 2, cache mati), diukur sebelum menggulir: LCP, CLS, byte yang ditransfer, dan byte skrip inline.
+- **Thumbnail** 390×844 dengan gerak dikurangi, serta screenshot 390, 1440, dan minimal-390 di `dist/NN-slug/shots/`. Semua screenshot sudah ditinjau secara visual.
+
+## Hasil per template
+
+LCP dan transfer awal adalah satu kali ukur di mesin lokal. Ini bukan Lighthouse dan bukan data lapangan.
+
+| # | Template | Kategori | QA | LCP lab | CLS | Transfer awal | Dokumen | Font |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 01 | Maison Blanche | Luxury | lulus | 1.324 ms | 0 | 463 KB | 59 KB | 2 |
+| 02 | Botanical Garden | Garden | lulus | 532 ms | 0 | 497 KB | 78 KB | 2 |
+| 03 | Eternal Java | Traditional | lulus | 1.324 ms | 0 | 588 KB | 63 KB | 2 |
+| 04 | Modern Romance | Minimalist | lulus | 328 ms | 0 | 442 KB | 99 KB | 3 |
+| 05 | Cinematic Love | Cinematic | lulus | 416 ms | 0 | 470 KB | 48 KB | 2 |
+| 06 | The Newspaper | Vintage | lulus | 872 ms | 0 | 716 KB | 120 KB | 3 |
+| 07 | Dear Diary | Playful | lulus | 548 ms | 0 | 553 KB | 104 KB | 2 |
+| 08 | French Countryside | Romantic | lulus | 632 ms | 0 | 591 KB | 131 KB | 3 |
+| 09 | Japanese Zen | Minimalist | lulus | 316 ms | 0 | 324 KB | 51 KB | 1 |
+| 10 | Golden Heritage | Luxury | lulus | 480 ms | 0 | 544 KB | 105 KB | 3 |
+| 11 | Ocean Breeze | Coastal | lulus | 344 ms | 0 | 358 KB | 53 KB | 2 |
+| 12 | Fine Art | Editorial | lulus | 336 ms | 0 | 427 KB | 106 KB | 3 |
+| 13 | Midnight Promise | Luxury | lulus | 384 ms | 0 | 239 KB | 56 KB | 2 |
+| 14 | Tropical Escape | Destination | lulus | 564 ms | 0 | 392 KB | 92 KB | 3 |
+| 15 | Retro Film | Retro | lulus | 352 ms | 0 | 430 KB | 108 KB | 2 |
+| 16 | The Love Letter | Romantic | lulus | 500 ms | 0 | 521 KB | 93 KB | 3 |
+| 17 | Architectural | Modern | lulus | 808 ms | 0 | 257 KB | 59 KB | 2 |
+| 18 | Watercolor Bloom | Romantic | lulus | 584 ms | 0 | 608 KB | 77 KB | 2 |
+| 19 | Celestial | Dreamy | lulus | 420 ms | 0 | 447 KB | 112 KB | 3 |
+| 20 | Nusantara Contemporary | Modern Traditional | lulus | 656 ms | 0 | 480 KB | 70 KB | 2 |
+
+"Dokumen" adalah ukuran HTML hasil render, termasuk CSS dan font yang disisipkan sebagai `data:` URL. Setiap dokumen memuat satu gambar secara eager, yaitu gambar section pertama.
+
+Catatan pengukuran:
+
+- Hasil berubah antar-run. Pada run penuh pertama, 06 mencatat LCP 6.396 ms dengan transfer hanya 338 KB, artinya pengukuran terpotong. Dua run ulang memberi 1.088 ms dan 872 ms. Angka yang dipakai adalah run terakhir.
+- Transfer awal 7 template melewati 500 KB (03, 06, 07, 08, 10, 16, 18). Isinya dokumen (font tertanam), foto sampul, dan foto lazy di dekat layar pertama yang langsung dimuat Chrome. Penyumbang terbesar adalah foto demo: `venue.webp` 387 KB dan `gallery-04.webp` 271 KB. Di produksi ukuran ini bergantung pada foto yang diunggah admin dan pembeli. Engine belum mendukung `srcset`, sehingga ponsel menerima foto ukuran penuh.
+
+## Diferensiasi desain
+
+Setiap template punya sistem visual sendiri. Tidak ada dua template yang berbagi kombinasi huruf, palet, bentuk bingkai foto, atau perlakuan galeri.
+
+| # | Sampul | Bingkai foto | Acara | Galeri | Gerak khas |
+| --- | --- | --- | --- | --- | --- |
+| 01 | Sampul majalah | Potongan editorial | Dua kolom editorial | Grid 12 kolom | Judul tersingkap masker |
+| 02 | Lengkung taman, split di desktop | Oval cameo | Kartu lengkung | Lengkung berulang | Naik perlahan |
+| 03 | Pintu gebyok terbuka | Gunungan clip-path | Panel kawung | Pola 3n+1 | Pintu membuka |
+| 04 | Tipografi minimal | Persegi bersih | Tabel waktu `dl` | Strip geser scroll-snap | Judul bergeser |
+| 05 | Letterbox film | Still 2.39:1 | Kredit film | Rol film | Layar hitam memudar |
+| 06 | Kepala koran | Hitam putih | Kolom berita | Foto berita | Tinta muncul |
+| 07 | Kertas bergaris | Polaroid berselotip | Daftar tugas | Polaroid miring | Tulisan tangan berjalan |
+| 08 | Linen bergaris | Vinyet oval | Menu bistro bertitik | Grid berbingkai | Ranting lavender |
+| 09 | Tulisan vertikal | Persegi di atas washi | Daftar bergaris | Kisi shoji | Turun pelan |
+| 10 | Bingkai ornamen | Jendela lengkung bergaris emas ganda | Panel berpuncak lengkung | Arkade lengkung | Kilau emas sekali |
+| 11 | Foto bertepi gelombang di atas pasir | Jendela kapal bertali | Tiket kapal berlubang | Kerikil organik | Ombak bergulir |
+| 12 | Poster pameran | Bingkai berpassepartout dan label dinding | Jadwal pameran | Susunan salon | Lampu galeri menyala |
+| 13 | Jendela deco bertingkat dan sinar | Bingkai bersudut potong | Kartu bersudut potong | Ubin bersudut potong | Jarum jam berputar |
+| 14 | Matahari bergaris dan daun palem | Kapsul dan label koper | Itinerary bertab warna | Masonry kolom (mobile) | Daun bergoyang |
+| 15 | Kotak rol film | Cetakan foto, negatif berlubang, slide 35mm | Label kaleng film | Lembar kontak | Foto "dicuci" |
+| 16 | Amplop bersegel lilin | Sudut foto pada surat | Kartu terselip berpita | Foto terselip miring | Tutup amplop terbuka |
+| 17 | Gambar kerja dan blok judul | Garis ukuran | Tabel jadwal | Grid modular bergaris | Garis tergambar |
+| 18 | Noda cat air | Tepi lembut (masker) | Kartu ber-wash | Ubin bertepi lembut | Pigmen menyebar |
+| 19 | Langit berbintang dan bulan | Orbit dengan planet | Kartu bintang | Planet bulat | Planet beredar |
+| 20 | Ubin bento | Ubin membulat | Ubin warna dan mega mendung | Bento foto | Ubin menyatu |
+
+## Aksesibilitas
+
+Yang sudah dikerjakan:
+
+- Semua template memakai `lang="id"`, satu `h1` di sampul, dan judul section berurutan.
+- Foto punya alt deskriptif. Ornamen ditandai `aria-hidden`.
+- Tombol musik punya `aria-label`.
+- Setiap template punya gaya `:focus-visible` sendiri.
+- Target sentuh minimal 44 px, diperiksa otomatis.
+- Semua gerak hanya berjalan dengan `prefers-reduced-motion: no-preference`. Tanpa dukungan scroll-driven animation, konten langsung tampil karena animasinya ada di dalam `@supports`.
+
+Yang belum diuji:
+
+- Kontras warna belum diukur dengan alat, hanya diperiksa visual pada screenshot. Teks kecil berwarna lembut perlu dicek ulang dengan alat kontras sebelum klaim WCAG AA. Contohnya label pada 12 Fine Art dan 18 Watercolor Bloom, serta teks emas pucat di atas nila pada 19 Celestial.
+- Belum diuji dengan pembaca layar.
+
+## Keterbatasan yang diketahui
+
+Keterbatasan dari engine saat ini. Template mengikuti engine tanpa mengubahnya:
+
+- Template tidak boleh berisi JavaScript. Efek "muncul saat digulir" memakai CSS scroll-driven animation, bukan Intersection Observer. Di browser yang belum mendukungnya, konten tampil tanpa animasi.
+- Engine tidak punya nama tamu per tautan. Sampul memakai sapaan tetap "Kepada Yth. Bapak/Ibu/Saudara/i".
+- Tidak ada formulir RSVP atau buku ucapan karena engine tidak punya backend untuk itu. Template menampilkan `rsvp_note` dan tidak berpura-pura mengirim.
+- Tidak ada tombol salin nomor rekening. Nomor bisa dipilih sekali ketuk (`user-select: all`).
+- Tidak ada lightbox galeri dan tidak ada `srcset`.
+- Hanya satu tautan peta, dibuat dari `event_location`. Lokasi resepsi tampil sebagai teks.
+- Di katalog produksi, galeri demo diisi foto desain (maksimal 3). Galeri 7 foto hanya tampil bila pembeli mengunggah galeri. Pratinjau lokal mensimulasikan galeri 7 foto.
+
+Keterbatasan pengujian:
+
+- Pengujian hanya di Chrome desktop dengan emulasi mobile. Safari iOS, Firefox, Android, dan perangkat fisik belum diuji. Fitur yang dipakai antara lain `:has()`, `mask-composite`, `writing-mode`, properti `translate`/`rotate`, dan `animation-timeline`. Template yang bergantung pada `mask` (11, 14, 15, 16, 18) sudah memakai awalan `-webkit-`.
+- Lighthouse dan WebPageTest tidak dijalankan. Angka performa adalah metrik lab sekali ukur.
+- Template belum diimpor ke Admin produksi dan belum disimpan di Supabase Storage. Kompatibilitas dibuktikan lewat importer, `parseManifest`, dan `renderDocument` yang sama dengan produksi, bukan lewat unggahan sungguhan.
+- Screenshot QA memaksa semua foto dimuat (`loading` diubah ke eager setelah metrik diukur) supaya bingkai tidak kosong. Hal ini tidak memengaruhi angka LCP dan transfer.
+
+## Perubahan di luar folder template
+
+`src/lib/server/templates/engine/manifest.mjs` sekarang punya nilai contoh untuk field baru: nama lengkap, orang tua, resepsi, cerita, rekening, dan lainnya. Tanggal dan lokasi resepsi kini memakai nilai contoh sendiri, tidak lagi menyalin akad. Perubahan ini memengaruhi pratinjau admin dan demo katalog untuk template yang sudah ada begitu dideploy. Data pembeli tidak terpengaruh. Satu asersi di `tests/template-import.test.mjs` disesuaikan dengan nilai contoh baru.

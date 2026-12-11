@@ -1,0 +1,22 @@
+{
+  "id": "tmk-15-retro-film",
+  "number": 15,
+  "slug": "retro-film",
+  "name": "Retro Film",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Retro",
+  "style": "Fotografi film analog tahun 70-an: kotak rol film bergaris kuning-oranye-merah, cetakan foto berbingkai putih, bocoran cahaya, lembar kontak, struk lab foto",
+  "description": "Undangan bernuansa kamera film analog. Sampul meniru kotak rol film bergaris retro dengan cetakan foto yang bocor cahaya, mempelai tampil di potongan negatif berlubang, lokasi dalam bingkai slide 35mm, galeri sebagai lembar kontak, dan rekening dicetak di struk lab.",
+  "palette": { "yellow": "#f2b632", "orange": "#e2662b", "red": "#c23b22", "brown": "#3b2418", "cream": "#f4ead8", "black": "#161210" },
+  "fonts": { "display": "Bebas Neue", "body": "Special Elite" },
+  "motion": "Bocoran cahaya menyala sekali di sampul; foto 'dicuci' dari pucat ke warna penuh saat digulir (scroll-driven)",
+  "navigation": "Label huruf tebal di setiap bagian; tombol musik seperti kenop rol film",
+  "demoImages": { "image_1": "gallery-07", "image_2": "gallery-05", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Cetakan foto sampul (potret)" },
+    "image_2": { "label": "Cetakan foto penutup (potret)" },
+    "image_3": { "label": "Slide lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

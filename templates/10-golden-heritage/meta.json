@@ -1,0 +1,22 @@
+{
+  "id": "tmk-10-golden-heritage",
+  "number": 10,
+  "slug": "golden-heritage",
+  "name": "Golden Heritage",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Luxury",
+  "style": "Kemewahan tradisional: zamrud dan emas, kisi damask, jendela istana berbentuk lengkung, bingkai ornamen ganda",
+  "description": "Undangan mewah bernuansa istana berwarna hijau zamrud dan emas. Setiap foto dibingkai jendela lengkung bergaris emas ganda, judul bersinar emas sekali saat dibuka, dan jadwal acara tampil di dua panel berpuncak lengkung.",
+  "palette": { "emerald": "#0f3b2e", "deep": "#0a2a20", "gold": "#c9a54c", "gold-hi": "#ecd38f", "ivory": "#f6efdf" },
+  "fonts": { "display": "Playfair Display", "body": "EB Garamond" },
+  "motion": "Kilau emas melintas sekali di judul; jendela lengkung naik ke tempatnya (clip-path, scroll-driven)",
+  "navigation": "Bingkai ornamen di sampul; tombol musik berbentuk lengkung",
+  "demoImages": { "image_1": "gallery-04", "image_2": "gallery-07", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto sampul dalam lengkung (potret)" },
+    "image_2": { "label": "Foto penutup dalam lengkung (potret)" },
+    "image_3": { "label": "Foto lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

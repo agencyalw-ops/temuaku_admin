@@ -1,0 +1,22 @@
+{
+  "id": "tmk-07-dear-diary",
+  "number": 7,
+  "slug": "dear-diary",
+  "name": "Dear Diary",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Playful",
+  "style": "Scrapbook pribadi: kertas bergaris, polaroid miring, selotip washi, catatan tempel, tulisan tangan",
+  "description": "Undangan yang terasa seperti buku harian pribadi. Kertas bergaris dengan margin merah, polaroid yang direkatkan selotip, hitung mundur di catatan tempel kuning, acara berbentuk daftar tugas, dan amplop kertas kraft.",
+  "palette": { "page": "#fdf9f0", "line": "#c9dbe8", "margin": "#e7a3a3", "ink": "#2d3a4a", "note": "#fbe68c", "kraft": "#d7bf98" },
+  "fonts": { "display": "Caveat", "body": "Courier Prime" },
+  "motion": "Judul ditulis dari kiri ke kanan, polaroid jatuh lalu menempel di halaman (scroll-driven)",
+  "navigation": "Halaman buku tanpa navigasi; tombol musik 'lagu kita' bergaya stiker",
+  "demoImages": { "image_1": "gallery-06", "image_2": "gallery-03", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Polaroid sampul (persegi)" },
+    "image_2": { "label": "Polaroid penutup (persegi)" },
+    "image_3": { "label": "Polaroid lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

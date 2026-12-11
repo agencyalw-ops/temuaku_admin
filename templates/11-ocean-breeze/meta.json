@@ -1,0 +1,22 @@
+{
+  "id": "tmk-11-ocean-breeze",
+  "number": 11,
+  "slug": "ocean-breeze",
+  "name": "Ocean Breeze",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Coastal",
+  "style": "Pantai yang lapang: biru laut dan pasir, tepi foto bergelombang, jendela kapal bertali tambang, tiket kapal, galeri batu kerikil",
+  "description": "Undangan bernuansa pesisir yang ringan dan berangin. Foto sampul berujung gelombang di atas pasir, potret mempelai di jendela kapal bertali tambang, acara dicetak sebagai tiket kapal berlubang, dan galeri berbentuk batu kerikil yang halus.",
+  "palette": { "sea": "#1d5873", "deep": "#123c50", "foam": "#f3f8f7", "sand": "#efe5d4", "sky": "#cfe6ea", "coral": "#d9785b" },
+  "fonts": { "display": "Josefin Sans Light", "body": "Josefin Sans" },
+  "motion": "Ombak kecil bergulir pelan tanpa henti; foto sampul surut seperti air pasang; foto muncul dari permukaan saat digulir (scroll-driven)",
+  "navigation": "Kartu pasir melayang di atas laut (desktop); tombol musik bulat seperti pelampung",
+  "demoImages": { "image_1": "cover", "image_2": "gallery-05", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto sampul berujung gelombang (lanskap)" },
+    "image_2": { "label": "Foto penutup (potret)" },
+    "image_3": { "label": "Foto lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

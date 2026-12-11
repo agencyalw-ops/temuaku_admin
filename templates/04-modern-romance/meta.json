@@ -1,0 +1,22 @@
+{
+  "id": "tmk-04-modern-romance",
+  "number": 4,
+  "slug": "modern-romance",
+  "name": "Modern Romance",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Minimalist",
+  "style": "Minimalis kontemporer: tipografi lebar, banyak ruang kosong, galeri geser dengan scroll snap",
+  "description": "Undangan minimalis berwarna merah muda lembut dan putih hangat. Tipografi serif yang lapang, jadwal berbentuk tabel yang bersih, dan galeri foto yang digeser seperti lookbook.",
+  "palette": { "white": "#fffaf6", "blush": "#f6e3de", "pink": "#ecc9c1", "rose": "#b25d63", "ink": "#2f2828" },
+  "fonts": { "display": "DM Serif Display", "body": "DM Sans" },
+  "motion": "Geser lembut dari kiri seperti membalik lookbook; judul sampul merapat (letter-spacing)",
+  "navigation": "Bilah atas berisi label dan tombol musik teks; galeri geser horizontal",
+  "demoImages": { "image_1": "cover", "image_2": "gallery-06", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto sampul lebar (lanskap)" },
+    "image_2": { "label": "Foto penutup (persegi)" },
+    "image_3": { "label": "Foto lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

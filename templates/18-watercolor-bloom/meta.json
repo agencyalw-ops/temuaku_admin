@@ -1,0 +1,22 @@
+{
+  "id": "tmk-18-watercolor-bloom",
+  "number": 18,
+  "slug": "watercolor-bloom",
+  "name": "Watercolor Bloom",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Romantic",
+  "style": "Lukisan cat air pastel: noda pigmen yang menyebar, bunga lima kelopak yang dilukis dengan CSS, foto bertepi lembut seperti sapuan kuas",
+  "description": "Undangan lembut bernuansa lukisan cat air. Noda pigmen merah muda, ungu muda, hijau sage, dan biru langit menyebar di belakang foto yang tepinya memudar seperti sapuan kuas, dihiasi bunga-bunga kecil yang dilukis langsung dengan CSS.",
+  "palette": { "paper": "#fffaf6", "blush": "#f2bdb8", "peach": "#f8d6bf", "lilac": "#cdb6dc", "sage": "#a9c6a1", "sky": "#bcd9f2", "plum": "#5b4a6b" },
+  "fonts": { "display": "Allura", "body": "Quicksand" },
+  "motion": "Pigmen menyebar dan bunga mekar saat sampul terbuka; foto dan teks 'mengering' dari buram ke tajam saat digulir (scroll-driven)",
+  "navigation": "Label kecil berhuruf kapital di setiap bagian; tombol musik berbentuk tetesan cat",
+  "demoImages": { "image_1": "gallery-04", "image_2": "gallery-06", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto sampul bertepi lembut (potret)" },
+    "image_2": { "label": "Foto penutup bertepi lembut (potret)" },
+    "image_3": { "label": "Foto lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

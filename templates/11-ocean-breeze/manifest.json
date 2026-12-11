@@ -1,0 +1,343 @@
+{
+  "schemaVersion": 2,
+  "name": "Ocean Breeze",
+  "version": "1.0.0",
+  "category": "Coastal",
+  "stylesheet": "style.css",
+  "images": {
+    "maxSlots": 3,
+    "thumbnailSlot": 1,
+    "slots": [
+      {
+        "slot": 1,
+        "key": "image_1",
+        "filename": "image-01.webp",
+        "label": "Foto sampul berujung gelombang (lanskap)"
+      },
+      {
+        "slot": 2,
+        "key": "image_2",
+        "filename": "image-02.webp",
+        "label": "Foto penutup (potret)"
+      },
+      {
+        "slot": 3,
+        "key": "image_3",
+        "filename": "image-03.webp",
+        "label": "Foto lokasi (lanskap)"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "key": "cover",
+      "file": "sections/cover.html",
+      "order": 1,
+      "required": true,
+      "enabled": true
+    },
+    {
+      "key": "ayat",
+      "file": "sections/ayat.html",
+      "order": 2,
+      "required": false,
+      "enabled": true
+    },
+    {
+      "key": "mempelai",
+      "file": "sections/mempelai.html",
+      "order": 3,
+      "required": false,
+      "enabled": true
+    },
+    {
+      "key": "hitung-mundur",
+      "file": "sections/hitung-mundur.html",
+      "order": 4,
+      "required": false,
+      "enabled": true
+    },
+    {
+      "key": "acara",
+      "file": "sections/acara.html",
+      "order": 5,
+      "required": false,
+      "enabled": true
+    },
+    {
+      "key": "lokasi",
+      "file": "sections/lokasi.html",
+      "order": 6,
+      "required": false,
+      "enabled": true
+    },
+    {
+      "key": "cerita",
+      "file": "sections/cerita.html",
+      "order": 7,
+      "required": false,
+      "enabled": true
+    },
+    {
+      "key": "galeri",
+      "file": "sections/galeri.html",
+      "order": 8,
+      "required": false,
+      "enabled": true
+    },
+    {
+      "key": "rsvp",
+      "file": "sections/rsvp.html",
+      "order": 9,
+      "required": false,
+      "enabled": true
+    },
+    {
+      "key": "amplop",
+      "file": "sections/amplop.html",
+      "order": 10,
+      "required": false,
+      "enabled": true
+    },
+    {
+      "key": "penutup",
+      "file": "sections/penutup.html",
+      "order": 11,
+      "required": false,
+      "enabled": true
+    }
+  ],
+  "fields": [
+    {
+      "key": "mempelai",
+      "type": "text",
+      "label": "Nama panggilan pasangan (mis. Aditya & Anindya)",
+      "required": true,
+      "maxLength": 80
+    },
+    {
+      "key": "groom_name",
+      "type": "text",
+      "label": "Nama panggilan mempelai pria",
+      "required": true,
+      "maxLength": 40
+    },
+    {
+      "key": "bride_name",
+      "type": "text",
+      "label": "Nama panggilan mempelai wanita",
+      "required": true,
+      "maxLength": 40
+    },
+    {
+      "key": "groom_full_name",
+      "type": "text",
+      "label": "Nama lengkap mempelai pria",
+      "required": false,
+      "maxLength": 120
+    },
+    {
+      "key": "bride_full_name",
+      "type": "text",
+      "label": "Nama lengkap mempelai wanita",
+      "required": false,
+      "maxLength": 120
+    },
+    {
+      "key": "groom_order",
+      "type": "text",
+      "label": "Keterangan anak mempelai pria (mis. Putra pertama dari)",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "key": "bride_order",
+      "type": "text",
+      "label": "Keterangan anak mempelai wanita (mis. Putri kedua dari)",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "key": "groom_father",
+      "type": "text",
+      "label": "Nama ayah mempelai pria",
+      "required": false,
+      "maxLength": 120
+    },
+    {
+      "key": "groom_mother",
+      "type": "text",
+      "label": "Nama ibu mempelai pria",
+      "required": false,
+      "maxLength": 120
+    },
+    {
+      "key": "bride_father",
+      "type": "text",
+      "label": "Nama ayah mempelai wanita",
+      "required": false,
+      "maxLength": 120
+    },
+    {
+      "key": "bride_mother",
+      "type": "text",
+      "label": "Nama ibu mempelai wanita",
+      "required": false,
+      "maxLength": 120
+    },
+    {
+      "key": "quote_text",
+      "type": "textarea",
+      "label": "Kutipan atau ayat",
+      "required": false,
+      "maxLength": 600
+    },
+    {
+      "key": "quote_source",
+      "type": "text",
+      "label": "Sumber kutipan",
+      "required": false,
+      "maxLength": 80
+    },
+    {
+      "key": "event_date",
+      "type": "datetime",
+      "label": "Tanggal dan jam akad nikah",
+      "required": true
+    },
+    {
+      "key": "event_location",
+      "type": "location",
+      "label": "Lokasi akad nikah",
+      "required": true
+    },
+    {
+      "key": "reception_date",
+      "type": "datetime",
+      "label": "Tanggal dan jam resepsi",
+      "required": false
+    },
+    {
+      "key": "reception_location",
+      "type": "location",
+      "label": "Lokasi resepsi",
+      "required": false
+    },
+    {
+      "key": "story_1_title",
+      "type": "text",
+      "label": "Cerita 1: tahun dan judul",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "key": "story_1_text",
+      "type": "textarea",
+      "label": "Cerita 1: isi",
+      "required": false,
+      "maxLength": 400
+    },
+    {
+      "key": "story_2_title",
+      "type": "text",
+      "label": "Cerita 2: tahun dan judul",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "key": "story_2_text",
+      "type": "textarea",
+      "label": "Cerita 2: isi",
+      "required": false,
+      "maxLength": 400
+    },
+    {
+      "key": "story_3_title",
+      "type": "text",
+      "label": "Cerita 3: tahun dan judul",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "key": "story_3_text",
+      "type": "textarea",
+      "label": "Cerita 3: isi",
+      "required": false,
+      "maxLength": 400
+    },
+    {
+      "key": "rsvp_note",
+      "type": "textarea",
+      "label": "Keterangan konfirmasi kehadiran",
+      "required": false,
+      "maxLength": 300
+    },
+    {
+      "key": "bank_name",
+      "type": "text",
+      "label": "Nama bank atau dompet digital",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "key": "account_number",
+      "type": "text",
+      "label": "Nomor rekening",
+      "required": false,
+      "maxLength": 40
+    },
+    {
+      "key": "account_holder",
+      "type": "text",
+      "label": "Nama pemilik rekening",
+      "required": false,
+      "maxLength": 80
+    },
+    {
+      "key": "hashtag",
+      "type": "text",
+      "label": "Tagar pernikahan",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "key": "closing_message",
+      "type": "textarea",
+      "label": "Pesan penutup",
+      "required": false,
+      "maxLength": 500
+    },
+    {
+      "key": "groom_photo",
+      "type": "image",
+      "label": "Foto mempelai pria",
+      "required": false
+    },
+    {
+      "key": "bride_photo",
+      "type": "image",
+      "label": "Foto mempelai wanita",
+      "required": false
+    },
+    {
+      "key": "gallery_photos",
+      "type": "images",
+      "label": "Galeri foto",
+      "required": false,
+      "maxItems": 20
+    },
+    {
+      "key": "music",
+      "type": "audio",
+      "label": "Musik latar",
+      "required": false
+    }
+  ],
+  "components": [
+    "opening",
+    "countdown",
+    "gallery",
+    "music_player",
+    "google_maps"
+  ]
+}

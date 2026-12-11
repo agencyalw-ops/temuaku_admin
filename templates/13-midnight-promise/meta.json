@@ -1,0 +1,22 @@
+{
+  "id": "tmk-13-midnight-promise",
+  "number": 13,
+  "slug": "midnight-promise",
+  "name": "Midnight Promise",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Luxury",
+  "style": "Gala art deco tengah malam: hitam onyx dan biru malam, sampanye, jendela bertingkat, sinar matahari deco, bingkai bersudut potong",
+  "description": "Undangan malam yang elegan bergaya art deco. Foto sampul berada di jendela bertingkat dengan pancaran sinar deco, hitung mundur memakai jam yang jarumnya berputar mendekati pukul dua belas, dan nomor rekening tampil di kartu logam hitam.",
+  "palette": { "onyx": "#0b0c11", "night": "#131a2c", "night-2": "#1b2340", "champagne": "#d8c3a0", "silver": "#b7bac6", "rose": "#9b7c88" },
+  "fonts": { "display": "Poiret One", "body": "Tenor Sans" },
+  "motion": "Sinar deco berputar pelan ke tempatnya; jarum jam berputar menuju pukul dua belas dan bingkai terbuka dari atas saat digulir (scroll-driven)",
+  "navigation": "Garis chevron deco memisahkan bagian; tombol musik berbentuk belah ketupat",
+  "demoImages": { "image_1": "gallery-06", "image_2": "gallery-04", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto sampul di jendela bertingkat (potret)" },
+    "image_2": { "label": "Foto penutup di jendela bertingkat (potret)" },
+    "image_3": { "label": "Foto lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

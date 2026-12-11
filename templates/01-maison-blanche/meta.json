@@ -1,0 +1,22 @@
+{
+  "id": "tmk-01-maison-blanche",
+  "number": 1,
+  "slug": "maison-blanche",
+  "name": "Maison Blanche",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Luxury",
+  "style": "Editorial majalah mode: tipografi serif raksasa, foto asimetris, garis rambut hitam",
+  "description": "Undangan bergaya sampul majalah mode kelas atas. Nama pasangan dalam serif Bodoni berukuran besar menindih foto yang diletakkan tidak simetris, dengan aksen champagne di atas ivory dan hitam.",
+  "palette": { "ivory": "#f6f1e7", "ink": "#121110", "champagne": "#b89c66", "grey": "#6b645a" },
+  "fonts": { "display": "Bodoni Moda", "body": "System sans (Helvetica Neue/Arial)" },
+  "motion": "Mask reveal editorial: judul muncul dari bawah lewat clip-path, foto memudar dari skala 1.04 (scroll-driven)",
+  "navigation": "Masthead majalah dan tombol musik persegi",
+  "demoImages": { "image_1": "gallery-04", "image_2": "gallery-07", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto sampul (potret)" },
+    "image_2": { "label": "Foto penutup (potret)" },
+    "image_3": { "label": "Foto lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

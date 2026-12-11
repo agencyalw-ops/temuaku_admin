@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celestial</title>
+<style>
+@font-face { font-family: "Forum"; src: url(assets/forum-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url(assets/cormorant-garamond-400-normal.woff2) format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url(assets/cormorant-garamond-400-italic.woff2) format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
+:root {
+  --void: #0b0d2b; --indigo: #1b1a4d; --violet: #3a2a72; --lav: #b9b0e8; --gold: #f1d99a; --star: #fffbea; --mist: #c9c5e6;
+  --forum: "Forum", "Trajan Pro", Georgia, serif; --serif: "Cormorant Garamond", Georgia, serif;
+  --stars: radial-gradient(1px 1px at 22px 34px, #fff, #0000), radial-gradient(1px 1px at 96px 128px, #ffffffb0, #0000), radial-gradient(1.6px 1.6px at 170px 62px, #fff, #0000),
+    radial-gradient(1px 1px at 212px 196px, #ffffff90, #0000), radial-gradient(1.2px 1.2px at 58px 210px, #fff3, #0000), radial-gradient(1px 1px at 140px 230px, #fffc, #0000);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; color: var(--star); font: 400 19px/1.7 var(--serif);
+  background-color: var(--void);
+  background-image: var(--stars), radial-gradient(1.4px 1.4px at 300px 90px, #f1d99a, #0000), radial-gradient(1px 1px at 40px 320px, #fff, #0000), linear-gradient(180deg, var(--void), var(--indigo) 30%, #20164a 60%, var(--void));
+  background-size: 250px 250px, 250px 250px, 250px 250px, 250px 250px, 250px 250px, 250px 250px, 380px 380px, 380px 380px, 100% 100%; }
+h1, h2, h3, p, blockquote, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--forum); font-weight: 400; line-height: 1.08; letter-spacing: .08em; text-transform: uppercase; overflow-wrap: anywhere; }
+.opt:empty { display: none; }
+.orbit-sec { position: relative; width: min(100% - 40px, 1000px); margin-inline: auto; padding: 90px 0; text-align: center; }
+.kick { display: inline-flex; align-items: center; gap: 12px; font: 400 13px/1 var(--forum); letter-spacing: .4em; text-transform: uppercase; color: var(--gold); }
+.kick::before, .kick::after { content: "✦"; font-size: 10px; letter-spacing: 0; }
+.title { margin-top: 16px; font-size: clamp(34px, 9.4vw, 64px); }
+/* Orbit: a circular photo inside two rings, a small planet travelling the outer one */
+.orbit { position: relative; width: var(--d, 280px); aspect-ratio: 1; margin: 0 auto; }
+.orbit img { position: absolute; inset: 15%; width: 70%; height: 70%; object-fit: cover; border-radius: 50%; box-shadow: 0 0 40px #b9b0e855; }
+.orbit::before { content: ""; position: absolute; inset: 7%; border: 1px solid #b9b0e866; border-radius: 50%; }
+.ring { position: absolute; inset: 0; border: 1px solid #f1d99a55; border-radius: 50%; }
+.ring::after { content: ""; position: absolute; top: 50%; left: -6px; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 30px; border: 1px solid var(--gold); border-radius: 999px; background: #f1d99a12; color: var(--gold);
+  font: 400 14px/1 var(--forum); letter-spacing: .26em; text-transform: uppercase; text-decoration: none; cursor: pointer; transition: background .3s, color .3s, box-shadow .3s; }
+.btn:hover { background: var(--gold); color: var(--void); box-shadow: 0 0 26px #f1d99a66; }
+.btn:focus-visible, .mu button:focus-visible { outline: 2px solid var(--star); outline-offset: 5px; }
+
+/* Cover */
+.cover { position: relative; min-height: 100svh; display: grid; place-items: center; padding: max(30px, env(safe-area-inset-top)) 20px 44px; overflow: hidden; text-align: center; }
+.twinkle { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(2px 2px at 30% 20%, #fff, #0000), radial-gradient(2px 2px at 78% 14%, var(--gold), #0000), radial-gradient(1.6px 1.6px at 66% 70%, #fff, #0000), radial-gradient(2px 2px at 12% 62%, #fff, #0000), radial-gradient(1.6px 1.6px at 90% 48%, #fff, #0000); }
+.moon { position: absolute; top: 6svh; right: -30px; width: 150px; aspect-ratio: 1; border-radius: 50%; box-shadow: inset -26px 10px 0 0 var(--gold); filter: drop-shadow(0 0 18px #f1d99a55); rotate: -20deg; pointer-events: none; }
+.cover__in { position: relative; }
+.cover .orbit { --d: min(78vw, 340px); margin-bottom: 18px; }
+.cover h1 { font-size: clamp(36px, 11vw, 80px); }
+.cover h1 span { display: block; margin: 6px 0; font: italic 400 .5em/1 var(--serif); letter-spacing: 0; text-transform: none; color: var(--gold); }
+.cover__date { margin-top: 10px; font: 400 14px/1.4 var(--forum); letter-spacing: .26em; text-transform: uppercase; color: var(--lav); }
+.cover__guest { max-width: 32ch; margin: 12px auto 24px; font-style: italic; color: var(--mist); }
+
+.verse blockquote { max-width: 34ch; margin: 22px auto 0; font-style: italic; font-size: clamp(22px, 5.6vw, 30px); line-height: 1.5; }
+.verse p { margin-top: 16px; font: 400 14px/1 var(--forum); letter-spacing: .3em; text-transform: uppercase; color: var(--gold); }
+
+/* Couple: two orbits joined by a constellation line */
+.pair { position: relative; display: grid; gap: 30px; margin-top: 40px; }
+.line { width: 1px; height: 70px; margin: 0 auto; background: linear-gradient(#f1d99a, #f1d99a00 50%, #f1d99a) ; position: relative; }
+.line::before, .line::after { content: ""; position: absolute; left: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.line::before { top: -3px; } .line::after { bottom: -3px; }
+.person .orbit { --d: min(70vw, 280px, 100%); }
+.person .orbit img { object-position: 50% 24%; }
+.person h3 { margin-top: 14px; font-size: clamp(30px, 8vw, 42px); }
+.person .full { font-style: italic; color: var(--gold); }
+.person .par { color: var(--mist); font-size: 17px; }
+.person .par span { display: block; }
+
+/* Countdown: the phases of the moon */
+.phases { display: flex; justify-content: center; gap: clamp(6px, 2.4vw, 16px); margin-top: 32px; }
+.phases i { width: clamp(22px, 7vw, 44px); aspect-ratio: 1; border-radius: 50%; background: #ffffff10; box-shadow: inset var(--x, 0) 0 0 0 var(--gold); }
+.phases i:nth-child(1) { --x: 0; } .phases i:nth-child(2) { --x: -6px; } .phases i:nth-child(3) { --x: -12px; } .phases i:nth-child(4) { background: var(--gold); box-shadow: 0 0 18px #f1d99a88; }
+.phases i:nth-child(5) { --x: 12px; } .phases i:nth-child(6) { --x: 6px; } .phases i:nth-child(7) { --x: 0; }
+.count__clock { display: block; max-width: 20ch; margin: 30px auto 0; font: 400 clamp(26px, 7vw, 48px)/1.3 var(--forum); letter-spacing: .06em; text-transform: uppercase; }
+.count p { margin-top: 14px; font-style: italic; color: var(--mist); }
+
+/* Events: cards marked by a bright star */
+.cards { display: grid; gap: 22px; margin-top: 36px; }
+.card { position: relative; padding: 40px 24px 32px; border: 1px solid #b9b0e855; border-radius: 6px; background: linear-gradient(160deg, #3a2a7255, #0b0d2b88); }
+.card::before { content: "✦"; position: absolute; top: -17px; left: 50%; translate: -50% 0; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--indigo); color: var(--gold); font-size: 18px; text-shadow: 0 0 10px var(--gold); }
+.card h3 { font-size: 28px; color: var(--gold); }
+.card p { overflow-wrap: anywhere; }
+.card .when { margin-top: 8px; font-style: italic; }
+.events .btn { margin-top: 32px; }
+
+/* Venue: the view through a telescope */
+.scope { position: relative; width: min(84vw, 440px); aspect-ratio: 1; margin: 34px auto 24px; border-radius: 50%; padding: 14px;
+  background: repeating-conic-gradient(#f1d99a 0 .6deg, #0000 .6deg 10deg); }
+.scope img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.scope::after { content: ""; position: absolute; inset: 14px; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(#f1d99a88, #f1d99a88) 50% 50% / 1px 100% no-repeat, linear-gradient(#f1d99a88, #f1d99a88) 50% 50% / 100% 1px no-repeat, radial-gradient(closest-side, #0000 86%, #0b0d2bcc); }
+.venue__name { font-size: 22px; font-style: italic; margin-bottom: 22px; }
+
+/* Story: stars of one constellation */
+.const { position: relative; display: grid; gap: 34px; max-width: 640px; margin: 40px auto 0; text-align: left; }
+.const::before { content: ""; position: absolute; left: 13px; top: 10px; bottom: 10px; width: 1px; background: linear-gradient(#f1d99a99, #b9b0e855); }
+.const article { position: relative; padding-left: 50px; }
+.const article::before { content: "✦"; position: absolute; left: 0; top: -2px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--void); color: var(--gold); text-shadow: 0 0 10px var(--gold); }
+.const h3 { font-size: 20px; color: var(--gold); }
+.const p { margin-top: 4px; color: var(--mist); }
+.const article:has(h3:empty):has(p:empty) { display: none; }
+
+/* Gallery: planets and a wide horizon */
+.gallery [data-engine-gallery] { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 36px; align-items: center; }
+.gallery [data-engine-gallery] img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 50%; box-shadow: 0 0 0 1px #f1d99a55, 0 0 0 7px #0b0d2b, 0 0 0 8px #b9b0e833, 0 0 30px #b9b0e833; }
+.gallery [data-engine-gallery] img:nth-child(7n+1) { grid-column: 1 / -1; aspect-ratio: 16 / 9; border-radius: 999px 999px 18px 18px; }
+
+.rsvp p { max-width: 36ch; margin: 18px auto 0; font-size: 21px; font-style: italic; }
+
+.gift__card { position: relative; max-width: 460px; margin: 34px auto 0; padding: 34px 24px; border-radius: 16px; overflow: hidden; border: 1px solid #f1d99a55;
+  background-image: var(--stars), radial-gradient(120% 90% at 100% 0%, #3a2a72, #0b0d2b); background-size: 250px 250px, 250px 250px, 250px 250px, 250px 250px, 250px 250px, 250px 250px, 100% 100%; }
+.gift__no { margin: 8px 0; font: 400 clamp(26px, 7.4vw, 36px)/1.2 var(--forum); letter-spacing: .14em; color: var(--gold); user-select: all; -webkit-user-select: all; }
+
+.closing { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+.closing .orbit { --d: min(82vw, 380px); margin-bottom: 26px; }
+.closing h2 { font-size: clamp(36px, 10vw, 70px); }
+.closing p { max-width: 42ch; margin: 14px auto 0; color: var(--mist); }
+.closing .names { font: italic 400 32px/1.2 var(--serif); color: var(--gold); }
+.brand { margin-top: 32px !important; font: 400 12px/1.5 var(--forum) !important; letter-spacing: .3em; text-transform: uppercase; }
+
+.mu { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 20; }
+.mu button { width: 54px; height: 54px; border: 1px solid var(--gold); border-radius: 50%; background: var(--void); color: var(--gold); font-size: 20px; cursor: pointer; box-shadow: 0 0 18px #f1d99a44; }
+.mu audio { display: none; }
+.mu:not(:has(audio)) { display: none; }
+
+/* Motion: stars twinkle, planets travel their orbits, the moon rises, content fades in like starlight */
+@keyframes ce-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes ce-orbit { to { transform: rotate(360deg); } }
+@keyframes ce-moon { from { transform: translateY(40px); } to { transform: none; } }
+@keyframes ce-glow { from { opacity: 0; transform: scale(.94); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .twinkle { animation: ce-twinkle 4s ease-in-out infinite; }
+  .ring { animation: ce-orbit 24s linear infinite; }
+  .person:nth-child(3) .ring { animation-direction: reverse; animation-duration: 30s; }
+  .moon { animation: ce-moon 2.4s cubic-bezier(.2, .7, .2, 1) both; }
+  @supports (animation-timeline: view()) {
+    .rv { animation: ce-glow linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (min-width: 768px) {
+  .pair { grid-template-columns: minmax(0, 1fr) clamp(60px, 10vw, 160px) minmax(0, 1fr); align-items: center; }
+  .line { width: 100%; height: 1px; background: linear-gradient(90deg, #f1d99a, #f1d99a00 50%, #f1d99a); }
+  .line::before { top: -3px; left: -3px; } .line::after { top: -3px; bottom: auto; left: auto; right: -3px; }
+  .cards { grid-template-columns: 1fr 1fr; }
+  .gallery [data-engine-gallery] { grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .gallery [data-engine-gallery] img:nth-child(7n+1) { grid-column: 1 / -1; aspect-ratio: 21 / 8; }
+}
+@media (min-width: 1024px) {
+  .cover__in { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5vw; align-items: center; width: min(100%, 1120px); text-align: left; }
+  .cover .orbit { --d: 440px; margin: 0; grid-row: 1 / span 2; }
+  .cover__guest { margin-left: 0; }
+  .moon { right: 8vw; top: 8svh; width: 190px; }
+}
+</style>
+</head>
+<body>
+
+<section data-section="cover" class="cover">
+  <span class="twinkle" aria-hidden="true"></span>
+  <span class="moon" aria-hidden="true"></span>
+  <div class="cover__in" data-component="opening">
+    <div class="orbit"><span class="ring" aria-hidden="true"></span><img src="{{image_1}}" alt="Foto sampul pasangan" width="1122" height="1402"></div>
+    <div>
+      <span class="kick">Tertulis di Langit</span>
+      <h1>{{groom_name}} <span>bersama</span> {{bride_name}}</h1>
+      <p class="cover__date"><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
+      <p class="cover__guest">Kepada Yth. Bapak/Ibu/Saudara/i, di bawah langit yang sama kami mengundang Anda.</p>
+      <button class="btn" data-action="open-invitation">Buka Undangan</button>
+    </div>
+  </div>
+  <div class="mu" data-component="music_player"><button data-action="toggle-music" aria-label="Putar atau jeda musik">♪</button></div>
+</section>
+
+<section data-section="ayat" class="orbit-sec verse">
+  <div class="rv">
+    <span class="kick">Ayat</span>
+    <blockquote>{{quote_text}}</blockquote>
+    <p class="opt">{{quote_source}}</p>
+  </div>
+</section>
+
+<section data-section="mempelai" class="orbit-sec">
+  <span class="kick">Mempelai</span>
+  <h2 class="title">Dua Bintang</h2>
+  <div class="pair">
+    <article class="person rv">
+      <div class="orbit"><span class="ring" aria-hidden="true"></span><img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024"></div>
+      <h3>{{groom_name}}</h3>
+      <p class="full opt">{{groom_full_name}}</p>
+      <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
+    </article>
+    <div class="line" aria-hidden="true"></div>
+    <article class="person rv">
+      <div class="orbit"><span class="ring" aria-hidden="true"></span><img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024"></div>
+      <h3>{{bride_name}}</h3>
+      <p class="full opt">{{bride_full_name}}</p>
+      <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
+    </article>
+  </div>
+</section>
+
+<section data-section="hitung-mundur" class="orbit-sec count">
+  <span class="kick">Menanti Purnama</span>
+  <div class="phases" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <span class="count__clock" data-component="countdown">{{event_date}}</span>
+  <p>hingga hari yang telah digariskan</p>
+</section>
+
+<section data-section="acara" class="orbit-sec events">
+  <span class="kick">Rangkaian Acara</span>
+  <h2 class="title">Saat Bintang Bertemu</h2>
+  <div class="cards">
+    <article class="card rv"><h3>Akad Nikah</h3><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
+    <article class="card rv"><h3>Resepsi</h3><p class="when opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></article>
+  </div>
+  <a class="btn" href="{{maps_url}}">Petunjuk Arah</a>
+</section>
+
+<section data-section="lokasi" class="orbit-sec venue">
+  <span class="kick">Koordinat</span>
+  <figure class="scope rv"><img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024" loading="lazy" decoding="async"></figure>
+  <p class="venue__name">{{event_location}}</p>
+  <a class="btn" href="{{maps_url}}">Buka Google Maps</a>
+</section>
+
+<section data-section="cerita" class="orbit-sec">
+  <span class="kick">Rasi Kami</span>
+  <h2 class="title">Kisah Cinta</h2>
+  <div class="const">
+    <article class="rv"><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
+    <article class="rv"><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
+    <article class="rv"><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
+  </div>
+</section>
+
+<section data-section="galeri" class="orbit-sec gallery">
+  <span class="kick">Galeri</span>
+  <h2 class="title">Gugusan Kenangan</h2>
+  <div data-component="gallery"></div>
+</section>
+
+<section data-section="rsvp" class="orbit-sec rsvp">
+  <span class="kick">Konfirmasi Kehadiran</span>
+  <h2 class="title">Hadirlah</h2>
+  <p>{{rsvp_note}}</p>
+</section>
+
+<section data-section="amplop" class="orbit-sec gift">
+  <span class="kick">Tanda Kasih</span>
+  <h2 class="title">Amplop Digital</h2>
+  <div class="gift__card rv">
+    <p>Doa restu Anda adalah cahaya bagi perjalanan kami. Bila berkenan memberi tanda kasih:</p>
+    <p><strong>{{bank_name}}</strong></p>
+    <p class="gift__no">{{account_number}}</p>
+    <p>a.n. {{account_holder}}</p>
+  </div>
+</section>
+
+<section data-section="penutup" class="orbit-sec closing">
+  <div class="orbit rv"><span class="ring" aria-hidden="true"></span><img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402" loading="lazy" decoding="async"></div>
+  <h2>Terima Kasih</h2>
+  <p>{{closing_message}}</p>
+  <p class="names">{{mempelai}}</p>
+  <p class="opt">{{hashtag}}</p>
+  <p class="brand">Undangan digital oleh Temuaku.com</p>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tropical Escape</title>
+<style>
+@font-face { font-family: "Fraunces"; src: url(assets/fraunces-400-normal.woff2) format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url(assets/fraunces-400-italic.woff2) format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url(assets/outfit-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  --jungle: #1d4a37; --palm: #3c7a4c; --leaf: #5e9b5a; --hibiscus: #e0533f; --mango: #f3b23e; --peach: #f8d7bf; --cream: #fff6e7; --ink: #23302a;
+  --serif: "Fraunces", Georgia, serif; --sans: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--cream); color: var(--ink); font: 400 16px/1.7 var(--sans); overflow-x: clip; }
+h1, h2, h3, p, blockquote, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; line-height: 1.02; overflow-wrap: anywhere; }
+.opt:empty { display: none; }
+.isle { position: relative; width: min(100% - 40px, 1080px); margin-inline: auto; padding: 88px 0; }
+.tag { display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--jungle); color: var(--cream); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; }
+.title { margin-top: 16px; font-size: clamp(40px, 11vw, 78px); color: var(--jungle); }
+.title em { color: var(--hibiscus); }
+/* A palm leaf: a pointed ellipse with a midrib and fronds drawn by a gradient */
+.leaf { position: absolute; width: var(--w, 150px); aspect-ratio: 1 / 2.3; border-radius: 0 100% 0 100%; pointer-events: none; transform-origin: 0 100%;
+  background: repeating-linear-gradient(118deg, #0000 0 9px, #ffffff2b 9px 11px), linear-gradient(90deg, var(--palm) 49%, #ffffff55 49% 51%, var(--leaf) 51%); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 30px; border: 0; border-radius: 999px; background: var(--hibiscus); color: #fff;
+  font: 400 15px/1 var(--sans); letter-spacing: .06em; text-decoration: none; cursor: pointer; box-shadow: 0 6px 0 #a8382a; transition: transform .2s, box-shadow .2s; }
+.btn:hover { transform: translateY(2px); box-shadow: 0 4px 0 #a8382a; }
+.btn--leaf { background: var(--jungle); box-shadow: 0 6px 0 #0f2c20; }
+.btn--leaf:hover { box-shadow: 0 4px 0 #0f2c20; }
+.btn:focus-visible, .mu button:focus-visible { outline: 3px solid var(--mango); outline-offset: 5px; }
+
+/* Cover: a striped sunset behind a tall capsule photo */
+.cover { position: relative; min-height: 100svh; display: grid; place-items: center; padding: max(34px, env(safe-area-inset-top)) 22px 44px; overflow: hidden; text-align: center;
+  background: linear-gradient(var(--peach), var(--cream) 70%); }
+.sun { position: absolute; left: 50%; top: 9svh; width: min(108vw, 620px); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(var(--mango) 0 38%, #0000 38% 42%, #f29a3f 42% 56%, #0000 56% 60%, #ec7745 60% 70%, #0000 70% 74%, var(--hibiscus) 74% 80%, #0000 80% 84%, #d9453a 84% 88%, #0000 88%);
+  -webkit-mask: linear-gradient(#000 60%, #0000 92%); mask: linear-gradient(#000 60%, #0000 92%); }
+.cover .leaf--a { --w: 120px; left: -64px; top: 6px; rotate: 30deg; }
+.cover .leaf--b { --w: 110px; right: -78px; top: 30%; rotate: -150deg; }
+.cover .leaf--c { --w: 90px; left: -70px; bottom: -40px; rotate: 64deg; opacity: .85; }
+.cover__in { position: relative; z-index: 1; }
+@media (max-width: 1023px) { .cover .leaf--b { display: none; } }
+.capsule { width: min(58vw, 270px); margin: 0 auto 24px; border-radius: 999px; overflow: hidden; border: 6px solid var(--cream); box-shadow: 0 20px 40px -20px #1d4a3788; }
+.capsule img { display: block; width: 100%; aspect-ratio: 3 / 4.6; object-fit: cover; }
+.cover h1 { font-size: clamp(50px, 16vw, 116px); font-style: italic; color: var(--jungle); }
+.cover h1 span { display: block; font-size: .42em; font-style: normal; color: var(--hibiscus); }
+.cover__date { margin-top: 14px; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--palm); }
+.cover__guest { max-width: 32ch; margin: 12px auto 26px; }
+
+/* Verse: a cool palm band */
+.verse { position: relative; background: var(--jungle); color: var(--cream); text-align: center; overflow: hidden; }
+.verse .leaf { --w: 120px; opacity: .25; }
+.verse .leaf--a { left: -50px; top: 20px; rotate: 40deg; }
+.verse .leaf--b { right: -50px; bottom: 10px; rotate: -140deg; }
+.verse blockquote { position: relative; max-width: 34ch; margin: 18px auto 0; font: italic 400 clamp(22px, 5.6vw, 32px)/1.4 var(--serif); }
+.verse p { margin-top: 18px; color: var(--mango); }
+.verse .tag { background: var(--mango); color: var(--jungle); }
+
+/* Couple: luggage tags with a punched hole and a string */
+.tags { display: grid; gap: 56px; margin-top: 50px; }
+.luggage { position: relative; max-width: 330px; margin-inline: auto; padding: 50px 18px 24px; border-radius: 26px 26px 18px 18px; background: #fff; text-align: center; box-shadow: 0 16px 34px -18px #1d4a3766;
+  -webkit-mask: radial-gradient(circle 9px at 50% 24px, #0000 98%, #000); mask: radial-gradient(circle 9px at 50% 24px, #0000 98%, #000); }
+.luggage::before { content: ""; position: absolute; left: 50%; top: 24px; width: 26px; height: 26px; margin: -13px; border-radius: 50%; border: 3px solid var(--mango); }
+.tagwrap { position: relative; padding-top: 40px; }
+.tagwrap::before { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 64px; background: var(--mango); z-index: 1; }
+.tagwrap:nth-child(1) .luggage { rotate: -3deg; } .tagwrap:nth-child(2) .luggage { rotate: 3deg; background: var(--peach); }
+.luggage img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 24%; border-radius: 16px; }
+.luggage .to { margin-top: 16px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--hibiscus); }
+.luggage h3 { font-size: 38px; font-style: italic; color: var(--jungle); }
+.luggage .full { color: var(--palm); }
+.luggage .par { margin-top: 8px; font-size: 14px; color: #55645c; }
+.luggage .par span { display: block; }
+
+/* Countdown on a mango wall */
+.count { background: var(--mango); text-align: center; }
+.count__clock { display: block; max-width: 18ch; margin: 18px auto 0; font: italic 400 clamp(30px, 8vw, 58px)/1.15 var(--serif); color: var(--jungle); }
+.count p { margin-top: 16px; color: #6b4a14; }
+
+/* Events: an itinerary with coloured tabs */
+.trip { display: grid; gap: 18px; margin-top: 40px; }
+.stop { display: grid; grid-template-columns: 74px minmax(0, 1fr); border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 12px 30px -20px #1d4a3766; }
+.stop__day { display: grid; place-items: center; background: var(--hibiscus); color: #fff; font: italic 400 30px/1 var(--serif); }
+.stop:nth-child(2) .stop__day { background: var(--palm); }
+.stop__body { padding: 22px 22px 24px; }
+.stop h3 { font-size: 30px; color: var(--jungle); }
+.stop p { overflow-wrap: anywhere; }
+.stop .when { margin-top: 8px; color: var(--hibiscus); }
+.events .btn { margin-top: 34px; }
+
+.venue { background: var(--peach); text-align: center; }
+.venue__pic { max-width: 820px; margin: 34px auto 0; border-radius: 999px; overflow: hidden; border: 6px solid var(--cream); }
+.venue__pic img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; }
+.venue__name { margin: 22px auto 22px; font: italic 26px/1.3 var(--serif); color: var(--jungle); }
+
+/* Story: postcards with a stamp and a postmark */
+.cards { display: grid; gap: 26px; margin-top: 44px; }
+.postcard { position: relative; padding: 28px 22px 26px; min-height: 200px; background: #fff; border-radius: 6px; box-shadow: 0 14px 30px -20px #1d4a3788;
+  border-top: 10px solid var(--hibiscus); }
+.postcard:nth-child(2) { border-top-color: var(--palm); }
+.postcard:nth-child(3) { border-top-color: var(--mango); }
+.stamp { position: absolute; right: 18px; top: 22px; width: 54px; height: 64px; border: 2px dashed var(--hibiscus); border-radius: 4px; display: grid; place-items: center; font: italic 22px/1 var(--serif); color: var(--hibiscus); rotate: 4deg; }
+.postcard h3 { padding-right: 70px; font-size: 26px; color: var(--jungle); }
+.postcard p { margin-top: 12px; }
+.postcard:has(h3:empty):has(p:empty) { display: none; }
+
+/* Gallery: a loose masonry of rounded prints */
+.gallery [data-engine-gallery] { display: block; columns: 2; column-gap: 14px; margin-top: 40px; }
+.gallery [data-engine-gallery] img { display: block; width: 100%; margin-bottom: 14px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 22px; break-inside: avoid; }
+.gallery [data-engine-gallery] img:nth-child(3n+2) { aspect-ratio: 1; border-radius: 22px 22px 22px 90px; }
+.gallery [data-engine-gallery] img:nth-child(3n) { aspect-ratio: 4 / 5; border-radius: 90px 22px 22px 22px; }
+
+.rsvp { text-align: center; }
+.rsvp p { max-width: 36ch; margin: 18px auto 0; font-size: 18px; }
+
+/* Gift: a hibiscus card dotted like a sarong */
+.gift { background: var(--hibiscus); color: #fff; text-align: center; }
+.gift .title { color: #fff; }
+.gift .title em { color: var(--mango); }
+.gift .tag { background: var(--cream); color: var(--hibiscus); }
+.gift__card { max-width: 460px; margin: 34px auto 0; padding: 30px 22px; border-radius: 30px; color: var(--ink);
+  background: radial-gradient(circle at 10px 10px, #f3b23e40 3px, #0000 4px) 0 0 / 20px 20px, var(--cream); }
+.gift__no { margin: 8px 0; font: italic 400 clamp(30px, 8.6vw, 42px)/1.1 var(--serif); color: var(--jungle); user-select: all; -webkit-user-select: all; }
+
+.closing { position: relative; text-align: center; overflow: hidden; padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+.closing .sun { top: 40px; width: min(120vw, 700px); }
+.closing .capsule { position: relative; width: min(64vw, 300px); }
+.closing h2 { position: relative; font-size: clamp(48px, 14vw, 100px); font-style: italic; color: var(--jungle); }
+.closing p { position: relative; max-width: 42ch; margin: 14px auto 0; }
+.closing .names { font: italic 30px/1.2 var(--serif); color: var(--hibiscus); }
+.brand { margin-top: 34px !important; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--palm); }
+
+.mu { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 20; }
+.mu button { width: 54px; height: 54px; border: 0; border-radius: 50%; background: var(--hibiscus); color: #fff; font-size: 20px; cursor: pointer; box-shadow: 0 5px 0 #a8382a; }
+.mu audio { display: none; }
+.mu:not(:has(audio)) { display: none; }
+
+/* Motion: the sun rises, palm leaves sway in the breeze, cards drift in on a tilt */
+@keyframes te-rise { from { transform: translateY(18%); } to { transform: none; } }
+@keyframes te-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(5deg); } }
+@keyframes te-drift { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cover .sun { animation: te-rise 2.6s cubic-bezier(.2, .7, .2, 1) both; }
+  .leaf { animation: te-sway 6s ease-in-out infinite; }
+  .leaf--b { animation-duration: 7.5s; animation-delay: -2s; }
+  .leaf--c { animation-duration: 5.5s; animation-delay: -1s; }
+  @supports (animation-timeline: view()) {
+    .rv { animation: te-drift linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (min-width: 768px) {
+  .tags { grid-template-columns: 1fr 1fr; }
+  .trip { grid-template-columns: 1fr 1fr; }
+  .cards { grid-template-columns: repeat(3, 1fr); }
+  .gallery [data-engine-gallery] { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: clamp(200px, 22vw, 300px); gap: 18px; columns: auto; }
+  .gallery [data-engine-gallery] img, .gallery [data-engine-gallery] img:nth-child(n) { height: 100%; margin: 0; aspect-ratio: auto; }
+  .gallery [data-engine-gallery] img:nth-child(7n+1), .gallery [data-engine-gallery] img:nth-child(7n+4) { grid-row: span 2; }
+  .gallery [data-engine-gallery] img:first-child:nth-last-child(3) { grid-row: auto; }
+}
+@media (min-width: 1024px) {
+  .cover__in { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5vw; align-items: center; width: min(100%, 1100px); text-align: left; }
+  .cover .capsule { grid-row: 1 / span 4; width: 320px; margin: 0; }
+  .cover__guest { margin-left: 0; }
+  .cover .sun { left: 20%; top: 8svh; width: 520px; }
+  .cover .leaf--a { --w: 170px; left: -40px; top: 18px; }
+  .cover .leaf--c { --w: 130px; left: 2vw; bottom: -20px; }
+  .cover .leaf--b { right: 4vw; top: 12%; --w: 190px; }
+}
+</style>
+</head>
+<body>
+
+<section data-section="cover" class="cover">
+  <span class="sun" aria-hidden="true"></span>
+  <span class="leaf leaf--a" aria-hidden="true"></span><span class="leaf leaf--b" aria-hidden="true"></span><span class="leaf leaf--c" aria-hidden="true"></span>
+  <div class="cover__in" data-component="opening">
+    <figure class="capsule"><img src="{{image_1}}" alt="Foto sampul pasangan" width="1122" height="1402"></figure>
+    <div>
+      <span class="tag">Kabur Berdua Selamanya</span>
+      <h1>{{groom_name}} <span>&amp;</span> {{bride_name}}</h1>
+    </div>
+    <p class="cover__date"><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
+    <div>
+      <p class="cover__guest">Kepada Yth. Bapak/Ibu/Saudara/i, ikutlah merayakan awal petualangan terbesar kami.</p>
+      <button class="btn" data-action="open-invitation">Buka Undangan</button>
+    </div>
+  </div>
+  <div class="mu" data-component="music_player"><button data-action="toggle-music" aria-label="Putar atau jeda musik">♪</button></div>
+</section>
+
+<section data-section="ayat" class="verse">
+  <span class="leaf leaf--a" aria-hidden="true"></span><span class="leaf leaf--b" aria-hidden="true"></span>
+  <div class="isle rv">
+    <span class="tag">Ayat Cinta</span>
+    <blockquote>{{quote_text}}</blockquote>
+    <p class="opt">{{quote_source}}</p>
+  </div>
+</section>
+
+<section data-section="mempelai" class="isle">
+  <span class="tag">Penumpang Utama</span>
+  <h2 class="title">Si <em>Dia</em> &amp; Si <em>Dia</em></h2>
+  <div class="tags">
+    <div class="tagwrap rv">
+      <article class="luggage">
+        <img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024">
+        <p class="to">Mempelai Pria</p>
+        <h3>{{groom_name}}</h3>
+        <p class="full opt">{{groom_full_name}}</p>
+        <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
+      </article>
+    </div>
+    <div class="tagwrap rv">
+      <article class="luggage">
+        <img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024">
+        <p class="to">Mempelai Wanita</p>
+        <h3>{{bride_name}}</h3>
+        <p class="full opt">{{bride_full_name}}</p>
+        <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section data-section="hitung-mundur" class="count">
+  <div class="isle">
+    <span class="tag">Hitung Mundur</span>
+    <span class="count__clock" data-component="countdown">{{event_date}}</span>
+    <p>lagi menuju hari bahagia</p>
+  </div>
+</section>
+
+<section data-section="acara" class="isle events">
+  <span class="tag">Itinerary</span>
+  <h2 class="title">Rencana <em>Perjalanan</em></h2>
+  <div class="trip">
+    <article class="stop rv"><span class="stop__day" aria-hidden="true">1</span><div class="stop__body"><h3>Akad Nikah</h3><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></div></article>
+    <article class="stop rv"><span class="stop__day" aria-hidden="true">2</span><div class="stop__body"><h3>Resepsi</h3><p class="when opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></div></article>
+  </div>
+  <a class="btn btn--leaf" href="{{maps_url}}">Petunjuk Arah</a>
+</section>
+
+<section data-section="lokasi" class="venue">
+  <div class="isle">
+    <span class="tag">Destinasi</span>
+    <figure class="venue__pic rv"><img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024" loading="lazy" decoding="async"></figure>
+    <p class="venue__name">{{event_location}}</p>
+    <a class="btn" href="{{maps_url}}">Buka Google Maps</a>
+  </div>
+</section>
+
+<section data-section="cerita" class="isle">
+  <span class="tag">Kartu Pos</span>
+  <h2 class="title">Kisah <em>Kami</em></h2>
+  <div class="cards">
+    <article class="postcard rv"><span class="stamp" aria-hidden="true">i</span><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
+    <article class="postcard rv"><span class="stamp" aria-hidden="true">ii</span><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
+    <article class="postcard rv"><span class="stamp" aria-hidden="true">iii</span><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
+  </div>
+</section>
+
+<section data-section="galeri" class="isle gallery">
+  <span class="tag">Galeri</span>
+  <h2 class="title">Oleh-oleh <em>Kenangan</em></h2>
+  <div data-component="gallery"></div>
+</section>
+
+<section data-section="rsvp" class="isle rsvp">
+  <span class="tag">Konfirmasi Kehadiran</span>
+  <h2 class="title">Ikut <em>Liburan?</em></h2>
+  <p>{{rsvp_note}}</p>
+</section>
+
+<section data-section="amplop" class="gift">
+  <div class="isle">
+    <span class="tag">Tanda Kasih</span>
+    <h2 class="title">Amplop <em>Digital</em></h2>
+    <div class="gift__card rv">
+      <p>Doa restu Anda adalah bekal terbaik. Bila berkenan memberi tanda kasih:</p>
+      <p><strong>{{bank_name}}</strong></p>
+      <p class="gift__no">{{account_number}}</p>
+      <p>a.n. {{account_holder}}</p>
+    </div>
+  </div>
+</section>
+
+<section data-section="penutup" class="isle closing">
+  <span class="sun" aria-hidden="true"></span>
+  <figure class="capsule rv"><img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402" loading="lazy" decoding="async"></figure>
+  <h2>Terima Kasih</h2>
+  <p>{{closing_message}}</p>
+  <p class="names">{{mempelai}}</p>
+  <p class="opt">{{hashtag}}</p>
+  <p class="brand">Undangan digital oleh Temuaku.com</p>
+</section>
+
+</body>
+</html>

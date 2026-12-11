@@ -1,0 +1,22 @@
+{
+  "id": "tmk-20-nusantara-contemporary",
+  "number": 20,
+  "slug": "nusantara-contemporary",
+  "name": "Nusantara Contemporary",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Modern Traditional",
+  "style": "Indonesia kontemporer: susunan bento berwarna terakota, nila batik, dan kunyit; motif tumpal songket dan awan mega mendung yang disederhanakan",
+  "description": "Undangan modern berakar Nusantara. Seluruh isi tersusun dalam ubin bento berwarna tanah, nila, dan kunyit, dengan motif tumpal dari tepi songket dan lingkaran awan mega mendung yang berputar pelan, berpadu dengan huruf serif kontemporer yang tegas.",
+  "palette": { "bone": "#f6f0e4", "sand": "#ebe0cc", "terracotta": "#b4532a", "indigo": "#1f2a5a", "kunyit": "#e0a526", "ink": "#1b1712" },
+  "fonts": { "display": "Gloock", "body": "Plus Jakarta Sans" },
+  "motion": "Ubin sampul bergeser menyatu; awan mega mendung berputar sangat pelan; ubin mengendap ke tempatnya saat digulir (scroll-driven)",
+  "navigation": "Ubin judul berwarna di setiap bagian; tombol musik persegi membulat berwarna terakota",
+  "demoImages": { "image_1": "gallery-04", "image_2": "gallery-05", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Ubin foto sampul (potret)" },
+    "image_2": { "label": "Ubin foto penutup (potret)" },
+    "image_3": { "label": "Ubin foto lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

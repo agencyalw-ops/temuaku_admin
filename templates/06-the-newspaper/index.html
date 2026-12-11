@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Newspaper</title>
+<style>
+@font-face { font-family: "UnifrakturMaguntia"; src: url(assets/unifrakturmaguntia-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Libre Caslon Text"; src: url(assets/libre-caslon-text-400-normal.woff2) format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Libre Caslon Text"; src: url(assets/libre-caslon-text-400-italic.woff2) format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
+:root {
+  --paper: #f2ebdc; --paper-2: #e9e0cc; --ink: #1b1915; --grey: #5a554c; --rule: #1b1915;
+  --black: "UnifrakturMaguntia", "Old English Text MT", serif; --serif: "Libre Caslon Text", "Times New Roman", serif;
+  --condensed: "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #d9cfba; color: var(--ink); font: 400 15px/1.6 var(--serif); }
+h1, h2, h3, p, blockquote, figure, figcaption { margin: 0; }
+h1, h2, h3 { font-weight: 400; overflow-wrap: anywhere; }
+.opt:empty { display: none; }
+.page { width: min(100%, 1180px); margin-inline: auto; background: var(--paper); padding: 0 18px; }
+.kicker { display: block; font: 700 11px/1.3 var(--condensed); letter-spacing: .14em; text-transform: uppercase; }
+.head { font: 400 clamp(26px, 7vw, 44px)/1.05 var(--serif); letter-spacing: -.01em; }
+.body p + p { margin-top: 10px; }
+.cols { column-rule: 1px solid #1b191540; column-gap: 26px; }
+.box { border-top: 3px double var(--rule); padding: 18px 0 26px; }
+.press { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 2px solid var(--ink); background: var(--ink); color: var(--paper);
+  font: 700 12px/1 var(--condensed); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+.press--paper { background: transparent; color: var(--ink); }
+.press:focus-visible, .mu button:focus-visible { outline: 3px solid #a3341f; outline-offset: 2px; }
+.photo { filter: grayscale(1) contrast(1.12) brightness(1.02); }
+
+/* Front page */
+.front { padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: 26px; }
+.mast { text-align: center; border-bottom: 1px solid var(--rule); padding: 10px 0 8px; }
+.mast__name { display: block; font: 400 clamp(44px, 14vw, 112px)/1 var(--black); }
+.dateline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; padding: 6px 0; border-bottom: 3px double var(--rule);
+  font: 700 10px/1.4 var(--condensed); letter-spacing: .1em; text-transform: uppercase; }
+.headline { padding: 18px 0 12px; text-align: center; }
+.headline h1 { font: 400 clamp(38px, 11vw, 96px)/.98 var(--serif); letter-spacing: -.02em; }
+.headline p { margin-top: 10px; font-style: italic; color: var(--grey); }
+.lead { display: grid; gap: 16px; }
+.lead figure img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.lead figcaption { font: italic 12px/1.4 var(--serif); color: var(--grey); padding-top: 6px; border-bottom: 1px solid #1b191540; padding-bottom: 6px; }
+.lead__text p:first-of-type::first-letter { float: left; font: 400 3.4em/.8 var(--serif); margin: .06em .08em 0 0; }
+.lead__text .press { margin-top: 16px; width: 100%; }
+
+/* Quote as an editorial pull quote */
+.pull { padding: 26px 0; text-align: center; border-block: 1px solid var(--rule); margin: 8px 0 26px; }
+.pull blockquote { font: italic clamp(19px, 5vw, 28px)/1.4 var(--serif); }
+.pull p { margin-top: 10px; }
+
+/* Profiles */
+.profiles { display: grid; gap: 26px; }
+.profile { display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: start; }
+.profile img { width: 112px; height: 140px; object-fit: cover; object-position: 50% 25%; }
+.profile h3 { font: 400 24px/1.1 var(--serif); }
+.profile .full { font-style: italic; }
+.profile .par { color: var(--grey); font-size: 13px; }
+.profile .par span { display: block; }
+
+/* Ticker countdown */
+.ticker { background: var(--ink); color: var(--paper); padding: 14px 16px; margin: 0 -18px; display: grid; gap: 4px; text-align: center; }
+.ticker__clock { font: 700 clamp(16px, 4.6vw, 22px)/1.3 var(--condensed); letter-spacing: .08em; text-transform: uppercase; }
+
+/* Agenda as boxed notices */
+.notices { display: grid; gap: 14px; }
+.notice { border: 1px solid var(--rule); padding: 16px; text-align: center; }
+.notice h3 { font: 400 26px/1.1 var(--serif); margin: 4px 0 8px; }
+.venue-photo { margin-top: 14px; }
+.venue-photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+
+/* Story in columns */
+.story h3 { font: italic 19px/1.3 var(--serif); margin: 4px 0; }
+.story article { break-inside: avoid; padding-bottom: 14px; }
+.story article:has(h3:empty):has(p:empty) { display: none; }
+
+/* Photo page */
+.gallery [data-engine-gallery] { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.gallery [data-engine-gallery] img { width: 100%; aspect-ratio: 1; object-fit: cover; filter: grayscale(1) contrast(1.12); border: 1px solid var(--rule); }
+.gallery [data-engine-gallery] img:first-child { grid-column: 1 / -1; aspect-ratio: 3 / 2; }
+
+/* Classifieds */
+.classifieds { display: grid; gap: 14px; }
+.ad { border: 1px dashed var(--rule); padding: 14px 16px; }
+.ad h3 { font: 700 14px/1.3 var(--condensed); letter-spacing: .14em; text-transform: uppercase; margin-bottom: 6px; }
+.ad__no { font: 400 24px/1.3 var(--serif); letter-spacing: .08em; user-select: all; -webkit-user-select: all; }
+
+.colophon { padding: 26px 0 calc(40px + env(safe-area-inset-bottom)); text-align: center; border-top: 3px double var(--rule); }
+.colophon h2 { font: 400 clamp(40px, 12vw, 80px)/1 var(--black); }
+.colophon img { display: block; width: 100%; max-width: 560px; aspect-ratio: 4 / 3; object-fit: cover; margin: 18px auto; }
+.colophon p { max-width: 52ch; margin: 10px auto 0; }
+.colophon .names { font: italic 22px/1.3 var(--serif); }
+.brand { font: 700 10px/1.5 var(--condensed); letter-spacing: .16em; text-transform: uppercase; color: var(--grey); }
+
+.mu { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 20; }
+.mu button { min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); background: var(--paper); font: 700 11px/1 var(--condensed); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+.mu audio { display: none; }
+.mu:not(:has(audio)) { display: none; }
+
+/* Motion: the page is "printed" top to bottom */
+@keyframes np-print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes np-ink { from { opacity: .2; filter: grayscale(1) contrast(1.12) brightness(1.6); } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .headline h1 { animation: np-print 1.2s steps(14) both; }
+  @supports (animation-timeline: view()) {
+    .rv { animation: np-print linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+    .photo { animation: np-ink linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+@media (min-width: 768px) {
+  .page { padding: 0 32px; box-shadow: 0 0 0 1px #1b191526; }
+  .lead { grid-template-columns: 1.5fr 1fr; gap: 26px; }
+  .profiles { grid-template-columns: 1fr 1fr; }
+  .notices { grid-template-columns: 1fr 1fr; }
+  .story .cols { columns: 2; }
+  .gallery [data-engine-gallery] { grid-template-columns: repeat(4, 1fr); }
+  .gallery [data-engine-gallery] img:first-child { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; height: 100%; }
+  .classifieds { grid-template-columns: 1fr 1fr; }
+  .ticker { margin: 0 -32px; }
+}
+@media (min-width: 1024px) {
+  .lead__text { columns: 2; column-gap: 26px; column-rule: 1px solid #1b191540; }
+  .lead__text .press { column-span: all; }
+  .story .cols { columns: 3; }
+  .split { display: grid; grid-template-columns: 2fr 1fr; gap: 32px; }
+}
+</style>
+</head>
+<body>
+
+<section data-section="cover" class="page front">
+  <div class="mast">
+    <span class="kicker">Edisi Khusus Pernikahan</span>
+    <span class="mast__name">Kabar Bahagia</span>
+  </div>
+  <div class="dateline"><span>No. 01</span><span><time datetime="{{event_date_iso}}">{{event_date}}</time></span><span>Harga: doa restu</span></div>
+  <div class="headline rv">
+    <h1>{{groom_name}} &amp; {{bride_name}} Resmi Akan Menikah</h1>
+    <p>Keluarga mengabarkan kebahagiaan dan mengundang Bapak/Ibu/Saudara/i untuk hadir.</p>
+  </div>
+  <div class="lead" data-component="opening">
+    <figure><img class="photo" src="{{image_1}}" alt="Foto sampul pasangan" width="1536" height="1024"><figcaption>Kedua mempelai menjelang hari bahagia. Foto: dokumentasi keluarga.</figcaption></figure>
+    <div class="lead__text body">
+      <p>Kepada Yth. Bapak/Ibu/Saudara/i, redaksi kami dengan bangga memberitakan bahwa {{groom_name}} dan {{bride_name}} akan melangsungkan pernikahan pada {{event_date}}.</p>
+      <p>Kabar ini disambut hangat oleh kedua keluarga. Rangkaian acara, kisah perjalanan, dan galeri foto dapat Anda baca di halaman berikut.</p>
+      <button class="press" data-action="open-invitation">Baca selengkapnya</button>
+    </div>
+  </div>
+  <div class="mu" data-component="music_player"><button data-action="toggle-music" aria-label="Putar atau jeda musik">♪ Radio</button></div>
+</section>
+
+<section data-section="ayat" class="page">
+  <div class="pull rv">
+    <span class="kicker">Kutipan hari ini</span>
+    <blockquote>{{quote_text}}</blockquote>
+    <p class="kicker opt">{{quote_source}}</p>
+  </div>
+</section>
+
+<section data-section="mempelai" class="page">
+  <div class="box">
+    <span class="kicker">Profil</span>
+    <h2 class="head">Mengenal Kedua Mempelai</h2>
+  </div>
+  <div class="profiles">
+    <article class="profile rv">
+      <img class="photo" src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024">
+      <div><h3>{{groom_name}}</h3><p class="full opt">{{groom_full_name}}</p><p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p></div>
+    </article>
+    <article class="profile rv">
+      <img class="photo" src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024">
+      <div><h3>{{bride_name}}</h3><p class="full opt">{{bride_full_name}}</p><p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p></div>
+    </article>
+  </div>
+</section>
+
+<section data-section="hitung-mundur" class="page">
+  <div class="ticker">
+    <span class="kicker">Hitung mundur menuju hari H</span>
+    <span class="ticker__clock" data-component="countdown">{{event_date}}</span>
+  </div>
+</section>
+
+<section data-section="acara" class="page">
+  <div class="box">
+    <span class="kicker">Agenda</span>
+    <h2 class="head">Rangkaian Acara</h2>
+  </div>
+  <div class="split">
+    <div>
+      <div class="notices">
+        <article class="notice rv"><span class="kicker">Pukul dan tempat</span><h3>Akad Nikah</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
+        <article class="notice rv"><span class="kicker">Pukul dan tempat</span><h3>Resepsi</h3><p class="opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></article>
+      </div>
+    </div>
+    <div class="venue-photo">
+      <img class="photo" src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024">
+      <p><a class="press press--paper" href="{{maps_url}}">Peta lokasi</a></p>
+    </div>
+  </div>
+</section>
+
+<section data-section="cerita" class="page story">
+  <div class="box">
+    <span class="kicker">Feature</span>
+    <h2 class="head">Kisah di Balik Berita</h2>
+  </div>
+  <div class="cols">
+    <article class="rv"><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
+    <article class="rv"><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
+    <article class="rv"><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
+  </div>
+</section>
+
+<section data-section="galeri" class="page gallery">
+  <div class="box">
+    <span class="kicker">Foto</span>
+    <h2 class="head">Liputan Khusus</h2>
+  </div>
+  <div data-component="gallery"></div>
+</section>
+
+<section data-section="rsvp" class="page">
+  <div class="box">
+    <span class="kicker">Pengumuman</span>
+    <h2 class="head">Konfirmasi Kehadiran</h2>
+    <p class="body">{{rsvp_note}}</p>
+  </div>
+</section>
+
+<section data-section="amplop" class="page">
+  <div class="box">
+    <span class="kicker">Iklan baris</span>
+    <h2 class="head">Amplop Digital</h2>
+  </div>
+  <div class="classifieds">
+    <article class="ad rv">
+      <h3>Dicari: doa restu</h3>
+      <p>Imbalan: senyum dan terima kasih yang tulus dari kedua mempelai.</p>
+    </article>
+    <article class="ad rv">
+      <h3>Tanda kasih</h3>
+      <p><strong>{{bank_name}}</strong></p>
+      <p class="ad__no">{{account_number}}</p>
+      <p>a.n. {{account_holder}}</p>
+    </article>
+  </div>
+</section>
+
+<section data-section="penutup" class="page colophon">
+  <h2>Terima Kasih</h2>
+  <img class="photo" src="{{image_2}}" alt="Foto penutup pasangan" width="1122" height="1402">
+  <p>{{closing_message}}</p>
+  <p class="names">{{mempelai}}</p>
+  <p class="kicker opt">{{hashtag}}</p>
+  <p class="brand">Diterbitkan oleh Temuaku.com</p>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "id": "tmk-08-french-countryside",
+  "number": 8,
+  "slug": "french-countryside",
+  "name": "French Countryside",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Romantic",
+  "style": "Pedesaan Prancis: kartu di atas linen bergaris, bingkai oval vintage, ranting lavender, kartu menu bistro",
+  "description": "Undangan romantis bernuansa pedesaan Prancis berwarna lavender, krem dan hijau redup. Foto dibingkai oval vintage dengan sedikit sepia, pita di sampul, ranting lavender dari CSS, dan jadwal acara disusun seperti menu bistro bertitik.",
+  "palette": { "cream": "#f8f3e8", "lavender": "#a593c2", "lav-deep": "#5f4f80", "green": "#7f8b6a", "linen": "#efe7d6" },
+  "fonts": { "display": "Pinyon Script", "body": "EB Garamond" },
+  "motion": "Lavender bergoyang tertiup angin (3 kali, lalu diam); isi melayang masuk dengan sepia yang memudar",
+  "navigation": "Kartu tengah di atas linen bergaris; tombol musik bulat di kiri atas",
+  "demoImages": { "image_1": "gallery-04", "image_2": "gallery-01", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Foto sampul oval (potret)" },
+    "image_2": { "label": "Foto penutup oval (potret)" },
+    "image_3": { "label": "Foto lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

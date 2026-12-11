@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watercolor Bloom</title>
+<style>
+@font-face { font-family: "Allura"; src: url(assets/allura-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Quicksand"; src: url(assets/quicksand-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  --paper: #fffaf6; --blush: #f2bdb8; --peach: #f8d6bf; --lilac: #cdb6dc; --sage: #a9c6a1; --sky: #bcd9f2; --plum: #5b4a6b; --plum-2: #806c92; --gold: #e7c36b;
+  --script: "Allura", "Segoe Script", cursive; --sans: "Quicksand", "Nunito", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--plum); font: 400 16px/1.8 var(--sans); overflow-x: clip; }
+h1, h2, h3, p, blockquote, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--script); font-weight: 400; line-height: 1; overflow-wrap: anywhere; }
+.opt:empty { display: none; }
+.wash { position: relative; width: min(100% - 40px, 1000px); margin-inline: auto; padding: 88px 0; text-align: center; }
+.kick { display: block; font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: var(--plum-2); }
+.title { margin-top: 8px; font-size: clamp(60px, 17vw, 108px); color: var(--plum); }
+/* Watercolour blot: blurred, overlapping pigment */
+.blot { position: absolute; z-index: 0; width: var(--s, 260px); aspect-ratio: 1; border-radius: 44% 56% 52% 48% / 52% 44% 56% 48%; pointer-events: none; filter: blur(22px); opacity: .7;
+  background: radial-gradient(circle at 40% 40%, var(--c), #0000 70%); }
+/* A painted five-petal bloom */
+.bloom { position: absolute; z-index: 1; width: var(--s, 90px); aspect-ratio: 1; pointer-events: none; filter: blur(.4px);
+  background: radial-gradient(circle at 50% 50%, var(--gold) 0 9%, #e9a94f 10%, #0000 15%),
+    radial-gradient(circle at 50% 27%, var(--c) 0 6%, #0000 23%), radial-gradient(circle at 72% 43%, var(--c) 0 6%, #0000 23%),
+    radial-gradient(circle at 64% 70%, var(--c) 0 6%, #0000 23%), radial-gradient(circle at 36% 70%, var(--c) 0 6%, #0000 23%),
+    radial-gradient(circle at 28% 43%, var(--c) 0 6%, #0000 23%); }
+.leafy { position: absolute; z-index: 1; width: 22px; height: 54px; border-radius: 0 100% 0 100%; background: linear-gradient(135deg, #8fb58a, #a9c6a1aa); opacity: .85; pointer-events: none; }
+/* Feathered photo: soft painted edges */
+.feather { position: relative; z-index: 1; }
+.feather img { display: block; width: 100%; object-fit: cover;
+  -webkit-mask: radial-gradient(closest-side, #000 72%, #0000 100%); mask: radial-gradient(closest-side, #000 72%, #0000 100%); }
+.soft img { -webkit-mask: linear-gradient(#0000, #000 9%, #000 91%, #0000), linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000); -webkit-mask-composite: source-in;
+  mask: linear-gradient(#0000, #000 9%, #000 91%, #0000), linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000); mask-composite: intersect; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 32px; border: 0; border-radius: 999px; color: var(--plum);
+  background: radial-gradient(circle at 30% 30%, #f6cfcb, var(--blush) 60%, #e8a9a3); font: 400 15px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; cursor: pointer;
+  box-shadow: 0 8px 20px -10px #b0706a; transition: transform .2s; }
+.btn:hover { transform: translateY(-2px); }
+.btn--lilac { background: radial-gradient(circle at 30% 30%, #e2d3ec, var(--lilac) 60%, #b79ccb); box-shadow: 0 8px 20px -10px #8a6aa0; }
+.btn:focus-visible, .mu button:focus-visible { outline: 2px solid var(--plum); outline-offset: 5px; }
+section { position: relative; overflow: clip; }
+section > * { position: relative; }
+
+/* Cover */
+.cover { min-height: 100svh; display: grid; place-items: center; padding: max(34px, env(safe-area-inset-top)) 22px 46px; text-align: center; }
+.cover .b1 { --c: var(--blush); --s: 360px; top: -60px; left: -120px; }
+.cover .b2 { --c: var(--lilac); --s: 320px; right: -120px; top: 22%; }
+.cover .b3 { --c: var(--sage); --s: 300px; left: -60px; bottom: -40px; }
+.cover .b4 { --c: var(--sky); --s: 240px; right: 8%; bottom: 4%; }
+.cover__in { position: relative; z-index: 2; }
+.cover .feather { width: min(74vw, 340px); margin: 0 auto 6px; }
+.cover .feather img { aspect-ratio: 4 / 5; }
+.cover .f1 { --c: #ef9f9a; --s: 96px; left: -14px; bottom: 30px; }
+.cover .f2 { --c: #b89acb; --s: 70px; right: -8px; top: 40px; }
+.cover .f3 { --c: #f3b8a0; --s: 54px; right: 20px; bottom: 6px; }
+.cover .l1 { left: 18px; bottom: 6px; rotate: -40deg; } .cover .l2 { right: 0; top: 96px; rotate: 30deg; }
+.cover h1 { font-size: clamp(64px, 19vw, 132px); color: var(--plum); }
+.cover h1 span { display: inline-block; margin: 0 .1em; color: #d98f88; }
+.cover__date { margin-top: 8px; font-size: 15px; letter-spacing: .2em; text-transform: uppercase; }
+.cover__guest { max-width: 32ch; margin: 10px auto 24px; color: var(--plum-2); }
+
+.verse .b1 { --c: var(--sky); --s: 300px; left: 50%; top: 50%; translate: -50% -50%; opacity: .5; }
+.verse blockquote { max-width: 36ch; margin: 16px auto 0; font-size: clamp(18px, 4.8vw, 22px); line-height: 1.8; }
+.verse p { margin-top: 14px; font-family: var(--script); font-size: 34px; color: #c98680; }
+
+/* Couple */
+.pair { display: grid; gap: 40px; margin-top: 36px; }
+.person .feather { width: min(68vw, 290px); margin: 0 auto; }
+.person .feather img { aspect-ratio: 1; object-position: 50% 26%; }
+.person .bloom { --s: 76px; right: 4%; bottom: 6%; }
+.person:nth-child(2) .bloom { --c: #b89acb; left: 4%; right: auto; }
+.person:nth-child(1) .bloom { --c: #ef9f9a; }
+.person h3 { margin-top: 4px; font-size: clamp(54px, 14vw, 76px); }
+.person .full { color: var(--plum-2); }
+.person .par { margin-top: 6px; font-size: 15px; color: var(--plum-2); }
+.person .par span { display: block; }
+.couple .b1 { --c: var(--peach); --s: 340px; left: -140px; top: 18%; }
+.couple .b2 { --c: var(--lilac); --s: 300px; right: -140px; bottom: 10%; }
+
+/* Countdown: inside a large pigment pool */
+.count .pool { position: relative; width: min(84vw, 420px); aspect-ratio: 1; margin: 20px auto 0; display: grid; place-items: center; padding: 0; }
+.count .pool::before { content: ""; position: absolute; inset: 0; border-radius: 46% 54% 50% 50% / 54% 46% 54% 46%; filter: blur(14px);
+  background: radial-gradient(circle at 35% 35%, #fbe0dc, var(--blush) 45%, #e9b0c0 70%, #cdb6dc 100%); opacity: .85; }
+.count__clock { position: relative; max-width: 68%; font: 400 clamp(40px, 11vw, 62px)/1.05 var(--script); color: var(--plum); }
+
+/* Events: cards with a watercolour header */
+.cards { display: grid; gap: 24px; margin-top: 34px; }
+.card { overflow: hidden; border-radius: 28px; background: #fff; box-shadow: 0 16px 40px -26px #5b4a6b66; }
+.card__wash { height: 92px; display: grid; place-items: center; background: radial-gradient(60% 120% at 20% 0%, var(--blush), #0000 70%), radial-gradient(60% 120% at 80% 20%, var(--peach), #0000 70%), radial-gradient(70% 100% at 50% 100%, #fde9e6, #0000); }
+.card:nth-child(2) .card__wash { background: radial-gradient(60% 120% at 20% 0%, var(--lilac), #0000 70%), radial-gradient(60% 120% at 80% 20%, var(--sky), #0000 70%), radial-gradient(70% 100% at 50% 100%, #efe7f5, #0000); }
+.card h3 { font-size: 54px; }
+.card__body { padding: 18px 22px 26px; }
+.card p { overflow-wrap: anywhere; }
+.card .when { color: var(--plum-2); }
+.events .btn { margin-top: 32px; }
+
+.venue .soft { max-width: 760px; margin: 30px auto 0; }
+.venue .soft img { aspect-ratio: 16 / 10; }
+.venue__name { margin: 14px 0 22px; font-size: 19px; }
+.venue .b1 { --c: var(--sage); --s: 360px; left: -120px; bottom: 0; }
+
+/* Story: painted dots along a soft line */
+.trail { display: grid; gap: 30px; margin: 40px auto 0; max-width: 640px; text-align: left; }
+.trail article { position: relative; padding-left: 66px; }
+.trail .dot { position: absolute; left: 0; top: -6px; --s: 52px; }
+.trail article:nth-child(1) .dot { --c: #ef9f9a; } .trail article:nth-child(2) .dot { --c: #b89acb; } .trail article:nth-child(3) .dot { --c: #8fb58a; }
+.trail h3 { font-size: 40px; color: var(--plum); }
+.trail p { margin-top: 2px; color: var(--plum-2); }
+.trail article:has(h3:empty):has(p:empty) { display: none; }
+
+/* Gallery: soft-edged prints, loosely arranged */
+.gallery [data-engine-gallery] { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 30px; }
+.gallery [data-engine-gallery] img { width: 100%; height: 100%; aspect-ratio: 4 / 5; object-fit: cover;
+  -webkit-mask: linear-gradient(#0000, #000 8%, #000 92%, #0000), linear-gradient(90deg, #0000, #000 8%, #000 92%, #0000); -webkit-mask-composite: source-in;
+  mask: linear-gradient(#0000, #000 8%, #000 92%, #0000), linear-gradient(90deg, #0000, #000 8%, #000 92%, #0000); mask-composite: intersect; }
+.gallery [data-engine-gallery] img:nth-child(7n+1) { grid-column: 1 / -1; aspect-ratio: 3 / 2; }
+.gallery .b1 { --c: var(--peach); --s: 380px; right: -150px; top: 10%; }
+.gallery .b2 { --c: var(--sky); --s: 320px; left: -140px; bottom: 6%; }
+
+.rsvp p { max-width: 36ch; margin: 16px auto 0; font-size: 17px; }
+
+.gift__card { position: relative; max-width: 440px; margin: 30px auto 0; padding: 34px 24px; border-radius: 30px; overflow: hidden;
+  background: radial-gradient(70% 60% at 10% 0%, #e8dcf1, #0000 70%), radial-gradient(60% 60% at 100% 100%, #fbe0dc, #0000 70%), #fff; box-shadow: 0 16px 40px -26px #5b4a6b66; }
+.gift__no { margin: 6px 0; font-size: clamp(26px, 7.4vw, 34px); letter-spacing: .12em; user-select: all; -webkit-user-select: all; }
+
+.closing { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+.closing .feather { width: min(78vw, 360px); margin: 0 auto; }
+.closing .feather img { aspect-ratio: 4 / 5; }
+.closing .f1 { --c: #ef9f9a; --s: 88px; left: 0; top: 20px; }
+.closing .f2 { --c: #b89acb; --s: 64px; right: 6px; bottom: 40px; }
+.closing .b1 { --c: var(--blush); --s: 380px; left: -140px; top: 0; }
+.closing .b2 { --c: var(--sage); --s: 320px; right: -140px; bottom: 0; }
+.closing h2 { font-size: clamp(64px, 18vw, 120px); }
+.closing p { max-width: 40ch; margin: 12px auto 0; color: var(--plum-2); }
+.closing .names { font: 400 46px/1.1 var(--script); color: #c98680; }
+.brand { margin-top: 30px !important; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; }
+
+.mu { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 20; }
+.mu button { width: 54px; height: 54px; border: 0; border-radius: 46% 54% 50% 50% / 54% 46% 54% 46%; color: var(--plum); font-size: 20px; cursor: pointer;
+  background: radial-gradient(circle at 30% 30%, #f3e6f9, var(--lilac)); box-shadow: 0 6px 16px -6px #5b4a6b88; }
+.mu audio { display: none; }
+.mu:not(:has(audio)) { display: none; }
+
+/* Motion: pigment blooms outward, flowers open, paint dries from a blur */
+@keyframes wb-bleed { from { transform: scale(.55); opacity: 0; } to { transform: none; opacity: .7; } }
+@keyframes wb-open { from { transform: scale(.3) rotate(-50deg); } to { transform: none; } }
+@keyframes wb-dry { from { opacity: 0; filter: blur(10px); transform: scale(.97); } to { opacity: 1; filter: blur(0); transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cover .blot { animation: wb-bleed 2.4s cubic-bezier(.2, .7, .2, 1) both; }
+  .cover .b2 { animation-delay: .25s; } .cover .b3 { animation-delay: .45s; } .cover .b4 { animation-delay: .6s; }
+  .cover .bloom { animation: wb-open 1.6s cubic-bezier(.2, .8, .2, 1) .6s both; }
+  @supports (animation-timeline: view()) {
+    .rv { animation: wb-dry linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (min-width: 768px) {
+  .pair, .cards { grid-template-columns: 1fr 1fr; }
+  .gallery [data-engine-gallery] { grid-template-columns: repeat(3, 1fr); grid-auto-rows: clamp(200px, 22vw, 300px); gap: 8px; }
+  .gallery [data-engine-gallery] img, .gallery [data-engine-gallery] img:nth-child(7n+1) { aspect-ratio: auto; }
+  .gallery [data-engine-gallery] img:nth-child(7n+1) { grid-column: span 2; grid-row: span 2; }
+  .gallery [data-engine-gallery] img:nth-child(7n) { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  .cover__in { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4vw; align-items: center; width: min(100%, 1100px); text-align: left; }
+  .cover .feather { width: 420px; grid-row: 1 / span 2; }
+  .cover__guest { margin-left: 0; }
+  .cover .b1 { --s: 520px; } .cover .b2 { --s: 480px; right: -60px; } .cover .b3 { --s: 420px; }
+}
+</style>
+</head>
+<body>
+
+<section data-section="cover" class="cover">
+  <span class="blot b1" aria-hidden="true"></span><span class="blot b2" aria-hidden="true"></span><span class="blot b3" aria-hidden="true"></span><span class="blot b4" aria-hidden="true"></span>
+  <div class="cover__in" data-component="opening">
+    <figure class="feather">
+      <img src="{{image_1}}" alt="Foto sampul pasangan" width="1122" height="1402">
+      <span class="bloom f1" aria-hidden="true"></span><span class="bloom f2" aria-hidden="true"></span><span class="bloom f3" aria-hidden="true"></span>
+      <span class="leafy l1" aria-hidden="true"></span><span class="leafy l2" aria-hidden="true"></span>
+    </figure>
+    <div>
+      <span class="kick">Undangan Pernikahan</span>
+      <h1>{{groom_name}} <span>&amp;</span> {{bride_name}}</h1>
+      <p class="cover__date"><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
+      <p class="cover__guest">Kepada Yth. Bapak/Ibu/Saudara/i, dengan sepenuh hati kami mengundang Anda.</p>
+      <button class="btn" data-action="open-invitation">Buka Undangan</button>
+    </div>
+  </div>
+  <div class="mu" data-component="music_player"><button data-action="toggle-music" aria-label="Putar atau jeda musik">♪</button></div>
+</section>
+
+<section data-section="ayat" class="verse">
+  <span class="blot b1" aria-hidden="true"></span>
+  <div class="wash rv">
+    <span class="kick">Firman-Nya</span>
+    <blockquote>{{quote_text}}</blockquote>
+    <p class="opt">{{quote_source}}</p>
+  </div>
+</section>
+
+<section data-section="mempelai" class="couple">
+  <span class="blot b1" aria-hidden="true"></span><span class="blot b2" aria-hidden="true"></span>
+  <div class="wash">
+    <span class="kick">Mempelai</span>
+    <h2 class="title">Dua Kuntum</h2>
+    <div class="pair">
+      <article class="person rv">
+        <figure class="feather"><img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024"><span class="bloom" aria-hidden="true"></span></figure>
+        <h3>{{groom_name}}</h3>
+        <p class="full opt">{{groom_full_name}}</p>
+        <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
+      </article>
+      <article class="person rv">
+        <figure class="feather"><img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024"><span class="bloom" aria-hidden="true"></span></figure>
+        <h3>{{bride_name}}</h3>
+        <p class="full opt">{{bride_full_name}}</p>
+        <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section data-section="hitung-mundur" class="count">
+  <div class="wash">
+    <span class="kick">Menanti Hari Bahagia</span>
+    <div class="pool"><span class="count__clock" data-component="countdown">{{event_date}}</span></div>
+  </div>
+</section>
+
+<section data-section="acara" class="events">
+  <div class="wash">
+    <span class="kick">Waktu &amp; Tempat</span>
+    <h2 class="title">Rangkaian Acara</h2>
+    <div class="cards">
+      <article class="card rv"><div class="card__wash"><h3>Akad Nikah</h3></div><div class="card__body"><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></div></article>
+      <article class="card rv"><div class="card__wash"><h3>Resepsi</h3></div><div class="card__body"><p class="when opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></div></article>
+    </div>
+    <a class="btn btn--lilac" href="{{maps_url}}">Petunjuk Arah</a>
+  </div>
+</section>
+
+<section data-section="lokasi" class="venue">
+  <span class="blot b1" aria-hidden="true"></span>
+  <div class="wash">
+    <span class="kick">Lokasi</span>
+    <figure class="soft rv"><img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024" loading="lazy" decoding="async"></figure>
+    <p class="venue__name">{{event_location}}</p>
+    <a class="btn" href="{{maps_url}}">Buka Google Maps</a>
+  </div>
+</section>
+
+<section data-section="cerita" class="story">
+  <div class="wash">
+    <span class="kick">Perjalanan Kami</span>
+    <h2 class="title">Kisah Cinta</h2>
+    <div class="trail">
+      <article class="rv"><span class="bloom dot" aria-hidden="true"></span><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
+      <article class="rv"><span class="bloom dot" aria-hidden="true"></span><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
+      <article class="rv"><span class="bloom dot" aria-hidden="true"></span><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
+    </div>
+  </div>
+</section>
+
+<section data-section="galeri" class="gallery">
+  <span class="blot b1" aria-hidden="true"></span><span class="blot b2" aria-hidden="true"></span>
+  <div class="wash">
+    <span class="kick">Galeri</span>
+    <h2 class="title">Lukisan Kenangan</h2>
+    <div data-component="gallery"></div>
+  </div>
+</section>
+
+<section data-section="rsvp" class="rsvp">
+  <div class="wash">
+    <span class="kick">Konfirmasi Kehadiran</span>
+    <h2 class="title">Hadirlah</h2>
+    <p>{{rsvp_note}}</p>
+  </div>
+</section>
+
+<section data-section="amplop" class="gift">
+  <div class="wash">
+    <span class="kick">Tanda Kasih</span>
+    <h2 class="title">Amplop Digital</h2>
+    <div class="gift__card rv">
+      <p>Doa restu Anda adalah warna terindah dalam hidup kami. Bila berkenan memberi tanda kasih:</p>
+      <p><strong>{{bank_name}}</strong></p>
+      <p class="gift__no">{{account_number}}</p>
+      <p>a.n. {{account_holder}}</p>
+    </div>
+  </div>
+</section>
+
+<section data-section="penutup" class="closing">
+  <span class="blot b1" aria-hidden="true"></span><span class="blot b2" aria-hidden="true"></span>
+  <div class="wash">
+    <figure class="feather rv"><img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402" loading="lazy" decoding="async"><span class="bloom f1" aria-hidden="true"></span><span class="bloom f2" aria-hidden="true"></span></figure>
+    <h2>Terima Kasih</h2>
+    <p>{{closing_message}}</p>
+    <p class="names">{{mempelai}}</p>
+    <p class="opt">{{hashtag}}</p>
+    <p class="brand">Undangan digital oleh Temuaku.com</p>
+  </div>
+</section>
+
+</body>
+</html>

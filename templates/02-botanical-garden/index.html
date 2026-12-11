@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Botanical Garden</title>
+<style>
+@font-face { font-family: "Cormorant Garamond"; src: url(assets/cormorant-garamond-400-normal.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url(assets/cormorant-garamond-400-italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+:root {
+  --cream: #f4efe2; --paper: #faf7ef; --sage: #8a9a78; --sage-deep: #56664a; --olive: #3f4a2f; --moss: #c9d1b6; --clay: #a9825a;
+  --serif: "Cormorant Garamond", Garamond, Georgia, serif;
+  --text: Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--cream); color: var(--olive); font: 400 16px/1.75 var(--text); }
+h1, h2, h3, p, blockquote, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; line-height: 1.1; color: var(--sage-deep); overflow-wrap: anywhere; }
+.opt:empty { display: none; }
+.lbl { display: block; font: italic 18px/1.3 var(--serif); color: var(--clay); }
+.inner { width: min(100% - 44px, 520px); margin-inline: auto; }
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 28px; border: 1px solid var(--sage-deep);
+  border-radius: 24px 4px; background: var(--sage-deep); color: var(--paper); font: italic 19px/1 var(--serif); text-decoration: none; cursor: pointer; }
+.pill--ghost { background: transparent; color: var(--sage-deep); }
+.pill:focus-visible, .mu button:focus-visible { outline: 2px solid var(--clay); outline-offset: 3px; }
+
+/* Botanical sprig drawn with CSS: a stem and paired leaves */
+.sprig { position: relative; display: block; width: 120px; height: 46px; margin: 0 auto 18px; }
+.sprig::before { content: ""; position: absolute; left: 8px; right: 8px; top: 50%; height: 1px; background: var(--sage); }
+.sprig i { position: absolute; top: 50%; width: 26px; height: 12px; border-radius: 0 100%; background: linear-gradient(135deg, var(--moss), var(--sage)); transform-origin: 0 50%; }
+.sprig i:nth-child(1) { left: 22px; transform: rotate(-38deg); }
+.sprig i:nth-child(2) { left: 22px; transform: rotate(38deg) scaleY(-1); }
+.sprig i:nth-child(3) { left: 52px; transform: rotate(-38deg); }
+.sprig i:nth-child(4) { left: 52px; transform: rotate(38deg) scaleY(-1); }
+.sprig i:nth-child(5) { left: 84px; width: 22px; transform: rotate(-12deg); }
+
+/* Cover: photograph inside a garden arch, framed by climbing leaves */
+.cover { position: relative; min-height: 100svh; display: grid; place-items: center; padding: max(28px, env(safe-area-inset-top)) 22px 40px; text-align: center; background:
+  radial-gradient(120% 60% at 50% 0%, #e7ebd8 0%, transparent 70%), var(--cream); overflow: hidden; }
+.arch { position: relative; width: min(78vw, 340px); margin: 0 auto 26px; padding: 10px; border: 1px solid var(--sage); border-radius: 999px 999px 0 0; }
+.arch img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 999px 999px 0 0; }
+.arch::before, .arch::after { content: ""; position: absolute; width: 70px; height: 34px; border-radius: 0 100%; background: linear-gradient(135deg, var(--moss), var(--sage-deep)); opacity: .85; }
+.arch::before { left: -26px; bottom: 34%; transform: rotate(-58deg); }
+.arch::after { right: -26px; bottom: 22%; transform: rotate(58deg) scaleX(-1); }
+.cover h1 { font-size: clamp(44px, 13vw, 76px); line-height: 1; }
+.cover h1 em { display: block; font-size: .5em; color: var(--clay); }
+.cover__date { margin: 14px 0 6px; letter-spacing: .18em; text-transform: uppercase; font-size: 12px; }
+.cover__guest { margin: 18px auto 22px; max-width: 30ch; font-size: 15px; }
+
+/* Verse on a pressed-paper card */
+.verse { padding: 84px 0; text-align: center; }
+.verse blockquote { font: italic clamp(21px, 5.6vw, 28px)/1.5 var(--serif); color: var(--sage-deep); }
+.verse p { margin-top: 16px; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--clay); }
+
+/* Couple: oval cameo portraits joined by a vine */
+.couple { padding: 72px 0 88px; text-align: center; background: var(--paper); }
+.couple h2 { font-size: 46px; margin-bottom: 38px; }
+.cameo { display: grid; justify-items: center; gap: 8px; }
+.cameo img { width: 190px; height: 250px; object-fit: cover; object-position: 50% 22%; border-radius: 50%; border: 6px solid var(--cream); box-shadow: 0 0 0 1px var(--sage); }
+.cameo h3 { font-size: 36px; margin-top: 10px; }
+.cameo .full { font: italic 19px/1.3 var(--serif); }
+.cameo .par { font-size: 14px; color: #5d6651; }
+.cameo .par span { display: block; }
+.vine { display: block; width: 1px; height: 80px; margin: 26px auto; background: linear-gradient(var(--sage), transparent); }
+
+/* Story: a stem with leaves at each chapter */
+.story { padding: 84px 0; }
+.story h2 { text-align: center; font-size: 46px; margin-bottom: 30px; }
+.stem { position: relative; padding-left: 38px; }
+.stem::before { content: ""; position: absolute; left: 10px; top: 8px; bottom: 8px; width: 1px; background: var(--sage); }
+.stem article { position: relative; padding-bottom: 30px; }
+.stem article::before { content: ""; position: absolute; left: -38px; top: 6px; width: 22px; height: 11px; border-radius: 0 100%; background: var(--sage); transform: rotate(-30deg); }
+.stem h3 { font: italic 25px/1.25 var(--serif); }
+.stem article:has(h3:empty):has(p:empty) { display: none; }
+
+/* Events: two seed-packet cards */
+.events { padding: 84px 0; background: linear-gradient(var(--paper), var(--cream)); text-align: center; }
+.events h2 { font-size: 46px; margin-bottom: 26px; }
+.packet { position: relative; margin: 0 auto 22px; padding: 34px 24px 28px; background: var(--paper); border: 1px solid var(--moss); }
+.packet::before { content: ""; position: absolute; inset: 7px; border: 1px dashed var(--moss); pointer-events: none; }
+.packet h3 { font-size: 32px; }
+.packet p { font-size: 15px; }
+
+/* Venue photo in a soft leaf shape */
+.venue { padding: 32px 0 84px; text-align: center; background: var(--cream); }
+.venue img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 120px 8px 120px 8px; margin-bottom: 22px; }
+
+/* Countdown on sage */
+.count { padding: 70px 22px; text-align: center; background: var(--sage-deep); color: var(--paper); }
+.count .lbl { color: var(--moss); }
+.count__clock { display: block; margin-top: 10px; font: italic clamp(26px, 7vw, 40px)/1.25 var(--serif); }
+
+/* Gallery: arches, ovals and plates like a herbarium sheet */
+.gallery { padding: 84px 0; text-align: center; background: var(--paper); }
+.gallery h2 { font-size: 46px; margin-bottom: 26px; }
+.gallery [data-engine-gallery] { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.gallery [data-engine-gallery] img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; padding: 6px; background: var(--cream); border: 1px solid var(--moss); }
+.gallery [data-engine-gallery] img:nth-child(3n+1) { grid-column: 1 / -1; aspect-ratio: 4 / 3; border-radius: 999px 999px 6px 6px; }
+.gallery [data-engine-gallery] img:nth-child(3n+2) { border-radius: 50%; }
+
+.rsvp { padding: 84px 0 40px; text-align: center; }
+.rsvp h2 { font-size: 44px; }
+.rsvp p { margin-top: 12px; }
+.gift { padding: 40px 0 84px; text-align: center; }
+.gift__tag { position: relative; display: grid; gap: 6px; padding: 30px 22px; background: var(--paper); border-radius: 6px 60px 6px 60px; border: 1px solid var(--sage); }
+.gift__tag h2 { font-size: 36px; }
+.gift__no { font: 400 30px/1.2 var(--serif); letter-spacing: .06em; color: var(--sage-deep); user-select: all; -webkit-user-select: all; }
+
+.closing { padding: 84px 0 calc(64px + env(safe-area-inset-bottom)); text-align: center; background: var(--olive); color: #e8e6d6; }
+.closing h2 { color: #f0ead6; font-size: 52px; }
+.closing img { width: min(70%, 280px); aspect-ratio: 1; object-fit: cover; border-radius: 50%; margin: 0 auto 28px; display: block; border: 1px solid var(--moss); padding: 8px; }
+.closing p { margin-top: 14px; }
+.closing .names { font: italic 26px/1.2 var(--serif); color: var(--moss); }
+.brand { margin-top: 40px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: #a7ae94; }
+
+.mu { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 20; }
+.mu button { width: 50px; height: 50px; border: 1px solid var(--sage-deep); border-radius: 24px 4px; background: var(--paper); color: var(--sage-deep); font-size: 20px; cursor: pointer; }
+.mu audio { display: none; }
+.mu:not(:has(audio)) { display: none; }
+
+/* Motion: leaves unfurl, text rises gently */
+@keyframes bg-unfurl { from { transform: scale(.2) rotate(-50deg); opacity: 0; } }
+@keyframes bg-lift { from { transform: translateY(18px) scale(.98); } to { transform: none; } }
+@keyframes bg-rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .sprig i { animation: bg-unfurl 1.2s cubic-bezier(.3,.8,.3,1) backwards; }
+  .sprig i:nth-child(2) { animation-delay: .1s; } .sprig i:nth-child(3) { animation-delay: .2s; } .sprig i:nth-child(4) { animation-delay: .3s; } .sprig i:nth-child(5) { animation-delay: .4s; }
+  .arch img { animation: bg-lift 1.4s ease-out both; }
+  @supports (animation-timeline: view()) {
+    .rv { animation: bg-rise linear both; animation-timeline: view(); animation-range: entry 5% entry 70%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Desktop: the garden arch stays on the left, the invitation reads on the right */
+@media (min-width: 1024px) {
+  [data-rendered-section="cover"] { position: fixed; inset: 0 auto 0 0; width: 46%; z-index: 1; }
+  [data-rendered-section="cover"] .cover { height: 100vh; min-height: 0; border-right: 1px solid var(--moss); }
+  [data-rendered-section]:not([data-rendered-section="cover"]) { margin-left: 46%; }
+  .arch { width: min(30vw, 400px); }
+  .inner { width: min(100% - 120px, 560px); }
+  .gallery [data-engine-gallery] { grid-template-columns: repeat(3, 1fr); }
+  .gallery [data-engine-gallery] img:nth-child(3n+1) { grid-column: span 2; }
+  .packets { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+}
+</style>
+</head>
+<body>
+
+<section data-section="cover" class="cover">
+  <div data-component="opening">
+    <span class="sprig" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <figure class="arch"><img src="{{image_1}}" alt="Foto sampul pasangan di taman" width="1122" height="1402"></figure>
+    <span class="lbl">Pernikahan</span>
+    <h1>{{groom_name}} <em>&amp;</em> {{bride_name}}</h1>
+    <p class="cover__date"><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
+    <p class="cover__guest">Kepada Yth. Bapak/Ibu/Saudara/i, dengan sukacita kami mengundang Anda.</p>
+    <button class="pill" data-action="open-invitation">Buka undangan</button>
+  </div>
+  <div class="mu" data-component="music_player"><button data-action="toggle-music" aria-label="Putar atau jeda musik">♪</button></div>
+</section>
+
+<section data-section="ayat" class="verse">
+  <div class="inner rv">
+    <span class="sprig" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <blockquote>{{quote_text}}</blockquote>
+    <p class="opt">{{quote_source}}</p>
+  </div>
+</section>
+
+<section data-section="mempelai" class="couple">
+  <div class="inner">
+    <span class="lbl">Dengan memohon rahmat Allah</span>
+    <h2>Kedua Mempelai</h2>
+    <article class="cameo rv">
+      <img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024">
+      <h3>{{groom_name}}</h3>
+      <p class="full opt">{{groom_full_name}}</p>
+      <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
+    </article>
+    <span class="vine" aria-hidden="true"></span>
+    <article class="cameo rv">
+      <img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024">
+      <h3>{{bride_name}}</h3>
+      <p class="full opt">{{bride_full_name}}</p>
+      <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
+    </article>
+  </div>
+</section>
+
+<section data-section="cerita" class="story">
+  <div class="inner">
+    <h2>Kisah yang Tumbuh</h2>
+    <div class="stem">
+      <article class="rv"><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
+      <article class="rv"><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
+      <article class="rv"><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
+    </div>
+  </div>
+</section>
+
+<section data-section="acara" class="events">
+  <div class="inner">
+    <span class="lbl">Waktu &amp; tempat</span>
+    <h2>Rangkaian Acara</h2>
+    <div class="packets">
+      <article class="packet rv">
+        <h3>Akad Nikah</h3>
+        <p><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
+        <p>{{event_location}}</p>
+      </article>
+      <article class="packet rv">
+        <h3>Resepsi</h3>
+        <p class="opt">{{reception_date}}</p>
+        <p class="opt">{{reception_location}}</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section data-section="lokasi" class="venue">
+  <div class="inner rv">
+    <img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024">
+    <span class="lbl">Menuju taman kami</span>
+    <p>{{event_location}}</p>
+    <p><a class="pill pill--ghost" href="{{maps_url}}">Petunjuk arah</a></p>
+  </div>
+</section>
+
+<section data-section="hitung-mundur" class="count">
+  <span class="lbl">Menghitung hari</span>
+  <span class="count__clock" data-component="countdown">{{event_date}}</span>
+</section>
+
+<section data-section="galeri" class="gallery">
+  <div class="inner">
+    <span class="lbl">Herbarium kenangan</span>
+    <h2>Galeri</h2>
+    <div data-component="gallery"></div>
+  </div>
+</section>
+
+<section data-section="rsvp" class="rsvp">
+  <div class="inner rv">
+    <span class="sprig" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <h2>Konfirmasi Kehadiran</h2>
+    <p>{{rsvp_note}}</p>
+  </div>
+</section>
+
+<section data-section="amplop" class="gift">
+  <div class="inner">
+    <div class="gift__tag rv">
+      <span class="lbl">Tanda kasih</span>
+      <h2>Amplop Digital</h2>
+      <p>Kehadiran dan doa Anda sudah lebih dari cukup. Bila berkenan memberi tanda kasih:</p>
+      <p><strong>{{bank_name}}</strong></p>
+      <p class="gift__no">{{account_number}}</p>
+      <p>a.n. {{account_holder}}</p>
+    </div>
+  </div>
+</section>
+
+<section data-section="penutup" class="closing">
+  <div class="inner">
+    <img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402">
+    <h2>Terima Kasih</h2>
+    <p>{{closing_message}}</p>
+    <p class="names">{{mempelai}}</p>
+    <p class="opt">{{hashtag}}</p>
+    <p class="brand">Undangan digital oleh Temuaku.com</p>
+  </div>
+</section>
+
+</body>
+</html>

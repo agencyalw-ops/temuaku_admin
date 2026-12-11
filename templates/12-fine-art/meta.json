@@ -1,0 +1,22 @@
+{
+  "id": "tmk-12-fine-art",
+  "number": 12,
+  "slug": "fine-art",
+  "name": "Fine Art",
+  "version": "1.0.0",
+  "author": "Temuaku Design Studio",
+  "category": "Editorial",
+  "style": "Pameran galeri seni: dinding putih hangat, foto berbingkai dengan passe-partout, label dinding, katalog bernomor Romawi, susunan salon",
+  "description": "Undangan yang disajikan seperti pembukaan pameran tunggal. Setiap foto digantung dalam bingkai berpassepartout dengan label dinding, acara tampil sebagai jadwal pameran, kisah sebagai katalog bernomor, dan galeri digantung bergaya salon dengan bingkai hitam dan emas berselang.",
+  "palette": { "wall": "#f3f0e9", "wall-2": "#e9e4da", "ink": "#1c1a18", "red": "#9e3b2c", "frame": "#221d19", "gilt": "#b49a6a" },
+  "fonts": { "display": "Instrument Serif", "body": "Inter" },
+  "motion": "Lampu galeri menyala saat dibuka; karya tergantung lurus; setiap karya terang saat dilewati (scroll-driven)",
+  "navigation": "Nomor ruang Romawi di setiap bagian; tombol musik persegi berbingkai",
+  "demoImages": { "image_1": "gallery-07", "image_2": "gallery-04", "image_3": "venue" },
+  "imageSlots": {
+    "image_1": { "label": "Karya sampul berbingkai (potret)" },
+    "image_2": { "label": "Karya penutup berbingkai (potret)" },
+    "image_3": { "label": "Foto ruang pamer / lokasi (lanskap)" }
+  },
+  "features": { "opening": true, "countdown": true, "gallery": true, "music": true, "maps": true, "story": true, "gift": true, "rsvpNote": true }
+}

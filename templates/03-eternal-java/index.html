@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eternal Java</title>
+<style>
+@font-face { font-family: "Cinzel"; src: url(assets/cinzel-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Lora"; src: url(assets/lora-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  --soga: #3b2415; --soga-2: #522f1a; --gold: #c39a4e; --gold-soft: #e3c78f; --ivory: #f4ebd9; --paper: #fbf6ea; --ink: #2a1a10;
+  --display: "Cinzel", "Trajan Pro", Georgia, serif; --text: "Lora", Georgia, serif;
+  /* Kawung: four ovals around a centre, the classic Javanese batik motif */
+  --kawung: radial-gradient(ellipse 38% 24% at 50% 24%, var(--k) 58%, transparent 61%), radial-gradient(ellipse 38% 24% at 50% 76%, var(--k) 58%, transparent 61%),
+    radial-gradient(ellipse 24% 38% at 24% 50%, var(--k) 58%, transparent 61%), radial-gradient(ellipse 24% 38% at 76% 50%, var(--k) 58%, transparent 61%);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; color: var(--ink); font: 400 16px/1.8 var(--text); --k: #4a2d1a; background: var(--kawung), var(--soga); background-size: 44px 44px, 44px 44px, 44px 44px, 44px 44px, auto; }
+h1, h2, h3, p, blockquote, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.15; overflow-wrap: anywhere; }
+.opt:empty { display: none; }
+.sheet { width: min(100%, 560px); margin-inline: auto; background: var(--paper); }
+.pad { padding: 72px 26px; text-align: center; }
+.aksara { display: block; font: 400 12px/1.4 var(--display); letter-spacing: .38em; color: var(--gold); text-transform: uppercase; }
+.rule { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 22px auto; color: var(--gold); }
+.rule::before, .rule::after { content: ""; width: 64px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.rule::after { transform: scaleX(-1); }
+.rule i { width: 10px; height: 10px; background: var(--gold); transform: rotate(45deg); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 30px; border: 1px solid var(--gold); background: var(--soga);
+  color: var(--gold-soft); font: 400 13px/1 var(--display); letter-spacing: .22em; text-decoration: none; cursor: pointer; }
+.btn:focus-visible, .mu button:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 3px; }
+
+/* Cover: a carved gebyok doorway; the doors part on load and reveal a gunungan-shaped photograph */
+.cover { position: relative; min-height: 100svh; display: grid; place-items: center; text-align: center; color: var(--ivory); overflow: hidden;
+  padding: max(40px, env(safe-area-inset-top)) 24px 44px; background: radial-gradient(70% 55% at 50% 40%, #6b4025 0%, var(--soga) 75%); }
+.door { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 3; --k: #6a4426; background: var(--kawung), linear-gradient(90deg, #2f1c10, #4b2c19); background-size: 30px 30px, 30px 30px, 30px 30px, 30px 30px, auto;
+  border: 1px solid var(--gold); pointer-events: none; }
+.door--l { left: 0; } .door--r { right: 0; }
+.gunungan { position: relative; width: min(64vw, 300px); margin: 0 auto 24px; padding: 6px; background: linear-gradient(160deg, var(--gold-soft), var(--gold) 50%, #8a6a32);
+  clip-path: polygon(50% 0, 82% 34%, 96% 72%, 100% 100%, 0 100%, 4% 72%, 18% 34%); }
+.gunungan img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; clip-path: inherit; }
+.cover h1 { font-size: clamp(34px, 10vw, 54px); color: var(--gold-soft); }
+.cover h1 span { display: block; font-size: .5em; color: var(--gold); margin: 6px 0; }
+.cover__date { letter-spacing: .14em; font-size: 14px; }
+.cover__guest { margin: 18px auto 24px; max-width: 32ch; font-size: 15px; color: #e8d9bd; }
+
+/* Verse */
+.verse { background: var(--ivory); }
+.verse blockquote { font: italic 19px/1.8 var(--text); }
+.verse p { margin-top: 14px; font: 400 13px/1.4 var(--display); letter-spacing: .2em; color: #7a5a35; }
+
+/* Couple: Mempelai Kakung and Putri face each other */
+.couple h2 { font-size: 30px; color: var(--soga); }
+.mempelai { display: grid; gap: 34px; margin-top: 26px; }
+.figure { display: grid; justify-items: center; gap: 8px; }
+.figure img { width: 200px; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 20%; border: 3px double var(--gold); padding: 5px; background: var(--ivory);
+  clip-path: polygon(50% 0, 100% 12%, 100% 100%, 0 100%, 0 12%); }
+.figure h3 { font-size: 26px; color: var(--soga); margin-top: 6px; }
+.figure .full { font-style: italic; }
+.figure .par { font-size: 14px; color: #6d5238; }
+.figure .par span { display: block; }
+.ampersand { font: 400 44px/1 var(--display); color: var(--gold); }
+
+/* Events: two lontar-style panels */
+.events { background: var(--soga); color: var(--ivory); }
+.events h2 { font-size: 30px; color: var(--gold-soft); }
+.panel { margin: 24px auto 0; padding: 26px 20px; border: 1px solid var(--gold); position: relative; }
+.panel::before { content: ""; position: absolute; inset: 5px; border: 1px solid #c39a4e55; pointer-events: none; }
+.panel h3 { font-size: 22px; color: var(--gold-soft); }
+.panel small { display: block; font: italic 15px/1.4 var(--text); color: var(--gold); margin-bottom: 8px; }
+.events .btn { margin-top: 28px; }
+
+.count { background: var(--ivory); }
+.count__clock { display: block; margin-top: 8px; font: 400 clamp(20px, 6vw, 28px)/1.5 var(--display); color: var(--soga); }
+
+.story h2 { font-size: 30px; color: var(--soga); }
+.wayang { text-align: left; margin-top: 18px; }
+.wayang article { display: grid; grid-template-columns: 40px 1fr; gap: 4px 14px; padding: 16px 0; border-bottom: 1px solid #c39a4e55; }
+.wayang article::before { content: ""; grid-row: span 2; width: 26px; height: 32px; margin-top: 4px; background: var(--gold); clip-path: polygon(50% 0, 100% 60%, 70% 100%, 30% 100%, 0 60%); }
+.wayang h3 { font-size: 17px; color: var(--soga); }
+.wayang article:has(h3:empty):has(p:empty) { display: none; }
+
+.gallery { background: var(--ivory); }
+.gallery h2 { font-size: 30px; color: var(--soga); margin-bottom: 22px; }
+.gallery [data-engine-gallery] { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.gallery [data-engine-gallery] img { width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--gold); padding: 4px; background: var(--paper); }
+.gallery [data-engine-gallery] img:nth-child(3n+1) { grid-column: 1 / -1; aspect-ratio: 4 / 3; clip-path: polygon(50% 0, 100% 18%, 100% 100%, 0 100%, 0 18%); }
+
+.venue { padding: 0 0 64px; background: var(--paper); text-align: center; }
+.venue img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-bottom: 4px double var(--gold); }
+.venue div { padding: 30px 26px 0; }
+
+.rsvp { background: var(--paper); padding-top: 24px; }
+.rsvp h2 { font-size: 26px; color: var(--soga); }
+.gift { background: var(--ivory); }
+.gift h2 { font-size: 28px; color: var(--soga); }
+.gift__box { margin-top: 20px; padding: 26px 18px; border: 1px solid var(--gold); --k: #c39a4e22; background: var(--kawung), var(--paper); background-size: 36px 36px, 36px 36px, 36px 36px, 36px 36px, auto; }
+.gift__no { font: 400 24px/1.3 var(--display); color: var(--soga); letter-spacing: .1em; user-select: all; -webkit-user-select: all; }
+
+.closing { background: var(--soga); color: var(--ivory); padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+.closing img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border: 1px solid var(--gold); padding: 6px; margin-bottom: 28px; }
+.closing h2 { font-size: 34px; color: var(--gold-soft); }
+.closing p { margin-top: 12px; }
+.closing .names { font: 400 20px/1.4 var(--display); color: var(--gold); letter-spacing: .08em; }
+.brand { margin-top: 34px; font: 400 11px/1.6 var(--display); letter-spacing: .3em; color: #b49a74; }
+
+.mu { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); z-index: 20; }
+.mu button { width: 48px; height: 48px; border: 1px solid var(--gold); background: var(--soga); color: var(--gold-soft); font-size: 18px; cursor: pointer; transform: rotate(45deg); }
+.mu button span { display: inline-block; transform: rotate(-45deg); }
+.mu audio { display: none; }
+.mu:not(:has(audio)) { display: none; }
+
+@keyframes jv-door-l { to { transform: translateX(-102%); } }
+@keyframes jv-door-r { to { transform: translateX(102%); } }
+@keyframes jv-rise { from { opacity: 0; transform: translateY(20px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .door--l { animation: jv-door-l 1.8s cubic-bezier(.6,0,.2,1) .5s forwards; }
+  .door--r { animation: jv-door-r 1.8s cubic-bezier(.6,0,.2,1) .5s forwards; }
+  @supports (animation-timeline: view()) {
+    .rv { animation: jv-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .door { display: none; } html { scroll-behavior: auto; } }
+
+@media (min-width: 768px) {
+  .sheet { box-shadow: 0 0 0 1px var(--gold), 0 0 0 10px var(--soga), 0 0 0 11px #c39a4e66; }
+  .mempelai { grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; }
+  .figure img { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<section data-section="cover" class="cover">
+  <span class="door door--l" aria-hidden="true"></span><span class="door door--r" aria-hidden="true"></span>
+  <div data-component="opening">
+    <span class="aksara">Pawiwahan</span>
+    <div class="rule" aria-hidden="true"><i></i></div>
+    <figure class="gunungan"><img src="{{image_1}}" alt="Foto sampul pasangan" width="1122" height="1402"></figure>
+    <h1>{{groom_name}}<span>&amp;</span>{{bride_name}}</h1>
+    <p class="cover__date"><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
+    <p class="cover__guest">Kepada Yth. Bapak/Ibu/Saudara/i. Tanpa mengurangi rasa hormat, kami mengundang Anda.</p>
+    <button class="btn" data-action="open-invitation">Buka Undangan</button>
+  </div>
+  <div class="mu" data-component="music_player"><button data-action="toggle-music" aria-label="Putar atau jeda musik"><span>♪</span></button></div>
+</section>
+
+<section data-section="ayat" class="sheet pad verse">
+  <div class="rv">
+    <span class="aksara">Pangandika</span>
+    <div class="rule" aria-hidden="true"><i></i></div>
+    <blockquote>{{quote_text}}</blockquote>
+    <p class="opt">{{quote_source}}</p>
+  </div>
+</section>
+
+<section data-section="mempelai" class="sheet pad couple">
+  <span class="aksara">Ingkang badhe dhaup</span>
+  <h2>Kedua Mempelai</h2>
+  <div class="mempelai">
+    <article class="figure rv">
+      <img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024">
+      <span class="aksara">Mempelai Kakung</span>
+      <h3>{{groom_name}}</h3>
+      <p class="full opt">{{groom_full_name}}</p>
+      <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
+    </article>
+    <p class="ampersand" aria-hidden="true">&amp;</p>
+    <article class="figure rv">
+      <img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024">
+      <span class="aksara">Mempelai Putri</span>
+      <h3>{{bride_name}}</h3>
+      <p class="full opt">{{bride_full_name}}</p>
+      <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
+    </article>
+  </div>
+</section>
+
+<section data-section="acara" class="sheet pad events">
+  <span class="aksara">Wekdal &amp; papan</span>
+  <h2>Rangkaian Acara</h2>
+  <article class="panel rv">
+    <small>Ijab kabul</small>
+    <h3>Akad Nikah</h3>
+    <p><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
+    <p>{{event_location}}</p>
+  </article>
+  <article class="panel rv">
+    <small>Pahargyan</small>
+    <h3>Resepsi</h3>
+    <p class="opt">{{reception_date}}</p>
+    <p class="opt">{{reception_location}}</p>
+  </article>
+  <a class="btn" href="{{maps_url}}">Petunjuk Arah</a>
+</section>
+
+<section data-section="hitung-mundur" class="sheet pad count">
+  <span class="aksara">Ngetang dinten</span>
+  <div class="rule" aria-hidden="true"><i></i></div>
+  <span class="count__clock" data-component="countdown">{{event_date}}</span>
+</section>
+
+<section data-section="cerita" class="sheet pad story">
+  <span class="aksara">Lelampahan</span>
+  <h2>Kisah Kami</h2>
+  <div class="wayang">
+    <article class="rv"><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
+    <article class="rv"><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
+    <article class="rv"><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
+  </div>
+</section>
+
+<section data-section="galeri" class="sheet pad gallery">
+  <span class="aksara">Pigura</span>
+  <h2>Galeri</h2>
+  <div data-component="gallery"></div>
+</section>
+
+<section data-section="lokasi" class="sheet venue">
+  <img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024">
+  <div class="rv">
+    <span class="aksara">Papan</span>
+    <p>{{event_location}}</p>
+    <div class="rule" aria-hidden="true"><i></i></div>
+    <a class="btn" href="{{maps_url}}">Buka Google Maps</a>
+  </div>
+</section>
+
+<section data-section="rsvp" class="sheet pad rsvp">
+  <h2>Konfirmasi Kehadiran</h2>
+  <p>{{rsvp_note}}</p>
+</section>
+
+<section data-section="amplop" class="sheet pad gift">
+  <span class="aksara">Tanda katresnan</span>
+  <h2>Amplop Digital</h2>
+  <div class="gift__box rv">
+    <p>Doa pangestu Panjenengan sampun cekap. Menawi kersa paring tanda kasih:</p>
+    <p><strong>{{bank_name}}</strong></p>
+    <p class="gift__no">{{account_number}}</p>
+    <p>a.n. {{account_holder}}</p>
+  </div>
+</section>
+
+<section data-section="penutup" class="sheet pad closing">
+  <img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402">
+  <span class="aksara">Matur nuwun</span>
+  <h2>Terima Kasih</h2>
+  <p>{{closing_message}}</p>
+  <div class="rule" aria-hidden="true"><i></i></div>
+  <p class="names">{{mempelai}}</p>
+  <p class="opt">{{hashtag}}</p>
+  <p class="brand">Undangan digital oleh Temuaku.com</p>
+</section>
+
+</body>
+</html>

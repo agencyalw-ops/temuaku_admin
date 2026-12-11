@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinematic Love</title>
+<style>
+@font-face { font-family: "Italiana"; src: url(assets/italiana-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Manrope"; src: url(assets/manrope-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+:root {
+  --black: #0b0a09; --night: #151311; --film: #ece4d8; --dim: #a39a8c; --amber: #d6a55c;
+  --title: "Italiana", "Didot", Georgia, serif; --sans: "Manrope", "Segoe UI", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--black); color: var(--film); font: 400 15px/1.75 var(--sans); }
+h1, h2, h3, p, blockquote, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--title); font-weight: 400; line-height: 1.05; overflow-wrap: anywhere; }
+.opt:empty { display: none; }
+.blackout { display: none; }
+.credit { display: block; font: 400 11px/1.6 var(--sans); letter-spacing: .42em; text-transform: uppercase; color: var(--dim); }
+.ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 28px; border: 1px solid #ece4d866; background: transparent;
+  color: var(--film); font: 400 12px/1 var(--sans); letter-spacing: .32em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+.ghost:hover { border-color: var(--amber); color: var(--amber); }
+.ghost:focus-visible, .mu button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+
+/* A full-screen still with letterbox bars and a soft vignette */
+.still { position: relative; min-height: 100svh; display: grid; align-items: end; overflow: hidden; isolation: isolate; }
+.still > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.still::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #0b0a09 0, transparent 22%, transparent 48%, #0b0a09e6 92%),
+  radial-gradient(120% 90% at 50% 45%, transparent 55%, #0b0a09aa 100%); }
+.still::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-block: 6svh solid var(--black); }
+.still__text { position: relative; z-index: 2; padding: 0 24px calc(9svh + 22px); }
+
+.cover { text-align: center; }
+.cover .still__text { width: 100%; }
+.cover h1 { font-size: clamp(52px, 15vw, 150px); letter-spacing: .02em; }
+.cover h1 span { display: block; font-size: .32em; letter-spacing: .5em; color: var(--amber); margin: 10px 0; }
+.cover__date { margin: 18px 0 8px; letter-spacing: .3em; font-size: 12px; text-transform: uppercase; }
+.cover__guest { margin: 0 auto 24px; max-width: 34ch; color: #cfc6b8; font-size: 14px; }
+
+/* Title card on black */
+.card { min-height: 80svh; display: grid; place-items: center; padding: 80px 26px; text-align: center; }
+.card blockquote { font: 400 clamp(24px, 6.4vw, 44px)/1.35 var(--title); max-width: 26ch; }
+.card p { margin-top: 26px; }
+
+/* Starring: two stills, credits beneath */
+.cast { padding: 96px 0 40px; }
+.cast > .credit { text-align: center; margin-bottom: 40px; }
+.star { position: relative; margin-bottom: 72px; }
+.star img { display: block; width: 100%; aspect-ratio: 2.39 / 1; object-fit: cover; object-position: 50% 30%; filter: saturate(.85) contrast(1.05); }
+.star__text { padding: 22px 24px 0; text-align: center; }
+.star h3 { font-size: clamp(38px, 11vw, 80px); }
+.star .full { color: var(--amber); font-size: 13px; letter-spacing: .2em; text-transform: uppercase; }
+.star .par { color: var(--dim); font-size: 13px; margin-top: 6px; }
+.star .par span { display: block; }
+
+/* Countdown as a timecode */
+.timecode { padding: 80px 24px; text-align: center; border-block: 1px solid #ece4d81f; }
+.timecode__clock { display: block; margin-top: 18px; font: 400 clamp(22px, 6vw, 40px)/1.3 var(--sans); letter-spacing: .12em; font-variant-numeric: tabular-nums; color: var(--amber); }
+
+/* Schedule as closing credits */
+.credits { padding: 110px 24px; text-align: center; }
+.credits h2 { font-size: clamp(40px, 10vw, 76px); margin-bottom: 44px; }
+.roll { display: grid; gap: 52px; }
+.roll h3 { font-size: 30px; margin-bottom: 8px; color: var(--amber); }
+.roll p { color: #d4ccbf; }
+.credits .ghost { margin-top: 48px; }
+
+/* Scenes: story as numbered subtitles */
+.scenes { padding: 96px 24px; }
+.scene { max-width: 560px; margin: 0 auto 56px; text-align: center; }
+.scene .credit { color: var(--amber); }
+.scene h3 { font-size: 30px; margin: 10px 0; }
+.scene p { color: #d4ccbf; }
+.scene:has(h3:empty):has(p:empty) { display: none; }
+
+/* Gallery: a reel of wide frames */
+.reel { padding: 96px 0; }
+.reel > .credit { text-align: center; margin-bottom: 32px; }
+.reel [data-engine-gallery] { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.reel [data-engine-gallery] img { width: 100%; aspect-ratio: 2.39 / 1; object-fit: cover; filter: saturate(.9); }
+.reel [data-engine-gallery] img:nth-child(odd) { object-position: 50% 30%; }
+
+.rsvp { padding: 100px 24px 40px; text-align: center; }
+.rsvp h2 { font-size: clamp(36px, 9vw, 64px); margin: 12px 0 16px; }
+.rsvp p:last-child { color: #d4ccbf; max-width: 44ch; margin-inline: auto; }
+.gift { padding: 40px 24px 110px; text-align: center; }
+.gift h2 { font-size: 34px; margin: 10px 0 18px; }
+.gift__no { font: 400 30px/1.3 var(--sans); letter-spacing: .14em; color: var(--amber); user-select: all; -webkit-user-select: all; }
+.gift p { color: #d4ccbf; }
+
+.fin .still__text { text-align: center; width: 100%; padding-bottom: calc(9svh + 26px + env(safe-area-inset-bottom)); }
+.fin h2 { font-size: clamp(64px, 20vw, 180px); letter-spacing: .06em; }
+.fin p { max-width: 40ch; margin: 12px auto 0; color: #d4ccbf; }
+.fin .names { font: 400 24px/1.3 var(--title); color: var(--amber); }
+
+.mu { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; }
+.mu button { height: 44px; min-width: 120px; padding: 0 18px; border: 1px solid #ece4d855; background: #0b0a09cc; color: var(--film); font: 400 11px/1 var(--sans);
+  letter-spacing: .3em; text-transform: uppercase; cursor: pointer; }
+.mu audio { display: none; }
+.mu:not(:has(audio)) { display: none; }
+
+/* Motion: fade up from black, slow push-in on stills, credits that rise */
+@keyframes cl-black { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cl-push { from { transform: scale(1.12); } to { transform: scale(1); } }
+@keyframes cl-title { from { transform: translateY(24px); letter-spacing: .02em; } to { transform: none; } }
+@keyframes cl-credit { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cover > img { animation: cl-push 9s ease-out both; }
+  .blackout { display: block; position: absolute; inset: 0; z-index: 1; background: var(--black); pointer-events: none; animation: cl-black 2.4s ease-out both reverse; }
+  .cover .still__text { animation: cl-title 1.8s ease-out both; }
+  @supports (animation-timeline: view()) {
+    .still > img, .star img, .reel [data-engine-gallery] img { animation: cl-push linear both; animation-timeline: view(); animation-range: entry 0% exit 100%; }
+    .rv { animation: cl-credit linear both; animation-timeline: view(); animation-range: entry 10% entry 80%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+@media (min-width: 768px) {
+  .still__text { padding-inline: 8vw; }
+  .roll { grid-template-columns: 1fr 1fr; max-width: 900px; margin-inline: auto; }
+  .reel [data-engine-gallery] { grid-template-columns: 1fr 1fr; width: min(100% - 48px, 1400px); margin-inline: auto; }
+  .reel [data-engine-gallery] img:nth-child(3n+1) { grid-column: 1 / -1; }
+  .cast__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .star img { aspect-ratio: 4 / 5; }
+}
+@media (min-width: 1024px) { .star img { aspect-ratio: 1 / 1; } }
+</style>
+</head>
+<body>
+
+<section data-section="cover" class="still cover">
+  <img src="{{image_1}}" alt="Foto sampul pasangan" width="1536" height="1024">
+  <span class="blackout" aria-hidden="true"></span>
+  <div class="still__text" data-component="opening">
+    <span class="credit">Sebuah kisah cinta</span>
+    <h1>{{groom_name}}<span>dan</span>{{bride_name}}</h1>
+    <p class="cover__date"><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
+    <p class="cover__guest">Kepada Yth. Bapak/Ibu/Saudara/i, saksikan babak terbaru kisah kami.</p>
+    <button class="ghost" data-action="open-invitation">Buka undangan</button>
+  </div>
+  <div class="mu" data-component="music_player"><button data-action="toggle-music" aria-label="Putar atau jeda musik">♪ Suara</button></div>
+</section>
+
+<section data-section="ayat" class="card">
+  <div class="rv">
+    <blockquote>{{quote_text}}</blockquote>
+    <p class="credit opt">{{quote_source}}</p>
+  </div>
+</section>
+
+<section data-section="mempelai" class="cast">
+  <span class="credit">Dibintangi oleh</span>
+  <div class="cast__pair">
+    <article class="star">
+      <img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024">
+      <div class="star__text rv">
+        <h3>{{groom_name}}</h3>
+        <p class="full opt">{{groom_full_name}}</p>
+        <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
+      </div>
+    </article>
+    <article class="star">
+      <img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024">
+      <div class="star__text rv">
+        <h3>{{bride_name}}</h3>
+        <p class="full opt">{{bride_full_name}}</p>
+        <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section data-section="hitung-mundur" class="timecode">
+  <span class="credit">Tayang perdana dalam</span>
+  <span class="timecode__clock" data-component="countdown">{{event_date}}</span>
+</section>
+
+<section data-section="acara" class="credits">
+  <span class="credit">Jadwal penayangan</span>
+  <h2>Hari yang Dinanti</h2>
+  <div class="roll">
+    <article class="rv"><h3>Akad Nikah</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
+    <article class="rv"><h3>Resepsi</h3><p class="opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></article>
+  </div>
+  <a class="ghost" href="{{maps_url}}">Petunjuk arah</a>
+</section>
+
+<section data-section="lokasi" class="still venue">
+  <img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024">
+  <div class="still__text rv">
+    <span class="credit">Lokasi syuting</span>
+    <h2>{{event_location}}</h2>
+    <p><a class="ghost" href="{{maps_url}}">Buka Google Maps</a></p>
+  </div>
+</section>
+
+<section data-section="cerita" class="scenes">
+  <article class="scene rv"><span class="credit">Adegan 1</span><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
+  <article class="scene rv"><span class="credit">Adegan 2</span><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
+  <article class="scene rv"><span class="credit">Adegan 3</span><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
+</section>
+
+<section data-section="galeri" class="reel">
+  <span class="credit">Cuplikan</span>
+  <div data-component="gallery"></div>
+</section>
+
+<section data-section="rsvp" class="rsvp">
+  <span class="credit">Kursi untuk Anda</span>
+  <h2>Konfirmasi Kehadiran</h2>
+  <p>{{rsvp_note}}</p>
+</section>
+
+<section data-section="amplop" class="gift">
+  <div class="rv">
+    <span class="credit">Tanda kasih</span>
+    <h2>Amplop Digital</h2>
+    <p>Doa restu Anda adalah hadiah terbaik. Bila berkenan:</p>
+    <p><strong>{{bank_name}}</strong></p>
+    <p class="gift__no">{{account_number}}</p>
+    <p>a.n. {{account_holder}}</p>
+  </div>
+</section>
+
+<section data-section="penutup" class="still fin">
+  <img src="{{image_2}}" alt="Foto penutup pasangan" width="1122" height="1402">
+  <div class="still__text">
+    <h2>Tamat</h2>
+    <p>{{closing_message}}</p>
+    <p class="names">{{mempelai}}</p>
+    <p class="credit opt">{{hashtag}}</p>
+    <p class="credit">Undangan digital oleh Temuaku.com</p>
+  </div>
+</section>
+
+</body>
+</html>

@@ -90,9 +90,34 @@ export function customerFields(manifest) {
   return [...slots, ...(manifest?.fields ?? [])];
 }
 
+// Sample values of the admin preview and the public demo, for the standard field keys (templates/shared/fields.json).
+// Any other field shows its label.
 const previewValues = Object.freeze({
   groom_name: "Aditya", bride_name: "Anindya", mempelai: "Aditya & Anindya",
   event_date: "2027-01-15T10:00:00+07:00", event_location: "Jakarta",
+  reception_date: "2027-01-15T19:00:00+07:00", reception_location: "Gedung Kirana, Jakarta Selatan",
+  groom_full_name: "Aditya Pratama, S.T.", bride_full_name: "Anindya Kirana Putri, S.Ds.",
+  groom_order: "Putra pertama dari", bride_order: "Putri kedua dari",
+  groom_father: "Bapak Hartono Wibisono", groom_mother: "Ibu Sri Wahyuni",
+  bride_father: "Bapak Rahmat Hidayat", bride_mother: "Ibu Dewi Lestari",
+  groom_parents: "Putra pertama dari Bapak Hartono Wibisono & Ibu Sri Wahyuni",
+  bride_parents: "Putri kedua dari Bapak Rahmat Hidayat & Ibu Dewi Lestari",
+  quote_text: "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, " +
+    "supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.",
+  quote_source: "QS. Ar-Rum: 21",
+  story_1_title: "2019 · Pertama bertemu",
+  story_1_text: "Kami bertemu di perpustakaan kampus, berebut buku yang sama di rak paling atas.",
+  story_2_title: "2023 · Saling mengenal keluarga",
+  story_2_text: "Empat tahun berbagi cerita, kami memberanikan diri memperkenalkan satu sama lain kepada keluarga.",
+  story_3_title: "2026 · Lamaran",
+  story_3_text: "Di hadapan kedua keluarga, kami berjanji melangkah bersama ke jenjang pernikahan.",
+  love_story: "Kami bertemu di perpustakaan kampus pada 2019. Empat tahun kemudian kami saling mengenal keluarga, " +
+    "dan pada 2026 kami berjanji melangkah bersama ke jenjang pernikahan.",
+  rsvp_note: "Mohon konfirmasi kehadiran Anda kepada keluarga mempelai paling lambat 8 Januari 2027.",
+  bank_name: "Bank BCA", account_number: "1234 5678 90", account_holder: "Aditya Pratama",
+  hashtag: "#AdityaAnindyaMenikah",
+  closing_message: "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir " +
+    "dan memberikan doa restu.",
 });
 
 export function fieldSchema(definition) {
@@ -116,8 +141,8 @@ function previewValue(definition) {
     case "text":
     case "textarea": return (previewValues[definition.key] ?? definition.label ?? "Contoh").slice(0, definition.maxLength ?? 2000);
     case "date": return "2027-01-15";
-    case "datetime": return previewValues.event_date;
-    case "location": return previewValues.event_location;
+    case "datetime": return previewValues[definition.key] ?? previewValues.event_date;
+    case "location": return previewValues[definition.key] ?? previewValues.event_location;
     case "boolean": return true;
     default: return undefined;
   }
