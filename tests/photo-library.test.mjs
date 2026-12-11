@@ -6,6 +6,8 @@ import { secureDatabase } from "../src/lib/server/admin-api/db.mjs";
 import { createPhotoFolderApi, maxPhotoEdge } from "../src/lib/server/admin-api/photo-folders.mjs";
 import { applyPhotoLibrary, planPhotoLibrary } from "../src/lib/server/admin-api/photo-library-migration.mjs";
 import { createAdminRoutes } from "../src/lib/server/admin-api/routes.mjs";
+import { createCatalogQueries } from "../src/lib/server/user-api/catalog.mjs";
+import { storageOrigin } from "./user/engine-fixture.mjs";
 import { admin, createDatabase, installManifest, one } from "./user/setup.mjs";
 
 const code = expected => error => error.code === expected;
@@ -36,8 +38,9 @@ test("photo library folders, shared objects, template assignment and published-v
     actor: admin, path: path.split("/"),
     request: new Request("https://admin.test/api/admin/" + path, { method, body, headers: type ? { "Content-Type": type } : {} }),
   });
-  const { id: templateId, version_id: versionId } = await one(db,
-    "SELECT id, version_id FROM public.published_catalog ORDER BY slug LIMIT 1");
+  const { id: templateId, version_id: versionId, slug } = await one(db,
+    "SELECT id, version_id, slug FROM public.published_catalog ORDER BY slug LIMIT 1");
+  const detailImage = async slot => (await createCatalogQueries({ db, storageOrigin }).templateDetail(slug)).images.find(item => item.slot === slot);
   const keyOf = async role => (await one(db, "SELECT object_key FROM public.photo_folder_items WHERE folder_id=$1 AND role=$2", [folder.id, role]))?.object_key;
   const libraryObjects = () => [...storage.objects.keys()].filter(key => key.includes("photo-library/"));
   const couple = await photo(2400, 1800, "#c96");
@@ -96,6 +99,12 @@ test("photo library folders, shared objects, template assignment and published-v
     // Now the duplicate copy may go (only the photo rows; everything else of the version stays locked).
     await db.query("DELETE FROM public.template_images WHERE template_version_id=$1 AND slot=1", [versionId]);
     assert.equal((await one(db, "SELECT public.version_thumbnail_key($1) AS key", [versionId])).key, await keyOf("image_1"));
+    // The template detail page ("Foto") shows the folder photo too, also once the own copy is gone.
+    await installManifest(db, versionId, { demo: true, schemaVersion: 2,
+      images: { maxSlots: 3, thumbnailSlot: 1, slots: [{ slot: 1, key: "image_1", filename: "image-01.webp" }] } });
+    const image = await detailImage(1);
+    assert.ok(image.url.endsWith("/template-images/" + await keyOf("image_1")));
+    assert.equal(image.width, maxPhotoEdge);
     await assert.rejects(db.query("UPDATE public.template_sections SET name='x' WHERE template_version_id=$1", [versionId]), /immutable/);
   });
 

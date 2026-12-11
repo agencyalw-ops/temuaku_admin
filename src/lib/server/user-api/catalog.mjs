@@ -91,9 +91,19 @@ export function createCatalogQueries({ db, storageOrigin }) {
          JOIN public.template_versions v ON v.id = x.version_id WHERE x.slug = $1`, [slug],
       );
       if (!row) return null;
+      // Design images per slot (the version's own images and the manifest's slots): the template's photo folder
+      // ("Foto Dasar") wins over the version's own copy, as in the rendered invitation (engine/package.mjs).
       const { rows: images } = await db.query(
-        `SELECT slot, name, object_key, width, height FROM public.template_images
-         WHERE template_version_id = $1 AND bucket = $2 ORDER BY slot`, [row.version_id, buckets.images],
+        `SELECT s.slot, coalesce(i.name, format('image-%s.webp', lpad(s.slot::text, 2, '0'))) AS name,
+           coalesce(f.object_key, i.object_key) AS object_key,
+           coalesce(f.width, i.width) AS width, coalesce(f.height, i.height) AS height
+         FROM (SELECT (e->>'slot')::integer AS slot FROM jsonb_array_elements(coalesce($3::jsonb -> 'images' -> 'slots', '[]'::jsonb)) e
+               UNION SELECT slot FROM public.template_images WHERE template_version_id = $1 AND bucket = $2) s
+         LEFT JOIN public.template_images i ON i.template_version_id = $1 AND i.slot = s.slot AND i.bucket = $2
+         LEFT JOIN public.templates t ON t.id = $4
+         LEFT JOIN public.photo_folder_items f ON f.folder_id = t.photo_folder_id AND f.role = 'image_' || s.slot
+         WHERE coalesce(f.object_key, i.object_key) IS NOT NULL ORDER BY s.slot`,
+        [row.version_id, buckets.images, JSON.stringify(row.manifest ?? {}), row.id],
       );
       const { rows: bundles } = await db.query(
         `SELECT b.id, b.slug, b.name, b.description, coalesce(tb.price_override, b.price) AS price, b.duration_days,
