@@ -145,8 +145,8 @@ h1, h2, h3 { font-family: var(--hand); font-weight: 400; line-height: 1; overflo
 
 <section data-section="ayat" class="sheet quote">
   <div class="write">
-    <blockquote>"{{quote_text}}"</blockquote>
-    <p class="opt">— {{quote_source}}</p>
+    <blockquote>"Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang."</blockquote>
+    <p class="opt">— QS. Ar-Rum: 21</p>
   </div>
 </section>
 
@@ -156,14 +156,10 @@ h1, h2, h3 { font-family: var(--hand); font-weight: 400; line-height: 1; overflo
     <article class="pin drop">
       <figure class="polaroid"><span class="tape" aria-hidden="true"></span><img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024"><figcaption>dia</figcaption></figure>
       <h3>{{groom_name}}</h3>
-      <p class="opt">{{groom_full_name}}</p>
-      <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
     </article>
     <article class="pin drop">
       <figure class="polaroid"><span class="tape" aria-hidden="true"></span><img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024"><figcaption>aku</figcaption></figure>
       <h3>{{bride_name}}</h3>
-      <p class="opt">{{bride_full_name}}</p>
-      <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
     </article>
   </div>
 </section>
@@ -178,46 +174,25 @@ h1, h2, h3 { font-family: var(--hand); font-weight: 400; line-height: 1; overflo
 <section data-section="acara" class="sheet todo">
   <h2>yang harus dilakukan:</h2>
   <ul>
-    <li class="write"><h3>datang ke akad nikah</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></li>
-    <li class="write"><h3>merayakan di resepsi</h3><p class="opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></li>
+    <li class="write"><h3>datang ke akad &amp; resepsi</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p class="opt">{{venue_name}}</p><p>{{event_location}}</p></li>
   </ul>
   <figure class="polaroid drop"><img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024"><figcaption>di sini tempatnya!</figcaption></figure>
   <a class="btn" href="{{maps_url}}">lihat peta →</a>
 </section>
 
-<section data-section="cerita" class="sheet story">
-  <h2>bagaimana semuanya dimulai</h2>
-  <article class="entry write"><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
-  <article class="entry write"><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
-  <article class="entry write"><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
-</section>
 
 <section data-section="galeri" class="sheet gallery">
   <h2>foto-foto yang kusimpan</h2>
   <div data-component="gallery"></div>
 </section>
 
-<section data-section="rsvp" class="sheet">
-  <h2 class="rsvp-title write">kamu datang, kan?</h2>
-  <p>{{rsvp_note}}</p>
-</section>
 
-<section data-section="amplop" class="sheet">
-  <div class="gift__env drop">
-    <h2>amplop digital</h2>
-    <p>Doamu sudah cukup. Tapi kalau ingin titip tanda kasih:</p>
-    <p><strong>{{bank_name}}</strong></p>
-    <p><span class="gift__no">{{account_number}}</span></p>
-    <p>a.n. {{account_holder}}</p>
-  </div>
-</section>
 
 <section data-section="penutup" class="sheet closing">
   <h2>terima kasih sudah membaca</h2>
   <figure class="polaroid drop"><img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402"><figcaption>sampai jumpa!</figcaption></figure>
-  <p>{{closing_message}}</p>
-  <p class="sign">{{mempelai}}</p>
-  <p class="opt">{{hashtag}}</p>
+  <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
+  <p class="sign">{{groom_name}} &amp; {{bride_name}}</p>
   <p class="brand">undangan digital oleh Temuaku.com</p>
 </section>
 

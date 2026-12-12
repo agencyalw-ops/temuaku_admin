@@ -122,6 +122,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.12; o
   .gallery [data-engine-gallery] img:nth-child(7) { grid-column: 2; }
   .frame { inset: 22px; }
 }
+/* Satu kartu acara (akad & resepsi digabung): di tengah, tidak menempel di kolom kiri. */
+.events .halls > :only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 520px); }
 </style>
 </head>
 <body>
@@ -142,8 +144,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.12; o
 <section data-section="ayat" class="hall verse">
   <div class="rv">
     <div class="orn" aria-hidden="true"><i></i><i></i><i></i></div>
-    <blockquote>{{quote_text}}</blockquote>
-    <p class="opt">{{quote_source}}</p>
+    <blockquote>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.</blockquote>
+    <p class="opt">QS. Ar-Rum: 21</p>
     <div class="orn" aria-hidden="true"><i></i><i></i><i></i></div>
   </div>
 </section>
@@ -155,14 +157,10 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.12; o
     <article class="win rv">
       <figure class="arch"><img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024"></figure>
       <h3>{{groom_name}}</h3>
-      <p class="full opt">{{groom_full_name}}</p>
-      <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
     </article>
     <article class="win rv">
       <figure class="arch"><img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024"></figure>
       <h3>{{bride_name}}</h3>
-      <p class="full opt">{{bride_full_name}}</p>
-      <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
     </article>
   </div>
 </section>
@@ -176,8 +174,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.12; o
   <span class="tiny">Waktu dan tempat</span>
   <h2 class="gilt">Rangkaian Acara</h2>
   <div class="halls">
-    <article class="hallcard rv"><h3>Akad Nikah</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
-    <article class="hallcard rv"><h3>Resepsi</h3><p class="opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></article>
+    <article class="hallcard rv"><h3>Akad &amp; Resepsi</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
   </div>
   <a class="royal" href="{{maps_url}}">Petunjuk Arah</a>
 </section>
@@ -185,20 +182,11 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.12; o
 <section data-section="lokasi" class="hall venue">
   <figure class="arch rv"><img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024"></figure>
   <span class="tiny">Lokasi</span>
-  <p>{{event_location}}</p>
+  <p class="opt">{{venue_name}}</p><p>{{event_location}}</p>
   <div class="orn" aria-hidden="true"><i></i><i></i><i></i></div>
   <a class="royal" href="{{maps_url}}">Google Maps</a>
 </section>
 
-<section data-section="cerita" class="hall story">
-  <span class="tiny">Hikayat cinta</span>
-  <h2 class="gilt">Kisah Kami</h2>
-  <div class="scrolls">
-    <article class="rv"><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
-    <article class="rv"><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
-    <article class="rv"><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
-  </div>
-</section>
 
 <section data-section="galeri" class="hall gallery">
   <span class="tiny">Galeri</span>
@@ -206,30 +194,14 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.12; o
   <div data-component="gallery"></div>
 </section>
 
-<section data-section="rsvp" class="hall rsvp">
-  <h2 class="gilt">Konfirmasi Kehadiran</h2>
-  <div class="orn" aria-hidden="true"><i></i><i></i><i></i></div>
-  <p>{{rsvp_note}}</p>
-</section>
 
-<section data-section="amplop" class="hall gift">
-  <span class="tiny">Tanda kasih</span>
-  <h2 class="gilt">Amplop Digital</h2>
-  <div class="gift__plate rv">
-    <p>Doa restu Anda merupakan karunia yang sangat berarti. Bila berkenan memberi tanda kasih:</p>
-    <p><strong>{{bank_name}}</strong></p>
-    <p class="gift__no">{{account_number}}</p>
-    <p>a.n. {{account_holder}}</p>
-  </div>
-</section>
 
 <section data-section="penutup" class="hall closing">
   <figure class="arch"><img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402"></figure>
   <h2 class="gilt">Terima Kasih</h2>
-  <p>{{closing_message}}</p>
+  <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
   <div class="orn" aria-hidden="true"><i></i><i></i><i></i></div>
-  <p class="names">{{mempelai}}</p>
-  <p class="opt">{{hashtag}}</p>
+  <p class="names">{{groom_name}} &amp; {{bride_name}}</p>
   <p class="brand">Undangan digital oleh Temuaku.com</p>
 </section>
 

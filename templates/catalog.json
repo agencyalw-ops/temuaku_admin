@@ -33,10 +33,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -66,13 +63,13 @@
         "bodoni-moda-400-italic.woff2"
       ],
       "cssBytes": 50454,
-      "htmlBytes": 60693,
+      "htmlBytes": 58448,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 1324,
+        "testedAt": "2026-12-12",
+        "lcpMs": 760,
         "cls": 0,
-        "initialTransferBytes": 473962,
+        "initialTransferBytes": 591654,
         "inlineScriptBytes": 1544
       }
     },
@@ -105,13 +102,10 @@
         "cover",
         "ayat",
         "mempelai",
-        "cerita",
         "acara",
         "lokasi",
         "hitung-mundur",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -140,14 +134,14 @@
         "cormorant-garamond-400-normal.woff2",
         "cormorant-garamond-400-italic.woff2"
       ],
-      "cssBytes": 70531,
-      "htmlBytes": 80343,
+      "cssBytes": 70619,
+      "htmlBytes": 78341,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 532,
+        "testedAt": "2026-12-12",
+        "lcpMs": 1044,
         "cls": 0,
-        "initialTransferBytes": 508926,
+        "initialTransferBytes": 627004,
         "inlineScriptBytes": 1544
       }
     },
@@ -181,11 +175,8 @@
         "mempelai",
         "acara",
         "hitung-mundur",
-        "cerita",
         "galeri",
         "lokasi",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -215,13 +206,13 @@
         "lora-400-normal.woff2"
       ],
       "cssBytes": 54861,
-      "htmlBytes": 64962,
+      "htmlBytes": 63021,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 1324,
+        "testedAt": "2026-12-12",
+        "lcpMs": 340,
         "cls": 0,
-        "initialTransferBytes": 602221,
+        "initialTransferBytes": 600280,
         "inlineScriptBytes": 1544
       }
     },
@@ -257,10 +248,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -290,13 +278,13 @@
         "dm-sans-400-normal.woff2"
       ],
       "cssBytes": 58262,
-      "htmlBytes": 68236,
+      "htmlBytes": 66162,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 1016,
-        "cls": 0.001,
-        "initialTransferBytes": 395222,
+        "testedAt": "2026-12-12",
+        "lcpMs": 256,
+        "cls": 0,
+        "initialTransferBytes": 393005,
         "inlineScriptBytes": 1544
       }
     },
@@ -331,10 +319,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -363,14 +348,14 @@
         "italiana-400-normal.woff2",
         "manrope-400-normal.woff2"
       ],
-      "cssBytes": 39181,
-      "htmlBytes": 48728,
+      "cssBytes": 39267,
+      "htmlBytes": 46893,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 416,
+        "testedAt": "2026-12-12",
+        "lcpMs": 728,
         "cls": 0,
-        "initialTransferBytes": 481067,
+        "initialTransferBytes": 479375,
         "inlineScriptBytes": 1544
       }
     },
@@ -404,10 +389,7 @@
         "mempelai",
         "hitung-mundur",
         "acara",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -437,13 +419,13 @@
         "libre-caslon-text-400-normal.woff2"
       ],
       "cssBytes": 75273,
-      "htmlBytes": 85797,
+      "htmlBytes": 83558,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 788,
+        "testedAt": "2026-12-12",
+        "lcpMs": 428,
         "cls": 0,
-        "initialTransferBytes": 668139,
+        "initialTransferBytes": 665757,
         "inlineScriptBytes": 1544
       }
     },
@@ -479,10 +461,7 @@
         "mempelai",
         "hitung-mundur",
         "acara",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -512,13 +491,13 @@
         "courier-prime-400-normal.woff2"
       ],
       "cssBytes": 96974,
-      "htmlBytes": 106335,
+      "htmlBytes": 104531,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 548,
+        "testedAt": "2026-12-12",
+        "lcpMs": 752,
         "cls": 0,
-        "initialTransferBytes": 566435,
+        "initialTransferBytes": 564631,
         "inlineScriptBytes": 1544
       }
     },
@@ -554,10 +533,7 @@
         "acara",
         "lokasi",
         "hitung-mundur",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -587,13 +563,13 @@
         "eb-garamond-400-normal.woff2"
       ],
       "cssBytes": 90602,
-      "htmlBytes": 100554,
+      "htmlBytes": 98595,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 788,
+        "testedAt": "2026-12-12",
+        "lcpMs": 1556,
         "cls": 0,
-        "initialTransferBytes": 545608,
+        "initialTransferBytes": 663443,
         "inlineScriptBytes": 1544
       }
     },
@@ -629,10 +605,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -660,14 +633,14 @@
       "fontFiles": [
         "shippori-mincho-400-normal.woff2"
       ],
-      "cssBytes": 43118,
-      "htmlBytes": 52285,
+      "cssBytes": 43210,
+      "htmlBytes": 50585,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 316,
+        "testedAt": "2026-12-12",
+        "lcpMs": 756,
         "cls": 0,
-        "initialTransferBytes": 331341,
+        "initialTransferBytes": 449721,
         "inlineScriptBytes": 1544
       }
     },
@@ -703,10 +676,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -735,14 +705,14 @@
         "playfair-display-400-normal.woff2",
         "eb-garamond-400-normal.woff2"
       ],
-      "cssBytes": 68008,
-      "htmlBytes": 77997,
+      "cssBytes": 68094,
+      "htmlBytes": 76079,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 640,
+        "testedAt": "2026-12-12",
+        "lcpMs": 532,
         "cls": 0,
-        "initialTransferBytes": 505863,
+        "initialTransferBytes": 503945,
         "inlineScriptBytes": 1544
       }
     },
@@ -779,10 +749,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -811,14 +778,14 @@
         "josefin-sans-300-normal.woff2",
         "josefin-sans-400-normal.woff2"
       ],
-      "cssBytes": 43829,
-      "htmlBytes": 54476,
+      "cssBytes": 43916,
+      "htmlBytes": 52226,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 344,
+        "testedAt": "2026-12-12",
+        "lcpMs": 1156,
         "cls": 0,
-        "initialTransferBytes": 366954,
+        "initialTransferBytes": 484784,
         "inlineScriptBytes": 1544
       }
     },
@@ -855,10 +822,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -888,13 +852,13 @@
         "inter-400-normal.woff2"
       ],
       "cssBytes": 68206,
-      "htmlBytes": 78525,
+      "htmlBytes": 76274,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 808,
+        "testedAt": "2026-12-12",
+        "lcpMs": 360,
         "cls": 0,
-        "initialTransferBytes": 385773,
+        "initialTransferBytes": 383379,
         "inlineScriptBytes": 1544
       }
     },
@@ -931,10 +895,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -963,14 +924,14 @@
         "poiret-one-400-normal.woff2",
         "tenor-sans-400-normal.woff2"
       ],
-      "cssBytes": 46450,
-      "htmlBytes": 56966,
+      "cssBytes": 46536,
+      "htmlBytes": 54763,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 384,
+        "testedAt": "2026-12-12",
+        "lcpMs": 1188,
         "cls": 0,
-        "initialTransferBytes": 245179,
+        "initialTransferBytes": 243119,
         "inlineScriptBytes": 1544
       }
     },
@@ -1007,10 +968,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -1039,14 +997,14 @@
         "fraunces-400-normal.woff2",
         "outfit-400-normal.woff2"
       ],
-      "cssBytes": 53301,
-      "htmlBytes": 64045,
+      "cssBytes": 53386,
+      "htmlBytes": 61863,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 920,
+        "testedAt": "2026-12-12",
+        "lcpMs": 1636,
         "cls": 0,
-        "initialTransferBytes": 348064,
+        "initialTransferBytes": 345882,
         "inlineScriptBytes": 1544
       }
     },
@@ -1083,10 +1041,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -1115,14 +1070,14 @@
         "bebas-neue-400-normal.woff2",
         "special-elite-400-normal.woff2"
       ],
-      "cssBytes": 100088,
-      "htmlBytes": 110954,
+      "cssBytes": 100173,
+      "htmlBytes": 108631,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 352,
+        "testedAt": "2026-12-12",
+        "lcpMs": 488,
         "cls": 0,
-        "initialTransferBytes": 440427,
+        "initialTransferBytes": 558184,
         "inlineScriptBytes": 1544
       }
     },
@@ -1159,10 +1114,7 @@
         "acara",
         "hitung-mundur",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -1191,14 +1143,14 @@
         "mrs-saint-delafield-400-normal.woff2",
         "crimson-pro-400-normal.woff2"
       ],
-      "cssBytes": 59565,
-      "htmlBytes": 69737,
+      "cssBytes": 59650,
+      "htmlBytes": 67885,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 1116,
+        "testedAt": "2026-12-12",
+        "lcpMs": 1500,
         "cls": 0,
-        "initialTransferBytes": 489075,
+        "initialTransferBytes": 487223,
         "inlineScriptBytes": 1544
       }
     },
@@ -1235,10 +1187,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -1268,13 +1217,13 @@
         "space-grotesk-700-normal.woff2"
       ],
       "cssBytes": 47892,
-      "htmlBytes": 60083,
+      "htmlBytes": 57661,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 808,
+        "testedAt": "2026-12-12",
+        "lcpMs": 316,
         "cls": 0,
-        "initialTransferBytes": 263324,
+        "initialTransferBytes": 260902,
         "inlineScriptBytes": 1544
       }
     },
@@ -1312,10 +1261,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -1344,14 +1290,14 @@
         "allura-400-normal.woff2",
         "quicksand-400-normal.woff2"
       ],
-      "cssBytes": 66983,
-      "htmlBytes": 78399,
+      "cssBytes": 67069,
+      "htmlBytes": 76184,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 584,
+        "testedAt": "2026-12-12",
+        "lcpMs": 848,
         "cls": 0,
-        "initialTransferBytes": 622647,
+        "initialTransferBytes": 620575,
         "inlineScriptBytes": 1544
       }
     },
@@ -1388,10 +1334,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -1420,14 +1363,14 @@
         "forum-400-normal.woff2",
         "cormorant-garamond-400-normal.woff2"
       ],
-      "cssBytes": 73108,
-      "htmlBytes": 83285,
+      "cssBytes": 73194,
+      "htmlBytes": 81404,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 960,
+        "testedAt": "2026-12-12",
+        "lcpMs": 888,
         "cls": 0,
-        "initialTransferBytes": 402811,
+        "initialTransferBytes": 520867,
         "inlineScriptBytes": 1544
       }
     },
@@ -1464,10 +1407,7 @@
         "hitung-mundur",
         "acara",
         "lokasi",
-        "cerita",
         "galeri",
-        "rsvp",
-        "amplop",
         "penutup"
       ],
       "imageSlots": [
@@ -1496,14 +1436,14 @@
         "gloock-400-normal.woff2",
         "plus-jakarta-sans-400-normal.woff2"
       ],
-      "cssBytes": 60396,
-      "htmlBytes": 71440,
+      "cssBytes": 60394,
+      "htmlBytes": 69030,
       "qa": {
         "pass": true,
-        "testedAt": "2026-12-11",
-        "lcpMs": 656,
+        "testedAt": "2026-12-12",
+        "lcpMs": 828,
         "cls": 0,
-        "initialTransferBytes": 491659,
+        "initialTransferBytes": 609329,
         "inlineScriptBytes": 1544
       }
     }

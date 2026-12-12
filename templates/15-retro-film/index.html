@@ -174,6 +174,8 @@ h1, h2, h3 { font-family: var(--bold); font-weight: 400; line-height: .92; lette
   .cover .print { grid-column: 2; grid-row: 2 / span 2; align-self: center; justify-self: center; width: 100%; max-width: 400px; }
   .cover__foot { grid-column: 1; }
 }
+/* Satu kartu acara (akad & resepsi digabung): di tengah, tidak menempel di kolom kiri. */
+.events .cans > :only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 520px); }
 </style>
 </head>
 <body>
@@ -195,8 +197,8 @@ h1, h2, h3 { font-family: var(--bold); font-weight: 400; line-height: .92; lette
   <div class="roll">
     <span class="lbl">Catatan Lab</span>
     <div class="slip rv">
-      <blockquote>{{quote_text}}</blockquote>
-      <p class="opt">— {{quote_source}}</p>
+      <blockquote>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.</blockquote>
+      <p class="opt">— QS. Ar-Rum: 21</p>
     </div>
   </div>
 </section>
@@ -208,14 +210,10 @@ h1, h2, h3 { font-family: var(--bold); font-weight: 400; line-height: .92; lette
     <article class="frame rv">
       <div class="strip"><span class="no" aria-hidden="true">12A ▸</span><img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024"></div>
       <h3>{{groom_name}}</h3>
-      <p class="full opt">{{groom_full_name}}</p>
-      <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
     </article>
     <article class="frame rv">
       <div class="strip"><span class="no" aria-hidden="true">13A ▸</span><img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024"></div>
       <h3>{{bride_name}}</h3>
-      <p class="full opt">{{bride_full_name}}</p>
-      <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
     </article>
   </div>
 </section>
@@ -232,8 +230,7 @@ h1, h2, h3 { font-family: var(--bold); font-weight: 400; line-height: .92; lette
   <span class="lbl">Jadwal Pemotretan</span>
   <h2 class="title">Hari <span>H</span></h2>
   <div class="cans">
-    <article class="can rv"><div class="can__cap" aria-hidden="true"></div><div class="can__body"><div class="can__in"><h3>Akad Nikah</h3><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></div></div></article>
-    <article class="can rv"><div class="can__cap" aria-hidden="true"></div><div class="can__body"><div class="can__in"><h3>Resepsi</h3><p class="when opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></div></div></article>
+    <article class="can rv"><div class="can__cap" aria-hidden="true"></div><div class="can__body"><div class="can__in"><h3>Akad &amp; Resepsi</h3><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></div></div></article>
   </div>
   <a class="btn" href="{{maps_url}}">Petunjuk Arah</a>
 </section>
@@ -243,21 +240,12 @@ h1, h2, h3 { font-family: var(--bold); font-weight: 400; line-height: .92; lette
     <span class="lbl">Lokasi</span>
     <div class="slide rv">
       <img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024" loading="lazy" decoding="async">
-      <p>{{event_location}}</p>
+      <p class="opt">{{venue_name}}</p><p>{{event_location}}</p>
     </div>
     <div class="act"><a class="btn btn--red" href="{{maps_url}}">Buka Google Maps</a></div>
   </div>
 </section>
 
-<section data-section="cerita" class="roll">
-  <span class="lbl">Arsip</span>
-  <h2 class="title">Kisah <span>Kami</span></h2>
-  <div class="rolls">
-    <article class="rv"><span class="n" aria-hidden="true">Rol 01</span><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
-    <article class="rv"><span class="n" aria-hidden="true">Rol 02</span><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
-    <article class="rv"><span class="n" aria-hidden="true">Rol 03</span><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
-  </div>
-</section>
 
 <section data-section="galeri" class="sheet">
   <div class="roll">
@@ -268,35 +256,13 @@ h1, h2, h3 { font-family: var(--bold); font-weight: 400; line-height: .92; lette
   </div>
 </section>
 
-<section data-section="rsvp" class="roll rsvp">
-  <span class="lbl">Konfirmasi Kehadiran</span>
-  <h2 class="title">Ikut <span>Difoto?</span></h2>
-  <p>{{rsvp_note}}</p>
-</section>
 
-<section data-section="amplop" class="gift">
-  <div class="bands" aria-hidden="true"></div>
-  <div class="roll">
-  <span class="lbl">Tanda Kasih</span>
-  <h2 class="title">Amplop <span>Digital</span></h2>
-  <div class="receipt rv">
-    <p class="receipt__h">Struk Cetak Foto</p>
-    <dl>
-      <div><dt>Bank</dt><dd>{{bank_name}}</dd></div>
-      <div><dt>Atas nama</dt><dd>{{account_holder}}</dd></div>
-    </dl>
-    <p class="gift__no">{{account_number}}</p>
-    <p class="receipt__foot">Doa restu Anda sudah lebih dari cukup. Terima kasih!</p>
-  </div>
-  </div>
-</section>
 
 <section data-section="penutup" class="roll closing">
   <figure class="print rv"><img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402" loading="lazy" decoding="async"><span class="leak" aria-hidden="true"></span></figure>
   <h2>Terima <span>Kasih</span></h2>
-  <p>{{closing_message}}</p>
-  <p class="names">{{mempelai}}</p>
-  <p class="opt">{{hashtag}}</p>
+  <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
+  <p class="names">{{groom_name}} &amp; {{bride_name}}</p>
   <p class="brand">Undangan digital oleh Temuaku.com</p>
 </section>
 

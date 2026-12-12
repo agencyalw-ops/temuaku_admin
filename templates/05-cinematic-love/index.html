@@ -127,6 +127,8 @@ h1, h2, h3 { font-family: var(--title); font-weight: 400; line-height: 1.05; ove
   .star img { aspect-ratio: 4 / 5; }
 }
 @media (min-width: 1024px) { .star img { aspect-ratio: 1 / 1; } }
+/* Satu kartu acara (akad & resepsi digabung): di tengah, tidak menempel di kolom kiri. */
+.credits .roll > :only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 520px); }
 </style>
 </head>
 <body>
@@ -146,8 +148,8 @@ h1, h2, h3 { font-family: var(--title); font-weight: 400; line-height: 1.05; ove
 
 <section data-section="ayat" class="card">
   <div class="rv">
-    <blockquote>{{quote_text}}</blockquote>
-    <p class="credit opt">{{quote_source}}</p>
+    <blockquote>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.</blockquote>
+    <p class="credit opt">QS. Ar-Rum: 21</p>
   </div>
 </section>
 
@@ -158,16 +160,12 @@ h1, h2, h3 { font-family: var(--title); font-weight: 400; line-height: 1.05; ove
       <img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024">
       <div class="star__text rv">
         <h3>{{groom_name}}</h3>
-        <p class="full opt">{{groom_full_name}}</p>
-        <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
       </div>
     </article>
     <article class="star">
       <img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024">
       <div class="star__text rv">
         <h3>{{bride_name}}</h3>
-        <p class="full opt">{{bride_full_name}}</p>
-        <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
       </div>
     </article>
   </div>
@@ -182,8 +180,7 @@ h1, h2, h3 { font-family: var(--title); font-weight: 400; line-height: 1.05; ove
   <span class="credit">Jadwal penayangan</span>
   <h2>Hari yang Dinanti</h2>
   <div class="roll">
-    <article class="rv"><h3>Akad Nikah</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
-    <article class="rv"><h3>Resepsi</h3><p class="opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></article>
+    <article class="rv"><h3>Akad &amp; Resepsi</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
   </div>
   <a class="ghost" href="{{maps_url}}">Petunjuk arah</a>
 </section>
@@ -192,46 +189,25 @@ h1, h2, h3 { font-family: var(--title); font-weight: 400; line-height: 1.05; ove
   <img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024">
   <div class="still__text rv">
     <span class="credit">Lokasi syuting</span>
-    <h2>{{event_location}}</h2>
+    <h2 class="opt">{{venue_name}}</h2><p>{{event_location}}</p>
     <p><a class="ghost" href="{{maps_url}}">Buka Google Maps</a></p>
   </div>
 </section>
 
-<section data-section="cerita" class="scenes">
-  <article class="scene rv"><span class="credit">Adegan 1</span><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
-  <article class="scene rv"><span class="credit">Adegan 2</span><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
-  <article class="scene rv"><span class="credit">Adegan 3</span><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
-</section>
 
 <section data-section="galeri" class="reel">
   <span class="credit">Cuplikan</span>
   <div data-component="gallery"></div>
 </section>
 
-<section data-section="rsvp" class="rsvp">
-  <span class="credit">Kursi untuk Anda</span>
-  <h2>Konfirmasi Kehadiran</h2>
-  <p>{{rsvp_note}}</p>
-</section>
 
-<section data-section="amplop" class="gift">
-  <div class="rv">
-    <span class="credit">Tanda kasih</span>
-    <h2>Amplop Digital</h2>
-    <p>Doa restu Anda adalah hadiah terbaik. Bila berkenan:</p>
-    <p><strong>{{bank_name}}</strong></p>
-    <p class="gift__no">{{account_number}}</p>
-    <p>a.n. {{account_holder}}</p>
-  </div>
-</section>
 
 <section data-section="penutup" class="still fin">
   <img src="{{image_2}}" alt="Foto penutup pasangan" width="1122" height="1402">
   <div class="still__text">
     <h2>Tamat</h2>
-    <p>{{closing_message}}</p>
-    <p class="names">{{mempelai}}</p>
-    <p class="credit opt">{{hashtag}}</p>
+    <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
+    <p class="names">{{groom_name}} &amp; {{bride_name}}</p>
     <p class="credit">Undangan digital oleh Temuaku.com</p>
   </div>
 </section>

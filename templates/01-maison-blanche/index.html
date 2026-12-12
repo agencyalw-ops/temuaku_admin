@@ -178,8 +178,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; }
   <div class="wrap letter__inner">
     <span class="kick">Sepatah kata</span>
     <div class="rv">
-      <blockquote>{{quote_text}}</blockquote>
-      <p class="kick opt">{{quote_source}}</p>
+      <blockquote>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.</blockquote>
+      <p class="kick opt">QS. Ar-Rum: 21</p>
     </div>
   </div>
 </section>
@@ -191,14 +191,10 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; }
       <article class="person">
         <img class="rv-img" src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024">
         <h3>{{groom_name}}</h3>
-        <p class="full opt">{{groom_full_name}}</p>
-        <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
       </article>
       <article class="person person--b">
         <img class="rv-img" src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024">
         <h3>{{bride_name}}</h3>
-        <p class="full opt">{{bride_full_name}}</p>
-        <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
       </article>
     </div>
   </div>
@@ -217,15 +213,9 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; }
     <div class="events__grid">
       <article class="ev rv">
         <span class="ev__no">I</span>
-        <h3>Akad Nikah</h3>
+        <h3>Akad &amp; Resepsi</h3>
         <p><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
         <p>{{event_location}}</p>
-      </article>
-      <article class="ev rv">
-        <span class="ev__no">II</span>
-        <h3>Resepsi</h3>
-        <p class="opt">{{reception_date}}</p>
-        <p class="opt">{{reception_location}}</p>
       </article>
     </div>
     <p class="events__map"><a class="btn btn--line" href="{{maps_url}}">Petunjuk arah</a></p>
@@ -236,21 +226,11 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; }
   <img class="rv-img" src="{{image_3}}" alt="Foto lokasi acara" width="1536" height="1024">
   <div class="venue__cap">
     <span class="kick">Lokasi</span>
-    <h2>{{event_location}}</h2>
+    <h2 class="opt">{{venue_name}}</h2><p>{{event_location}}</p>
     <p><a class="btn" href="{{maps_url}}">Buka Google Maps</a></p>
   </div>
 </section>
 
-<section data-section="cerita" class="story">
-  <div class="wrap">
-    <h2 class="rv">Our Story</h2>
-    <div class="story__cols">
-      <article class="chap"><span class="kick">Bab I</span><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
-      <article class="chap"><span class="kick">Bab II</span><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
-      <article class="chap"><span class="kick">Bab III</span><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
-    </div>
-  </div>
-</section>
 
 <section data-section="galeri" class="gallery">
   <div class="wrap">
@@ -259,33 +239,13 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; }
   </div>
 </section>
 
-<section data-section="rsvp" class="rsvp">
-  <div class="wrap">
-    <span class="kick">Konfirmasi kehadiran</span>
-    <h2 class="rv">R.S.V.P.</h2>
-    <p>{{rsvp_note}}</p>
-  </div>
-</section>
 
-<section data-section="amplop" class="gift">
-  <div class="wrap">
-    <div class="gift__card rv">
-      <span class="kick">Tanda kasih</span>
-      <h2>Amplop Digital</h2>
-      <p>Doa restu Anda adalah hadiah terindah. Bila ingin memberi tanda kasih:</p>
-      <p><strong>{{bank_name}}</strong></p>
-      <p class="gift__no">{{account_number}}</p>
-      <small>a.n. {{account_holder}} · ketuk nomor untuk memilih, lalu salin</small>
-    </div>
-  </div>
-</section>
 
 <section data-section="penutup" class="closing">
   <img src="{{image_2}}" alt="Foto penutup pasangan" width="1122" height="1402">
   <h2 class="rv">Merci</h2>
-  <p>{{closing_message}}</p>
-  <p class="tag opt">{{hashtag}}</p>
-  <p class="tag">{{mempelai}}</p>
+  <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
+  <p class="tag">{{groom_name}} &amp; {{bride_name}}</p>
   <p class="brand">Undangan digital oleh Temuaku.com</p>
 </section>
 

@@ -161,6 +161,8 @@ h1, h2, h3 { font-weight: 400; overflow-wrap: anywhere; }
   .cover__text { grid-column: 1; grid-row: 1; }
   .cover__guest { margin-left: 0; }
 }
+/* Satu kartu acara (akad & resepsi digabung): di tengah, tidak menempel di kolom kiri. */
+.events .tuck > :only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 520px); }
 </style>
 </head>
 <body>
@@ -185,8 +187,8 @@ h1, h2, h3 { font-weight: 400; overflow-wrap: anywhere; }
 <section data-section="ayat" class="sheet sheet--first verse">
   <p class="salute">Teruntuk yang terkasih,</p>
   <p class="lead rv">Ada sebuah ayat yang menuntun kami hingga hari ini, dan kami ingin Anda membacanya lebih dulu:</p>
-  <blockquote class="rv">{{quote_text}}</blockquote>
-  <p class="src opt">{{quote_source}}</p>
+  <blockquote class="rv">Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.</blockquote>
+  <p class="src opt">QS. Ar-Rum: 21</p>
 </section>
 
 <section data-section="mempelai" class="sheet couple">
@@ -195,14 +197,10 @@ h1, h2, h3 { font-weight: 400; overflow-wrap: anywhere; }
     <article class="person">
       <figure class="corners"><img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024"></figure>
       <h3>{{groom_name}}</h3>
-      <p class="full opt">{{groom_full_name}}</p>
-      <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
     </article>
     <article class="person">
       <figure class="corners"><img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024"></figure>
       <h3>{{bride_name}}</h3>
-      <p class="full opt">{{bride_full_name}}</p>
-      <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
     </article>
   </div>
 </section>
@@ -210,8 +208,7 @@ h1, h2, h3 { font-weight: 400; overflow-wrap: anywhere; }
 <section data-section="acara" class="sheet events">
   <p class="lead rv">Kami akan mengikat janji suci, dan sungguh bahagia bila Anda dapat hadir pada:</p>
   <div class="tuck">
-    <article><h3>Akad Nikah</h3><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
-    <article><h3>Resepsi</h3><p class="when opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></article>
+    <article><h3>Akad &amp; Resepsi</h3><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
   </div>
   <a class="btn" href="{{maps_url}}">Petunjuk arah</a>
 </section>
@@ -226,19 +223,10 @@ h1, h2, h3 { font-weight: 400; overflow-wrap: anywhere; }
 <section data-section="lokasi" class="sheet venue">
   <p class="lead rv">Kami lampirkan juga foto tempatnya, supaya Anda tidak tersesat:</p>
   <figure class="corners clip"><img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024" loading="lazy" decoding="async"></figure>
-  <p class="venue__name">{{event_location}}</p>
+  <p class="venue__name opt">{{venue_name}}</p><p class="venue__name">{{event_location}}</p>
   <a class="btn" href="{{maps_url}}">Buka Google Maps</a>
 </section>
 
-<section data-section="cerita" class="sheet story">
-  <h2 class="h">Surat-surat lama</h2>
-  <p class="lead rv">Kisah kami tersimpan dalam beberapa surat yang masih kami rawat:</p>
-  <div class="bundle">
-    <article class="old"><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
-    <article class="old"><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
-    <article class="old"><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
-  </div>
-</section>
 
 <section data-section="galeri" class="sheet gallery">
   <h2 class="h">Terselip di halaman</h2>
@@ -246,27 +234,14 @@ h1, h2, h3 { font-weight: 400; overflow-wrap: anywhere; }
   <div data-component="gallery"></div>
 </section>
 
-<section data-section="rsvp" class="sheet rsvp">
-  <h2 class="h">Mohon dibalas</h2>
-  <p class="rv">{{rsvp_note}}</p>
-</section>
 
-<section data-section="amplop" class="sheet gift">
-  <p class="lead rv">Doa restu Anda adalah hadiah yang paling kami harapkan. Namun bila Anda ingin memberi tanda kasih, kami sertakan amplop kecil ini:</p>
-  <div class="mini">
-    <p><strong>{{bank_name}}</strong></p>
-    <p class="gift__no">{{account_number}}</p>
-    <p>a.n. {{account_holder}}</p>
-  </div>
-</section>
 
 <section data-section="penutup" class="sheet sheet--last closing">
-  <p class="rv">{{closing_message}}</p>
+  <p class="rv">Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
   <figure class="corners"><img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402" loading="lazy" decoding="async"></figure>
   <div class="sign">
     <p>Dengan segenap cinta,</p>
-    <p class="names">{{mempelai}}</p>
-    <p class="opt">{{hashtag}}</p>
+    <p class="names">{{groom_name}} &amp; {{bride_name}}</p>
   </div>
   <p class="brand">Undangan digital oleh Temuaku.com</p>
 </section>

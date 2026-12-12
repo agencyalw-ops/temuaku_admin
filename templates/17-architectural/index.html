@@ -223,7 +223,7 @@ h1, h2, h3 { font-weight: 700; line-height: .95; letter-spacing: -.03em; text-tr
   <div class="cover__side" data-component="opening">
     <p class="cover__guest">Kepada Yth. Bapak/Ibu/Saudara/i, dengan hormat kami mengundang Anda meninjau rancangan terbesar kami.</p>
     <dl class="tblock">
-      <div class="wide"><dt>Proyek</dt><dd>Pernikahan {{mempelai}}</dd></div>
+      <div class="wide"><dt>Proyek</dt><dd>Pernikahan {{groom_name}} &amp; {{bride_name}}</dd></div>
       <div><dt>Tanggal</dt><dd><time datetime="{{event_date_iso}}">{{event_date}}</time></dd></div>
       <div><dt>Skala</dt><dd>1 : 1 selamanya</dd></div>
     </dl>
@@ -235,8 +235,8 @@ h1, h2, h3 { font-weight: 700; line-height: .95; letter-spacing: -.03em; text-tr
 <section data-section="ayat" class="sheet">
   <p class="code"><b>A-02</b><span>Fondasi</span><span>Potongan 1–1</span></p>
   <div class="found rv">
-    <blockquote>{{quote_text}}</blockquote>
-    <p class="opt">{{quote_source}}</p>
+    <blockquote>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.</blockquote>
+    <p class="opt">QS. Ar-Rum: 21</p>
     <div class="hatch" aria-hidden="true"></div>
   </div>
 </section>
@@ -250,8 +250,6 @@ h1, h2, h3 { font-weight: 700; line-height: .95; letter-spacing: -.03em; text-tr
       <div class="person__cap">
         <span class="callout" aria-hidden="true">1</span>
         <h3>{{groom_name}}</h3>
-        <p class="full opt">{{groom_full_name}}</p>
-        <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
       </div>
     </article>
     <article class="person">
@@ -259,8 +257,6 @@ h1, h2, h3 { font-weight: 700; line-height: .95; letter-spacing: -.03em; text-tr
       <div class="person__cap">
         <span class="callout" aria-hidden="true">2</span>
         <h3>{{bride_name}}</h3>
-        <p class="full opt">{{bride_full_name}}</p>
-        <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
       </div>
     </article>
   </div>
@@ -280,8 +276,7 @@ h1, h2, h3 { font-weight: 700; line-height: .95; letter-spacing: -.03em; text-tr
   <h2 class="title">Jadwal <span>Acara</span></h2>
   <div class="sched rv">
     <div class="sched__head" aria-hidden="true"><span>Kode</span><span>Kegiatan</span><span>Waktu</span><span>Lokasi</span></div>
-    <article class="sched__row"><span class="sched__id">K-1</span><h3>Akad Nikah</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
-    <article class="sched__row"><span class="sched__id">K-2</span><h3>Resepsi</h3><p>{{reception_date}}</p><p>{{reception_location}}</p></article>
+    <article class="sched__row"><span class="sched__id">K-1</span><h3>Akad &amp; Resepsi</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
   </div>
   <a class="btn" href="{{maps_url}}">Petunjuk Arah</a>
 </section>
@@ -293,57 +288,31 @@ h1, h2, h3 { font-weight: 700; line-height: .95; letter-spacing: -.03em; text-tr
     <div class="plan">
       <span class="north" aria-hidden="true"><span>U</span></span>
       <p class="lbl">Alamat tapak</p>
-      <p class="addr">{{event_location}}</p>
+      <p class="addr opt">{{venue_name}}</p><p class="addr">{{event_location}}</p>
       <a class="btn btn--ink" href="{{maps_url}}">Buka Google Maps</a>
     </div>
   </div>
 </section>
 
-<section data-section="cerita" class="sheet">
-  <p class="code"><b>A-07</b><span>Tahapan</span><span>Riwayat proyek</span></p>
-  <h2 class="title">Kisah <span>Kami</span></h2>
-  <div class="gantt">
-    <article class="phase"><div class="phase__bar" aria-hidden="true"></div><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
-    <article class="phase"><div class="phase__bar" aria-hidden="true"></div><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
-    <article class="phase"><div class="phase__bar" aria-hidden="true"></div><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
-  </div>
-</section>
 
 <section data-section="galeri" class="sheet gallery">
-  <p class="code"><b>A-08</b><span>Dokumentasi</span><span>Foto lapangan</span></p>
+  <p class="code"><b>A-07</b><span>Dokumentasi</span><span>Foto lapangan</span></p>
   <h2 class="title">Galeri <span>Kami</span></h2>
   <div data-component="gallery"></div>
 </section>
 
-<section data-section="rsvp" class="sheet">
-  <p class="code"><b>A-09</b><span>Persetujuan</span><span>Konfirmasi kehadiran</span></p>
-  <div class="approve rv">
-    <p>{{rsvp_note}}</p>
-    <div class="boxes" aria-hidden="true"><span>Hadir</span><span>Berhalangan</span></div>
-  </div>
-</section>
 
-<section data-section="amplop" class="sheet">
-  <p class="code"><b>A-10</b><span>Spesifikasi</span><span>Amplop digital</span></p>
-  <p class="gift__lead">Doa restu Anda adalah bahan bangunan terbaik. Bila berkenan memberi tanda kasih:</p>
-  <dl class="spec rv">
-    <div><dt>Bank</dt><dd>{{bank_name}}</dd></div>
-    <div><dt>No. Rek.</dt><dd class="gift__no">{{account_number}}</dd></div>
-    <div><dt>Atas nama</dt><dd>{{account_holder}}</dd></div>
-  </dl>
-</section>
 
 <section data-section="penutup" class="sheet closing">
-  <p class="code"><b>A-11</b><span>Serah Terima</span><span>Selesai</span></p>
+  <p class="code"><b>A-08</b><span>Serah Terima</span><span>Selesai</span></p>
   <figure class="drawing rv"><span class="dim dim--v" aria-hidden="true"><span>SELAMANYA</span></span><img src="{{image_2}}" alt="Foto pasangan" width="1536" height="1024" loading="lazy" decoding="async"></figure>
   <div class="closing__grid">
     <div>
       <h2 class="title">Terima <span>Kasih</span></h2>
-      <p>{{closing_message}}</p>
+      <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
     </div>
     <dl class="tblock">
-      <div class="wide"><dt>Disusun oleh</dt><dd class="names">{{mempelai}}</dd></div>
-      <div class="wide"><dt>Tagar</dt><dd>{{hashtag}}</dd></div>
+      <div class="wide"><dt>Disusun oleh</dt><dd class="names">{{groom_name}} &amp; {{bride_name}}</dd></div>
       <div class="wide"><dt>Platform</dt><dd class="brand">Undangan digital oleh Temuaku.com</dd></div>
     </dl>
   </div>

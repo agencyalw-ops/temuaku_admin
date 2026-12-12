@@ -155,7 +155,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: .98; le
   .cover .t-date, .cover .t-open { grid-column: span 2; }
   .cover .t-date { min-height: 150px; }
   .couple .person { grid-column: span 2; }
-  .ev { grid-column: span 2; min-height: 260px; }
+  .ev { grid-column: 1 / -1; min-height: 260px; }
   .chap { grid-column: span 4; }
   .gallery [data-engine-gallery] { grid-template-columns: repeat(4, 1fr); grid-auto-rows: clamp(150px, 18vw, 250px); gap: 16px; }
   .gallery [data-engine-gallery] img, .gallery [data-engine-gallery] img:nth-child(7n+1) { aspect-ratio: auto; grid-column: auto; }
@@ -205,8 +205,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: .98; le
   <div class="tile t-indigo rv">
     <span class="mendung" aria-hidden="true"></span>
     <span class="tag">Ayat</span>
-    <blockquote>{{quote_text}}</blockquote>
-    <p class="opt">{{quote_source}}</p>
+    <blockquote>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.</blockquote>
+    <p class="opt">QS. Ar-Rum: 21</p>
   </div>
 </section>
 
@@ -217,16 +217,12 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: .98; le
       <img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024">
       <div class="person__txt">
         <h3>{{groom_name}}</h3>
-        <p class="full opt">{{groom_full_name}}</p>
-        <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
       </div>
     </article>
     <article class="tile person rv">
       <img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024">
       <div class="person__txt">
         <h3>{{bride_name}}</h3>
-        <p class="full opt">{{bride_full_name}}</p>
-        <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
       </div>
     </article>
   </div>
@@ -245,8 +241,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: .98; le
 <section data-section="acara" class="wrap events">
   <div class="bento">
     <div class="tile t-head"><span class="tag">Waktu &amp; Tempat</span><h2 class="big">Rangkaian Acara</h2></div>
-    <article class="tile ev t-terra rv"><span class="mendung" aria-hidden="true"></span><h3>Akad Nikah</h3><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
-    <article class="tile ev t-indigo rv"><span class="mendung" aria-hidden="true"></span><h3>Resepsi</h3><p class="when opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></article>
+    <article class="tile ev t-terra rv"><span class="mendung" aria-hidden="true"></span><h3>Akad &amp; Resepsi</h3><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
     <div class="tile t-go"><p>Kami tunggu kehadiran Anda.</p><a class="btn" href="{{maps_url}}">Petunjuk Arah</a></div>
   </div>
 </section>
@@ -256,20 +251,12 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: .98; le
     <figure class="tile t-photo rv"><img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024" loading="lazy" decoding="async"></figure>
     <div class="tile t-addr t-ink rv">
       <span class="tag">Lokasi</span>
-      <p class="addr">{{event_location}}</p>
+      <p class="addr opt">{{venue_name}}</p><p class="addr">{{event_location}}</p>
       <div><a class="btn btn--light" href="{{maps_url}}">Google Maps</a></div>
     </div>
   </div>
 </section>
 
-<section data-section="cerita" class="wrap story">
-  <div class="bento">
-    <div class="tile t-head t-terra"><span class="tag">Perjalanan</span><h2 class="big">Kisah Kami</h2></div>
-    <article class="tile chap rv"><span class="n" aria-hidden="true">01</span><div><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></div></article>
-    <article class="tile chap rv"><span class="n" aria-hidden="true">02</span><div><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></div></article>
-    <article class="tile chap rv"><span class="n" aria-hidden="true">03</span><div><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></div></article>
-  </div>
-</section>
 
 <section data-section="galeri" class="wrap gallery">
   <div class="tile t-head">
@@ -278,28 +265,15 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: .98; le
   <div data-component="gallery"></div>
 </section>
 
-<section data-section="rsvp" class="wrap rsvp">
-  <div class="bento">
-    <div class="tile t-indigo rv"><span class="tag">Konfirmasi Kehadiran</span><h2 class="big">Hadir?</h2></div>
-    <div class="tile rv"><p>{{rsvp_note}}</p></div>
-  </div>
-</section>
 
-<section data-section="amplop" class="wrap gift">
-  <div class="bento">
-    <div class="tile t-lead t-terra tile--full rv"><span class="tag">Tanda Kasih</span><h2 class="big">Amplop Digital</h2><p>Doa restu Anda adalah anugerah. Bila berkenan memberi tanda kasih:</p></div>
-    <div class="tile t-no tile--full rv"><span class="tag">{{bank_name}}</span><p class="gift__no">{{account_number}}</p><p>a.n. {{account_holder}}</p></div>
-  </div>
-</section>
 
 <section data-section="penutup" class="wrap closing">
   <div class="bento">
     <figure class="tile t-photo rv"><img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402" loading="lazy" decoding="async"></figure>
     <div class="tile t-end t-ink">
       <h2>Terima Kasih</h2>
-      <p>{{closing_message}}</p>
-      <p class="names">{{mempelai}}</p>
-      <p class="opt">{{hashtag}}</p>
+      <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
+      <p class="names">{{groom_name}} &amp; {{bride_name}}</p>
       <p class="brand">Undangan digital oleh Temuaku.com</p>
       <div class="tumpal" aria-hidden="true"></div>
     </div>

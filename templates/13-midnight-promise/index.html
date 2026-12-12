@@ -169,6 +169,8 @@ h1, h2, h3 { font-family: var(--deco); font-weight: 400; line-height: 1.1; lette
   .cover__guest { margin-left: 0; }
   .cover .kicker { grid-column: 1 / -1; grid-row: 4; margin-top: 30px; }
 }
+/* Satu kartu acara (akad & resepsi digabung): di tengah, tidak menempel di kolom kiri. */
+.events .cards > :only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 520px); }
 </style>
 </head>
 <body>
@@ -191,8 +193,8 @@ h1, h2, h3 { font-family: var(--deco); font-weight: 400; line-height: 1.1; lette
 <section data-section="ayat" class="verse">
   <div class="stage rv">
     <div class="chev" aria-hidden="true"><i></i></div>
-    <blockquote>{{quote_text}}</blockquote>
-    <p class="opt">{{quote_source}}</p>
+    <blockquote>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.</blockquote>
+    <p class="opt">QS. Ar-Rum: 21</p>
     <div class="chev" aria-hidden="true"><i></i></div>
   </div>
 </section>
@@ -204,15 +206,11 @@ h1, h2, h3 { font-family: var(--deco); font-weight: 400; line-height: 1.1; lette
     <article class="person rv">
       <figure class="cham"><img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024"></figure>
       <h3>{{groom_name}}</h3>
-      <p class="full opt">{{groom_full_name}}</p>
-      <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
     </article>
     <p class="and" aria-hidden="true">&amp;</p>
     <article class="person rv">
       <figure class="cham"><img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024"></figure>
       <h3>{{bride_name}}</h3>
-      <p class="full opt">{{bride_full_name}}</p>
-      <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
     </article>
   </div>
 </section>
@@ -229,8 +227,7 @@ h1, h2, h3 { font-family: var(--deco); font-weight: 400; line-height: 1.1; lette
   <span class="kicker">Rangkaian Acara</span>
   <h2 class="title">Malam Perayaan</h2>
   <div class="cards">
-    <article class="card cham rv"><div><h3>Akad Nikah</h3><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></div></article>
-    <article class="card cham rv"><div><h3>Resepsi</h3><p class="when opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></div></article>
+    <article class="card cham rv"><div><h3>Akad &amp; Resepsi</h3><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></div></article>
   </div>
   <a class="btn" href="{{maps_url}}">Petunjuk Arah</a>
 </section>
@@ -238,19 +235,10 @@ h1, h2, h3 { font-family: var(--deco); font-weight: 400; line-height: 1.1; lette
 <section data-section="lokasi" class="stage venue">
   <span class="kicker">Lokasi</span>
   <figure class="step rv"><img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024" loading="lazy" decoding="async"></figure>
-  <p class="venue__name">{{event_location}}</p>
+  <p class="venue__name opt">{{venue_name}}</p><p class="venue__name">{{event_location}}</p>
   <a class="btn" href="{{maps_url}}">Buka Google Maps</a>
 </section>
 
-<section data-section="cerita" class="stage">
-  <span class="kicker">Kisah Kami</span>
-  <h2 class="title">Jam Demi Jam</h2>
-  <div class="hours">
-    <article class="rv"><span class="t" aria-hidden="true">21.00</span><div><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></div></article>
-    <article class="rv"><span class="t" aria-hidden="true">22.30</span><div><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></div></article>
-    <article class="rv"><span class="t" aria-hidden="true">23.59</span><div><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></div></article>
-  </div>
-</section>
 
 <section data-section="galeri" class="gallery">
   <div class="stage">
@@ -260,31 +248,14 @@ h1, h2, h3 { font-family: var(--deco); font-weight: 400; line-height: 1.1; lette
   </div>
 </section>
 
-<section data-section="rsvp" class="stage rsvp">
-  <span class="kicker">Konfirmasi Kehadiran</span>
-  <h2 class="title">Daftar Tamu</h2>
-  <div class="chev" aria-hidden="true"><i></i></div>
-  <p>{{rsvp_note}}</p>
-</section>
 
-<section data-section="amplop" class="stage gift">
-  <span class="kicker">Tanda Kasih</span>
-  <h2 class="title">Amplop Digital</h2>
-  <p class="gift__lead">Doa restu Anda adalah karunia terindah. Bila berkenan memberi tanda kasih:</p>
-  <div class="metal rv">
-    <div class="metal__top"><span class="chip" aria-hidden="true"></span><span>{{bank_name}}</span></div>
-    <p class="gift__no">{{account_number}}</p>
-    <p class="metal__name">{{account_holder}}</p>
-  </div>
-</section>
 
 <section data-section="penutup" class="stage closing">
   <figure class="step rv"><img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402" loading="lazy" decoding="async"></figure>
   <h2>Sampai Jumpa</h2>
-  <p>{{closing_message}}</p>
+  <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
   <div class="chev" aria-hidden="true"><i></i></div>
-  <p class="names">{{mempelai}}</p>
-  <p class="opt">{{hashtag}}</p>
+  <p class="names">{{groom_name}} &amp; {{bride_name}}</p>
   <p class="brand">Undangan digital oleh Temuaku.com</p>
 </section>
 

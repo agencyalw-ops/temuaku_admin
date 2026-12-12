@@ -151,8 +151,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.15; o
   <div class="rv">
     <span class="aksara">Pangandika</span>
     <div class="rule" aria-hidden="true"><i></i></div>
-    <blockquote>{{quote_text}}</blockquote>
-    <p class="opt">{{quote_source}}</p>
+    <blockquote>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.</blockquote>
+    <p class="opt">QS. Ar-Rum: 21</p>
   </div>
 </section>
 
@@ -164,16 +164,12 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.15; o
       <img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024">
       <span class="aksara">Mempelai Kakung</span>
       <h3>{{groom_name}}</h3>
-      <p class="full opt">{{groom_full_name}}</p>
-      <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
     </article>
     <p class="ampersand" aria-hidden="true">&amp;</p>
     <article class="figure rv">
       <img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024">
       <span class="aksara">Mempelai Putri</span>
       <h3>{{bride_name}}</h3>
-      <p class="full opt">{{bride_full_name}}</p>
-      <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
     </article>
   </div>
 </section>
@@ -183,15 +179,9 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.15; o
   <h2>Rangkaian Acara</h2>
   <article class="panel rv">
     <small>Ijab kabul</small>
-    <h3>Akad Nikah</h3>
+    <h3>Akad &amp; Resepsi</h3>
     <p><time datetime="{{event_date_iso}}">{{event_date}}</time></p>
     <p>{{event_location}}</p>
-  </article>
-  <article class="panel rv">
-    <small>Pahargyan</small>
-    <h3>Resepsi</h3>
-    <p class="opt">{{reception_date}}</p>
-    <p class="opt">{{reception_location}}</p>
   </article>
   <a class="btn" href="{{maps_url}}">Petunjuk Arah</a>
 </section>
@@ -202,15 +192,6 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.15; o
   <span class="count__clock" data-component="countdown">{{event_date}}</span>
 </section>
 
-<section data-section="cerita" class="sheet pad story">
-  <span class="aksara">Lelampahan</span>
-  <h2>Kisah Kami</h2>
-  <div class="wayang">
-    <article class="rv"><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
-    <article class="rv"><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
-    <article class="rv"><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
-  </div>
-</section>
 
 <section data-section="galeri" class="sheet pad gallery">
   <span class="aksara">Pigura</span>
@@ -222,36 +203,21 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.15; o
   <img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024">
   <div class="rv">
     <span class="aksara">Papan</span>
-    <p>{{event_location}}</p>
+    <p class="opt">{{venue_name}}</p><p>{{event_location}}</p>
     <div class="rule" aria-hidden="true"><i></i></div>
     <a class="btn" href="{{maps_url}}">Buka Google Maps</a>
   </div>
 </section>
 
-<section data-section="rsvp" class="sheet pad rsvp">
-  <h2>Konfirmasi Kehadiran</h2>
-  <p>{{rsvp_note}}</p>
-</section>
 
-<section data-section="amplop" class="sheet pad gift">
-  <span class="aksara">Tanda katresnan</span>
-  <h2>Amplop Digital</h2>
-  <div class="gift__box rv">
-    <p>Doa pangestu Panjenengan sampun cekap. Menawi kersa paring tanda kasih:</p>
-    <p><strong>{{bank_name}}</strong></p>
-    <p class="gift__no">{{account_number}}</p>
-    <p>a.n. {{account_holder}}</p>
-  </div>
-</section>
 
 <section data-section="penutup" class="sheet pad closing">
   <img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402">
   <span class="aksara">Matur nuwun</span>
   <h2>Terima Kasih</h2>
-  <p>{{closing_message}}</p>
+  <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
   <div class="rule" aria-hidden="true"><i></i></div>
-  <p class="names">{{mempelai}}</p>
-  <p class="opt">{{hashtag}}</p>
+  <p class="names">{{groom_name}} &amp; {{bride_name}}</p>
   <p class="brand">Undangan digital oleh Temuaku.com</p>
 </section>
 

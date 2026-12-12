@@ -172,6 +172,8 @@ section > * { position: relative; }
   .cover__guest { margin-left: 0; }
   .cover .b1 { --s: 520px; } .cover .b2 { --s: 480px; right: -60px; } .cover .b3 { --s: 420px; }
 }
+/* Satu kartu acara (akad & resepsi digabung): di tengah, tidak menempel di kolom kiri. */
+.events .cards > :only-child { grid-column: 1 / -1; justify-self: center; width: min(100%, 520px); }
 </style>
 </head>
 <body>
@@ -199,8 +201,8 @@ section > * { position: relative; }
   <span class="blot b1" aria-hidden="true"></span>
   <div class="wash rv">
     <span class="kick">Firman-Nya</span>
-    <blockquote>{{quote_text}}</blockquote>
-    <p class="opt">{{quote_source}}</p>
+    <blockquote>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.</blockquote>
+    <p class="opt">QS. Ar-Rum: 21</p>
   </div>
 </section>
 
@@ -213,14 +215,10 @@ section > * { position: relative; }
       <article class="person rv">
         <figure class="feather"><img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024"><span class="bloom" aria-hidden="true"></span></figure>
         <h3>{{groom_name}}</h3>
-        <p class="full opt">{{groom_full_name}}</p>
-        <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
       </article>
       <article class="person rv">
         <figure class="feather"><img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024"><span class="bloom" aria-hidden="true"></span></figure>
         <h3>{{bride_name}}</h3>
-        <p class="full opt">{{bride_full_name}}</p>
-        <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
       </article>
     </div>
   </div>
@@ -238,8 +236,7 @@ section > * { position: relative; }
     <span class="kick">Waktu &amp; Tempat</span>
     <h2 class="title">Rangkaian Acara</h2>
     <div class="cards">
-      <article class="card rv"><div class="card__wash"><h3>Akad Nikah</h3></div><div class="card__body"><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></div></article>
-      <article class="card rv"><div class="card__wash"><h3>Resepsi</h3></div><div class="card__body"><p class="when opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></div></article>
+      <article class="card rv"><div class="card__wash"><h3>Akad &amp; Resepsi</h3></div><div class="card__body"><p class="when"><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></div></article>
     </div>
     <a class="btn btn--lilac" href="{{maps_url}}">Petunjuk Arah</a>
   </div>
@@ -250,22 +247,11 @@ section > * { position: relative; }
   <div class="wash">
     <span class="kick">Lokasi</span>
     <figure class="soft rv"><img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024" loading="lazy" decoding="async"></figure>
-    <p class="venue__name">{{event_location}}</p>
+    <p class="venue__name opt">{{venue_name}}</p><p class="venue__name">{{event_location}}</p>
     <a class="btn" href="{{maps_url}}">Buka Google Maps</a>
   </div>
 </section>
 
-<section data-section="cerita" class="story">
-  <div class="wash">
-    <span class="kick">Perjalanan Kami</span>
-    <h2 class="title">Kisah Cinta</h2>
-    <div class="trail">
-      <article class="rv"><span class="bloom dot" aria-hidden="true"></span><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
-      <article class="rv"><span class="bloom dot" aria-hidden="true"></span><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
-      <article class="rv"><span class="bloom dot" aria-hidden="true"></span><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
-    </div>
-  </div>
-</section>
 
 <section data-section="galeri" class="gallery">
   <span class="blot b1" aria-hidden="true"></span><span class="blot b2" aria-hidden="true"></span>
@@ -276,35 +262,15 @@ section > * { position: relative; }
   </div>
 </section>
 
-<section data-section="rsvp" class="rsvp">
-  <div class="wash">
-    <span class="kick">Konfirmasi Kehadiran</span>
-    <h2 class="title">Hadirlah</h2>
-    <p>{{rsvp_note}}</p>
-  </div>
-</section>
 
-<section data-section="amplop" class="gift">
-  <div class="wash">
-    <span class="kick">Tanda Kasih</span>
-    <h2 class="title">Amplop Digital</h2>
-    <div class="gift__card rv">
-      <p>Doa restu Anda adalah warna terindah dalam hidup kami. Bila berkenan memberi tanda kasih:</p>
-      <p><strong>{{bank_name}}</strong></p>
-      <p class="gift__no">{{account_number}}</p>
-      <p>a.n. {{account_holder}}</p>
-    </div>
-  </div>
-</section>
 
 <section data-section="penutup" class="closing">
   <span class="blot b1" aria-hidden="true"></span><span class="blot b2" aria-hidden="true"></span>
   <div class="wash">
     <figure class="feather rv"><img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402" loading="lazy" decoding="async"><span class="bloom f1" aria-hidden="true"></span><span class="bloom f2" aria-hidden="true"></span></figure>
     <h2>Terima Kasih</h2>
-    <p>{{closing_message}}</p>
-    <p class="names">{{mempelai}}</p>
-    <p class="opt">{{hashtag}}</p>
+    <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
+    <p class="names">{{groom_name}} &amp; {{bride_name}}</p>
     <p class="brand">Undangan digital oleh Temuaku.com</p>
   </div>
 </section>

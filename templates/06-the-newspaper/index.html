@@ -156,8 +156,8 @@ h1, h2, h3 { font-weight: 400; overflow-wrap: anywhere; }
 <section data-section="ayat" class="page">
   <div class="pull rv">
     <span class="kicker">Kutipan hari ini</span>
-    <blockquote>{{quote_text}}</blockquote>
-    <p class="kicker opt">{{quote_source}}</p>
+    <blockquote>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.</blockquote>
+    <p class="kicker opt">QS. Ar-Rum: 21</p>
   </div>
 </section>
 
@@ -169,11 +169,11 @@ h1, h2, h3 { font-weight: 400; overflow-wrap: anywhere; }
   <div class="profiles">
     <article class="profile rv">
       <img class="photo" src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024">
-      <div><h3>{{groom_name}}</h3><p class="full opt">{{groom_full_name}}</p><p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p></div>
+      <div><h3>{{groom_name}}</h3></div>
     </article>
     <article class="profile rv">
       <img class="photo" src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024">
-      <div><h3>{{bride_name}}</h3><p class="full opt">{{bride_full_name}}</p><p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p></div>
+      <div><h3>{{bride_name}}</h3></div>
     </article>
   </div>
 </section>
@@ -193,8 +193,7 @@ h1, h2, h3 { font-weight: 400; overflow-wrap: anywhere; }
   <div class="split">
     <div>
       <div class="notices">
-        <article class="notice rv"><span class="kicker">Pukul dan tempat</span><h3>Akad Nikah</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p>{{event_location}}</p></article>
-        <article class="notice rv"><span class="kicker">Pukul dan tempat</span><h3>Resepsi</h3><p class="opt">{{reception_date}}</p><p class="opt">{{reception_location}}</p></article>
+        <article class="notice rv"><span class="kicker">Pukul dan tempat</span><h3>Akad &amp; Resepsi</h3><p><time datetime="{{event_date_iso}}">{{event_date}}</time></p><p class="opt">{{venue_name}}</p><p>{{event_location}}</p></article>
       </div>
     </div>
     <div class="venue-photo">
@@ -204,17 +203,6 @@ h1, h2, h3 { font-weight: 400; overflow-wrap: anywhere; }
   </div>
 </section>
 
-<section data-section="cerita" class="page story">
-  <div class="box">
-    <span class="kicker">Feature</span>
-    <h2 class="head">Kisah di Balik Berita</h2>
-  </div>
-  <div class="cols">
-    <article class="rv"><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
-    <article class="rv"><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
-    <article class="rv"><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
-  </div>
-</section>
 
 <section data-section="galeri" class="page gallery">
   <div class="box">
@@ -224,39 +212,13 @@ h1, h2, h3 { font-weight: 400; overflow-wrap: anywhere; }
   <div data-component="gallery"></div>
 </section>
 
-<section data-section="rsvp" class="page">
-  <div class="box">
-    <span class="kicker">Pengumuman</span>
-    <h2 class="head">Konfirmasi Kehadiran</h2>
-    <p class="body">{{rsvp_note}}</p>
-  </div>
-</section>
 
-<section data-section="amplop" class="page">
-  <div class="box">
-    <span class="kicker">Iklan baris</span>
-    <h2 class="head">Amplop Digital</h2>
-  </div>
-  <div class="classifieds">
-    <article class="ad rv">
-      <h3>Dicari: doa restu</h3>
-      <p>Imbalan: senyum dan terima kasih yang tulus dari kedua mempelai.</p>
-    </article>
-    <article class="ad rv">
-      <h3>Tanda kasih</h3>
-      <p><strong>{{bank_name}}</strong></p>
-      <p class="ad__no">{{account_number}}</p>
-      <p>a.n. {{account_holder}}</p>
-    </article>
-  </div>
-</section>
 
 <section data-section="penutup" class="page colophon">
   <h2>Terima Kasih</h2>
   <img class="photo" src="{{image_2}}" alt="Foto penutup pasangan" width="1122" height="1402">
-  <p>{{closing_message}}</p>
-  <p class="names">{{mempelai}}</p>
-  <p class="kicker opt">{{hashtag}}</p>
+  <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
+  <p class="names">{{groom_name}} &amp; {{bride_name}}</p>
   <p class="brand">Diterbitkan oleh Temuaku.com</p>
 </section>
 

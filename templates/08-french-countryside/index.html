@@ -137,8 +137,8 @@ h3 { font: italic 400 24px/1.2 var(--serif); color: var(--lav-deep); }
 <section data-section="ayat" class="card verse">
   <div class="rv">
     <span class="flourish" aria-hidden="true"></span>
-    <blockquote>{{quote_text}}</blockquote>
-    <p class="small opt">{{quote_source}}</p>
+    <blockquote>Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya, dan dijadikan-Nya di antaramu rasa kasih dan sayang.</blockquote>
+    <p class="small opt">QS. Ar-Rum: 21</p>
     <span class="flourish" aria-hidden="true"></span>
   </div>
 </section>
@@ -150,15 +150,11 @@ h3 { font: italic 400 24px/1.2 var(--serif); color: var(--lav-deep); }
     <article class="medal rv">
       <img src="{{groom_photo}}" alt="Potret mempelai pria" width="1536" height="1024">
       <h3>{{groom_name}}</h3>
-      <p class="full opt">{{groom_full_name}}</p>
-      <p class="par"><span class="opt">{{groom_order}}</span><span class="opt">{{groom_father}}</span><span class="opt">{{groom_mother}}</span></p>
     </article>
     <p class="et" aria-hidden="true">&amp;</p>
     <article class="medal rv">
       <img src="{{bride_photo}}" alt="Potret mempelai wanita" width="1536" height="1024">
       <h3>{{bride_name}}</h3>
-      <p class="full opt">{{bride_full_name}}</p>
-      <p class="par"><span class="opt">{{bride_order}}</span><span class="opt">{{bride_father}}</span><span class="opt">{{bride_mother}}</span></p>
     </article>
   </div>
 </section>
@@ -168,14 +164,9 @@ h3 { font: italic 400 24px/1.2 var(--serif); color: var(--lav-deep); }
     <span class="small">Le programme</span>
     <h2>Rangkaian Acara</h2>
     <div class="course">
-      <h3>Akad Nikah</h3>
+      <h3>Akad &amp; Resepsi</h3>
       <p><b>Waktu</b><span><time datetime="{{event_date_iso}}">{{event_date}}</time></span></p>
       <p><b>Tempat</b><span>{{event_location}}</span></p>
-    </div>
-    <div class="course">
-      <h3>Resepsi</h3>
-      <p><b>Waktu</b><span>{{reception_date}}</span></p>
-      <p><b>Tempat</b><span>{{reception_location}}</span></p>
     </div>
     <a class="btn" href="{{maps_url}}">Petunjuk arah</a>
   </div>
@@ -185,7 +176,7 @@ h3 { font: italic 400 24px/1.2 var(--serif); color: var(--lav-deep); }
   <div class="rv">
     <img src="{{image_3}}" alt="Foto tempat acara" width="1536" height="1024">
     <span class="small">Le lieu</span>
-    <p>{{event_location}}</p>
+    <p class="opt">{{venue_name}}</p><p>{{event_location}}</p>
     <span class="flourish" aria-hidden="true"></span>
     <a class="btn" href="{{maps_url}}">Buka Google Maps</a>
   </div>
@@ -197,13 +188,6 @@ h3 { font: italic 400 24px/1.2 var(--serif); color: var(--lav-deep); }
   <span class="count__clock" data-component="countdown">{{event_date}}</span>
 </section>
 
-<section data-section="cerita" class="card story">
-  <span class="small">Notre histoire</span>
-  <h2>Kisah Kami</h2>
-  <article class="letter rv"><h3>{{story_1_title}}</h3><p>{{story_1_text}}</p></article>
-  <article class="letter rv"><h3>{{story_2_title}}</h3><p>{{story_2_text}}</p></article>
-  <article class="letter rv"><h3>{{story_3_title}}</h3><p>{{story_3_text}}</p></article>
-</section>
 
 <section data-section="galeri" class="card gallery">
   <span class="small">Souvenirs</span>
@@ -211,29 +195,13 @@ h3 { font: italic 400 24px/1.2 var(--serif); color: var(--lav-deep); }
   <div data-component="gallery"></div>
 </section>
 
-<section data-section="rsvp" class="card">
-  <span class="small">Répondez s'il vous plaît</span>
-  <h2 class="rsvp">Konfirmasi Kehadiran</h2>
-  <p>{{rsvp_note}}</p>
-</section>
 
-<section data-section="amplop" class="card gift">
-  <span class="small">Un petit cadeau</span>
-  <h2>Amplop Digital</h2>
-  <div class="rv">
-    <p>Restu Anda sudah menjadi hadiah. Bila berkenan memberi tanda kasih:</p>
-    <p><strong>{{bank_name}}</strong></p>
-    <p class="gift__no">{{account_number}}</p>
-    <p>a.n. {{account_holder}}</p>
-  </div>
-</section>
 
 <section data-section="penutup" class="card closing">
   <h2>Merci beaucoup</h2>
   <figure class="oval"><img src="{{image_2}}" alt="Foto pasangan" width="1122" height="1402"></figure>
-  <p>{{closing_message}}</p>
-  <p class="sign">{{mempelai}}</p>
-  <p class="opt">{{hashtag}}</p>
+  <p>Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.</p>
+  <p class="sign">{{groom_name}} &amp; {{bride_name}}</p>
   <p class="brand">Undangan digital oleh Temuaku.com</p>
 </section>
 
