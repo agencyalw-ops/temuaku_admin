@@ -253,8 +253,12 @@ try {
             number += 1;
             versionId = (await versions.createVersion(actor, templateId, { version: number, releaseNotes: "Paket dari templates/" + item.pkg.directory })).id;
           }
-          const session = await upload.createUploadSession(versionId, actor, "tmk-collection-v" + number + "-" + slug);
-          if (session.status !== "OPEN") throw new Error("sesi upload versi " + number + " tidak lagi terbuka; hapus draft di Admin lalu ulangi");
+          const key = "tmk-collection-v" + number + "-" + slug;
+          let session = await upload.createUploadSession(versionId, actor, key);
+          // An earlier run lost its session (expired or discarded): open a fresh one and upload everything again.
+          if (session.status !== "OPEN" || new Date(session.expiresAt) <= new Date()) {
+            session = await upload.createUploadSession(versionId, actor, key + "-r" + Date.now().toString(36));
+          }
           await fillVersion(item, templateId, versionId, number, session.id);
           entry = await finish(item, templateId, versionId, number);
         }
