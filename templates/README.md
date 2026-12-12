@@ -82,7 +82,9 @@ Field opsional yang kosong tidak meninggalkan ruang kosong. Elemen `.opt:empty` 
 
 ## Impor ke Admin
 
-Untuk setiap template:
+Cara cepat untuk semua template: `node scripts/template-collection-import.mjs` (dry-run, tidak menulis apa pun) lalu `--apply`. Skrip membuat draft lewat layanan yang sama dengan wizard, memasang folder "Foto dasar Temuaku", dan tidak menerbitkan apa pun. Paket, harga, dan visibilitas diatur di Admin. Pemetaan kategori ada di bagian atas skrip.
+
+Cara manual, untuk setiap template:
 
 1. Buat draft template di Admin. Isi nama, slug, kategori, dan deskripsi dari `meta.json`.
 2. Di tahap **Section**, pilih **Impor dari 1 file HTML** lalu unggah `NN-slug/index.html`. Periksa laporan impornya: laporan harus kosong, kecuali pelepasan pembungkus dokumen. Klik **Terapkan**.
@@ -115,5 +117,6 @@ template-images/<template-id>/<version-id>/image-01.webp … image-03.webp
 - Pakai hanya tag dan atribut yang diizinkan validator (`src/lib/server/storage/verify.mjs`). Tag `main`, atribut `style`, `fetchpriority`, dan `srcset` tidak diizinkan.
 - CSS tidak boleh memakai `url()` selain `assets/*.woff2` di dalam `@font-face`. Gradien boleh dipakai.
 - Template tidak boleh berisi JavaScript. Animasi memakai CSS, termasuk scroll-driven animation (`animation-timeline: view()`) di dalam `@supports`. Setiap animasi dibungkus `prefers-reduced-motion: no-preference`.
+- Paling banyak 2 file font (`STORAGE_MAX_FONTS`). Jangan menambah file italic terpisah bila template sudah memakai 2 font.
 - Elemen sampul yang menjadi LCP tidak boleh dimulai dari `opacity: 0`, karena Chrome tidak akan mencatat LCP. Pakai `transform` atau `clip-path` parsial.
 - Jalankan `build.mjs --only=NN`, lalu `qa.mjs --only=NN`, lalu periksa screenshot di `dist/NN-slug/shots/`.

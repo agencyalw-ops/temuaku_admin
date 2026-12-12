@@ -34,30 +34,31 @@ LCP dan transfer awal adalah satu kali ukur di mesin lokal. Ini bukan Lighthouse
 | 01 | Maison Blanche | Luxury | lulus | 1.324 ms | 0 | 463 KB | 59 KB | 2 |
 | 02 | Botanical Garden | Garden | lulus | 532 ms | 0 | 497 KB | 78 KB | 2 |
 | 03 | Eternal Java | Traditional | lulus | 1.324 ms | 0 | 588 KB | 63 KB | 2 |
-| 04 | Modern Romance | Minimalist | lulus | 328 ms | 0 | 442 KB | 99 KB | 3 |
+| 04 | Modern Romance | Minimalist | lulus | 1.016 ms | 0.001 | 386 KB | 67 KB | 2 |
 | 05 | Cinematic Love | Cinematic | lulus | 416 ms | 0 | 470 KB | 48 KB | 2 |
-| 06 | The Newspaper | Vintage | lulus | 872 ms | 0 | 716 KB | 120 KB | 3 |
+| 06 | The Newspaper | Vintage | lulus | 788 ms | 0 | 652 KB | 84 KB | 2 |
 | 07 | Dear Diary | Playful | lulus | 548 ms | 0 | 553 KB | 104 KB | 2 |
-| 08 | French Countryside | Romantic | lulus | 632 ms | 0 | 591 KB | 131 KB | 3 |
+| 08 | French Countryside | Romantic | lulus | 788 ms | 0 | 533 KB | 98 KB | 2 |
 | 09 | Japanese Zen | Minimalist | lulus | 316 ms | 0 | 324 KB | 51 KB | 1 |
-| 10 | Golden Heritage | Luxury | lulus | 480 ms | 0 | 544 KB | 105 KB | 3 |
+| 10 | Golden Heritage | Luxury | lulus | 640 ms | 0 | 494 KB | 76 KB | 2 |
 | 11 | Ocean Breeze | Coastal | lulus | 344 ms | 0 | 358 KB | 53 KB | 2 |
-| 12 | Fine Art | Editorial | lulus | 336 ms | 0 | 427 KB | 106 KB | 3 |
+| 12 | Fine Art | Editorial | lulus | 808 ms | 0 | 377 KB | 77 KB | 2 |
 | 13 | Midnight Promise | Luxury | lulus | 384 ms | 0 | 239 KB | 56 KB | 2 |
-| 14 | Tropical Escape | Destination | lulus | 564 ms | 0 | 392 KB | 92 KB | 3 |
+| 14 | Tropical Escape | Destination | lulus | 920 ms | 0 | 340 KB | 63 KB | 2 |
 | 15 | Retro Film | Retro | lulus | 352 ms | 0 | 430 KB | 108 KB | 2 |
-| 16 | The Love Letter | Romantic | lulus | 500 ms | 0 | 521 KB | 93 KB | 3 |
+| 16 | The Love Letter | Romantic | lulus | 1.116 ms | 0 | 478 KB | 68 KB | 2 |
 | 17 | Architectural | Modern | lulus | 808 ms | 0 | 257 KB | 59 KB | 2 |
 | 18 | Watercolor Bloom | Romantic | lulus | 584 ms | 0 | 608 KB | 77 KB | 2 |
-| 19 | Celestial | Dreamy | lulus | 420 ms | 0 | 447 KB | 112 KB | 3 |
+| 19 | Celestial | Dreamy | lulus | 960 ms | 0 | 393 KB | 81 KB | 2 |
 | 20 | Nusantara Contemporary | Modern Traditional | lulus | 656 ms | 0 | 480 KB | 70 KB | 2 |
 
 "Dokumen" adalah ukuran HTML hasil render, termasuk CSS dan font yang disisipkan sebagai `data:` URL. Setiap dokumen memuat satu gambar secara eager, yaitu gambar section pertama.
 
 Catatan pengukuran:
 
+- Template 04, 06, 08, 10, 12, 14, 16, dan 19 diukur ulang setelah file font italic dihapus (lihat Keterbatasan). Angkanya tetap berubah antar-run: 08 mencatat 2.724 ms lalu 788 ms, 19 mencatat 1.584, 2.324, 1.396, lalu 960 ms. Angka yang dipakai adalah run terakhir.
 - Hasil berubah antar-run. Pada run penuh pertama, 06 mencatat LCP 6.396 ms dengan transfer hanya 338 KB, artinya pengukuran terpotong. Dua run ulang memberi 1.088 ms dan 872 ms. Angka yang dipakai adalah run terakhir.
-- Transfer awal 7 template melewati 500 KB (03, 06, 07, 08, 10, 16, 18). Isinya dokumen (font tertanam), foto sampul, dan foto lazy di dekat layar pertama yang langsung dimuat Chrome. Penyumbang terbesar adalah foto demo: `venue.webp` 387 KB dan `gallery-04.webp` 271 KB. Di produksi ukuran ini bergantung pada foto yang diunggah admin dan pembeli. Engine belum mendukung `srcset`, sehingga ponsel menerima foto ukuran penuh.
+- Transfer awal 5 template melewati 500 KB (03, 06, 07, 08, 18). Isinya dokumen (font tertanam), foto sampul, dan foto lazy di dekat layar pertama yang langsung dimuat Chrome. Penyumbang terbesar adalah foto demo: `venue.webp` 387 KB dan `gallery-04.webp` 271 KB. Di produksi ukuran ini bergantung pada foto yang diunggah admin dan pembeli. Engine belum mendukung `srcset`, sehingga ponsel menerima foto ukuran penuh.
 
 ## Diferensiasi desain
 
@@ -112,13 +113,14 @@ Keterbatasan dari engine saat ini. Template mengikuti engine tanpa mengubahnya:
 - Tidak ada tombol salin nomor rekening. Nomor bisa dipilih sekali ketuk (`user-select: all`).
 - Tidak ada lightbox galeri dan tidak ada `srcset`.
 - Hanya satu tautan peta, dibuat dari `event_location`. Lokasi resepsi tampil sebagai teks.
+- Paling banyak 2 file font per template (`STORAGE_MAX_FONTS=2` di produksi; batas ini juga dicek engine saat render). Template 04, 06, 08, 10, 12, 14, 16, dan 19 semula memakai 3 file, yang ketiga versi italic. File italic itu dihapus, jadi teks miring di template tersebut adalah italic tiruan buatan browser, bukan huruf italic asli. Bentuknya kurang halus, terutama pada DM Serif Display (04), Playfair Display (10), Instrument Serif (12), Fraunces (14), dan Cormorant Garamond (19). Screenshot 04 sudah diperiksa dan teksnya tetap terbaca.
 - Di katalog produksi, galeri demo diisi foto desain (maksimal 3). Galeri 7 foto hanya tampil bila pembeli mengunggah galeri. Pratinjau lokal mensimulasikan galeri 7 foto.
 
 Keterbatasan pengujian:
 
 - Pengujian hanya di Chrome desktop dengan emulasi mobile. Safari iOS, Firefox, Android, dan perangkat fisik belum diuji. Fitur yang dipakai antara lain `:has()`, `mask-composite`, `writing-mode`, properti `translate`/`rotate`, dan `animation-timeline`. Template yang bergantung pada `mask` (11, 14, 15, 16, 18) sudah memakai awalan `-webkit-`.
 - Lighthouse dan WebPageTest tidak dijalankan. Angka performa adalah metrik lab sekali ukur.
-- Template belum diimpor ke Admin produksi dan belum disimpan di Supabase Storage. Kompatibilitas dibuktikan lewat importer, `parseManifest`, dan `renderDocument` yang sama dengan produksi, bukan lewat unggahan sungguhan.
+- Ke-20 template sudah diimpor ke produksi sebagai draft lewat `scripts/template-collection-import.mjs`, dan semuanya lolos pemeriksaan paket (pemeriksa yang sama dengan tombol Validasi). Validasi resmi, pratinjau di Admin, dan penerbitan belum dilakukan karena paket dan harga belum ditetapkan. Tampilan dari Storage produksi belum dilihat langsung.
 - Screenshot QA memaksa semua foto dimuat (`loading` diubah ke eager setelah metrik diukur) supaya bingkai tidak kosong. Hal ini tidak memengaruhi angka LCP dan transfer.
 
 ## Perubahan di luar folder template
