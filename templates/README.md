@@ -38,7 +38,7 @@ templates/
 │   ├── demo-data.json    data demo yang dipakai pratinjau (dibuat build)
 │   └── thumbnail.webp    layar pertama di ponsel 390×844 (dibuat qa)
 ├── shared/
-│   ├── fields.json       definisi field standar (label, wajib/opsional, batas panjang); template memakai 9 di antaranya
+│   ├── fields.json       definisi field standar (label, wajib/opsional, batas panjang); template memakai 8 di antaranya
 │   ├── fonts/            44 file WOFF2 (lisensi SIL Open Font License, subset latin)
 │   └── assets/images/    foto demo bersama + images.json (ukuran, checksum)
 ├── tools/                build, qa, serve, overview, review-sheet, prepare-images
@@ -71,15 +71,15 @@ node templates/tools/serve.mjs            # katalog pratinjau di http://localhos
 
 ## Kontrak field
 
-Form edit pembeli dibuat singkat: semua template memakai 9 field yang sama dari `shared/fields.json`.
+Form edit pembeli dibuat singkat: semua template memakai 8 field yang sama dari `shared/fields.json`.
 
-- **Wajib (4):** `groom_name`, `bride_name`, `event_date` (datetime, tanggal dan jam acara), `event_location` (location, alamat acara).
-- **Opsional (5):** `venue_name` (nama tempat), `groom_photo`, `bride_photo`, `gallery_photos` (maks. 20) dan `music`.
+- **Wajib (4):** `groom_name`, `bride_name`, `event_date` (datetime, tanggal dan jam acara), `event_location` (location: nama tempat dan alamat dalam satu isian, ditampilkan "nama tempat, alamat").
+- **Opsional (4):** `groom_photo`, `bride_photo`, `gallery_photos` (maks. 20) dan `music`.
 - Satu acara saja ("Akad & Resepsi"). Ayat (QS. Ar-Rum: 21) dan pesan penutup adalah teks tetap di desain. Tidak ada section cerita, RSVP, amplop digital, nama orang tua, atau tagar. `shared/fields.json` masih menyimpan definisi field lama itu, tetapi tidak ada template yang memakainya.
 - **Slot desain:** `image_1` sampai `image_3`, foto milik template yang diunggah admin. Label tiap slot ada di `meta.json` → `imageSlots`.
 - **Komponen:** `opening`, `countdown`, `gallery`, `music_player`, `google_maps`. Tautan peta selalu `{{maps_url}}`, yang dibuat engine dari `event_location`.
 
-Field opsional yang kosong tidak meninggalkan ruang kosong. Elemen `.opt:empty` (misalnya nama tempat yang kosong) disembunyikan, dan foto pembeli yang kosong disembunyikan engine. `minimal.html` dipakai untuk memeriksa hal ini.
+Field opsional yang kosong tidak meninggalkan ruang kosong. Elemen `.opt:empty` disembunyikan, dan foto pembeli yang kosong disembunyikan engine. `minimal.html` dipakai untuk memeriksa hal ini.
 
 ## Impor ke Admin
 

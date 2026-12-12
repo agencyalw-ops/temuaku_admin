@@ -101,16 +101,9 @@
       "required": true
     },
     {
-      "key": "venue_name",
-      "type": "text",
-      "label": "Nama tempat acara (mis. Gedung Kirana)",
-      "required": false,
-      "maxLength": 80
-    },
-    {
       "key": "event_location",
       "type": "location",
-      "label": "Alamat acara",
+      "label": "Tempat dan alamat acara",
       "required": true
     },
     {

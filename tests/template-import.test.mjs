@@ -151,7 +151,7 @@ test("the starter template (Template dasar) imports without issues and renders w
   assert.match(html, /Aditya &amp; Anindya/);
   assert.match(html, /Putra pertama dari Bapak Hartono Wibisono/);
   assert.match(html, /data-countdown-target="2027-01-15T03:00:00.000Z"/);
-  assert.match(html, /href="https:\/\/www.google.com\/maps\/search\/\?api=1&amp;query=Jakarta"/);
+  assert.match(html, /href="https:\/\/www.google.com\/maps\/search\/\?api=1&amp;query=Gedung\+Kirana%2C\+Jakarta\+Selatan"/);
   assert.match(html, /class="cover__foto"[^>]*src="https:\/\/storage.test\/1.webp"/);
   assert.doesNotMatch(html, /\{\{/);
 });

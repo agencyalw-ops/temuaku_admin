@@ -63,13 +63,13 @@
         "bodoni-moda-400-italic.woff2"
       ],
       "cssBytes": 50454,
-      "htmlBytes": 58448,
+      "htmlBytes": 58512,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 760,
+        "lcpMs": 2408,
         "cls": 0,
-        "initialTransferBytes": 591654,
+        "initialTransferBytes": 591718,
         "inlineScriptBytes": 1544
       }
     },
@@ -135,13 +135,13 @@
         "cormorant-garamond-400-italic.woff2"
       ],
       "cssBytes": 70619,
-      "htmlBytes": 78341,
+      "htmlBytes": 78380,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 1044,
+        "lcpMs": 596,
         "cls": 0,
-        "initialTransferBytes": 627004,
+        "initialTransferBytes": 626900,
         "inlineScriptBytes": 1544
       }
     },
@@ -206,13 +206,13 @@
         "lora-400-normal.woff2"
       ],
       "cssBytes": 54861,
-      "htmlBytes": 63021,
+      "htmlBytes": 63085,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 340,
+        "lcpMs": 1252,
         "cls": 0,
-        "initialTransferBytes": 600280,
+        "initialTransferBytes": 600344,
         "inlineScriptBytes": 1544
       }
     },
@@ -278,13 +278,13 @@
         "dm-sans-400-normal.woff2"
       ],
       "cssBytes": 58262,
-      "htmlBytes": 66162,
+      "htmlBytes": 66226,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 256,
+        "lcpMs": 344,
         "cls": 0,
-        "initialTransferBytes": 393005,
+        "initialTransferBytes": 393069,
         "inlineScriptBytes": 1544
       }
     },
@@ -349,13 +349,13 @@
         "manrope-400-normal.woff2"
       ],
       "cssBytes": 39267,
-      "htmlBytes": 46893,
+      "htmlBytes": 46957,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 728,
+        "lcpMs": 392,
         "cls": 0,
-        "initialTransferBytes": 479375,
+        "initialTransferBytes": 479296,
         "inlineScriptBytes": 1544
       }
     },
@@ -419,13 +419,13 @@
         "libre-caslon-text-400-normal.woff2"
       ],
       "cssBytes": 75273,
-      "htmlBytes": 83558,
+      "htmlBytes": 83574,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 428,
+        "lcpMs": 3028,
         "cls": 0,
-        "initialTransferBytes": 665757,
+        "initialTransferBytes": 665773,
         "inlineScriptBytes": 1544
       }
     },
@@ -491,13 +491,13 @@
         "courier-prime-400-normal.woff2"
       ],
       "cssBytes": 96974,
-      "htmlBytes": 104531,
+      "htmlBytes": 104547,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 752,
+        "lcpMs": 1016,
         "cls": 0,
-        "initialTransferBytes": 564631,
+        "initialTransferBytes": 564647,
         "inlineScriptBytes": 1544
       }
     },
@@ -563,13 +563,13 @@
         "eb-garamond-400-normal.woff2"
       ],
       "cssBytes": 90602,
-      "htmlBytes": 98595,
+      "htmlBytes": 98659,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 1556,
+        "lcpMs": 724,
         "cls": 0,
-        "initialTransferBytes": 663443,
+        "initialTransferBytes": 663507,
         "inlineScriptBytes": 1544
       }
     },
@@ -634,13 +634,13 @@
         "shippori-mincho-400-normal.woff2"
       ],
       "cssBytes": 43210,
-      "htmlBytes": 50585,
+      "htmlBytes": 50624,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 756,
+        "lcpMs": 496,
         "cls": 0,
-        "initialTransferBytes": 449721,
+        "initialTransferBytes": 449617,
         "inlineScriptBytes": 1544
       }
     },
@@ -706,13 +706,13 @@
         "eb-garamond-400-normal.woff2"
       ],
       "cssBytes": 68094,
-      "htmlBytes": 76079,
+      "htmlBytes": 76143,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 532,
+        "lcpMs": 304,
         "cls": 0,
-        "initialTransferBytes": 503945,
+        "initialTransferBytes": 503866,
         "inlineScriptBytes": 1544
       }
     },
@@ -779,13 +779,13 @@
         "josefin-sans-400-normal.woff2"
       ],
       "cssBytes": 43916,
-      "htmlBytes": 52226,
+      "htmlBytes": 52278,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 1156,
+        "lcpMs": 268,
         "cls": 0,
-        "initialTransferBytes": 484784,
+        "initialTransferBytes": 484693,
         "inlineScriptBytes": 1544
       }
     },
@@ -852,13 +852,13 @@
         "inter-400-normal.woff2"
       ],
       "cssBytes": 68206,
-      "htmlBytes": 76274,
+      "htmlBytes": 76332,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 360,
+        "lcpMs": 224,
         "cls": 0,
-        "initialTransferBytes": 383379,
+        "initialTransferBytes": 383437,
         "inlineScriptBytes": 1544
       }
     },
@@ -925,13 +925,13 @@
         "tenor-sans-400-normal.woff2"
       ],
       "cssBytes": 46536,
-      "htmlBytes": 54763,
+      "htmlBytes": 54815,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 1188,
+        "lcpMs": 236,
         "cls": 0,
-        "initialTransferBytes": 243119,
+        "initialTransferBytes": 243028,
         "inlineScriptBytes": 1544
       }
     },
@@ -998,13 +998,13 @@
         "outfit-400-normal.woff2"
       ],
       "cssBytes": 53386,
-      "htmlBytes": 61863,
+      "htmlBytes": 61915,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 1636,
+        "lcpMs": 516,
         "cls": 0,
-        "initialTransferBytes": 345882,
+        "initialTransferBytes": 345791,
         "inlineScriptBytes": 1544
       }
     },
@@ -1071,13 +1071,13 @@
         "special-elite-400-normal.woff2"
       ],
       "cssBytes": 100173,
-      "htmlBytes": 108631,
+      "htmlBytes": 108695,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 488,
+        "lcpMs": 480,
         "cls": 0,
-        "initialTransferBytes": 558184,
+        "initialTransferBytes": 558105,
         "inlineScriptBytes": 1544
       }
     },
@@ -1144,13 +1144,13 @@
         "crimson-pro-400-normal.woff2"
       ],
       "cssBytes": 59650,
-      "htmlBytes": 67885,
+      "htmlBytes": 67937,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 1500,
+        "lcpMs": 396,
         "cls": 0,
-        "initialTransferBytes": 487223,
+        "initialTransferBytes": 487132,
         "inlineScriptBytes": 1544
       }
     },
@@ -1217,13 +1217,13 @@
         "space-grotesk-700-normal.woff2"
       ],
       "cssBytes": 47892,
-      "htmlBytes": 57661,
+      "htmlBytes": 57720,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 316,
+        "lcpMs": 280,
         "cls": 0,
-        "initialTransferBytes": 260902,
+        "initialTransferBytes": 260961,
         "inlineScriptBytes": 1544
       }
     },
@@ -1291,13 +1291,13 @@
         "quicksand-400-normal.woff2"
       ],
       "cssBytes": 67069,
-      "htmlBytes": 76184,
+      "htmlBytes": 76236,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 848,
+        "lcpMs": 388,
         "cls": 0,
-        "initialTransferBytes": 620575,
+        "initialTransferBytes": 620484,
         "inlineScriptBytes": 1544
       }
     },
@@ -1364,13 +1364,13 @@
         "cormorant-garamond-400-normal.woff2"
       ],
       "cssBytes": 73194,
-      "htmlBytes": 81404,
+      "htmlBytes": 81456,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 888,
+        "lcpMs": 332,
         "cls": 0,
-        "initialTransferBytes": 520867,
+        "initialTransferBytes": 520776,
         "inlineScriptBytes": 1544
       }
     },
@@ -1437,13 +1437,13 @@
         "plus-jakarta-sans-400-normal.woff2"
       ],
       "cssBytes": 60394,
-      "htmlBytes": 69030,
+      "htmlBytes": 69089,
       "qa": {
         "pass": true,
         "testedAt": "2026-12-12",
-        "lcpMs": 828,
+        "lcpMs": 252,
         "cls": 0,
-        "initialTransferBytes": 609329,
+        "initialTransferBytes": 609245,
         "inlineScriptBytes": 1544
       }
     }

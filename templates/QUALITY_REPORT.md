@@ -7,7 +7,7 @@ Tanggal uji: 11 Desember 2026. Hasil mentahnya ada di `catalog.json` (field `qa`
 | Pemeriksaan | Hasil |
 | --- | --- |
 | Template dibangun lewat importer dan engine asli | 20/20 (`build.mjs`, laporan impor kosong) |
-| Manifest lolos `parseManifest` | 20/20 · 8 section, 9 field (4 wajib), 3 slot gambar, 5 komponen |
+| Manifest lolos `parseManifest` | 20/20 · 8 section, 8 field (4 wajib), 3 slot gambar, 5 komponen |
 | Tata letak pada 9 ukuran layar (320–1920 px, termasuk lanskap 844×390) | 20/20 tanpa temuan |
 | Fungsi (tombol buka, hitung mundur, tautan Maps, galeri, musik, Tab) | 20/20 |
 | Data minimal (hanya field wajib, tanggal lewat, tanpa foto) | 20/20 · "Acara telah dimulai", tidak ada gambar rusak |
@@ -31,26 +31,26 @@ LCP dan transfer awal adalah satu kali ukur di mesin lokal, setelah form diringk
 
 | # | Template | Kategori | QA | LCP lab | CLS | Transfer awal | Dokumen | Font |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 01 | Maison Blanche | Luxury | lulus | 760 ms | 0 | 578 KB | 57 KB | 2 |
-| 02 | Botanical Garden | Garden | lulus | 1.044 ms | 0 | 612 KB | 77 KB | 2 |
-| 03 | Eternal Java | Traditional | lulus | 340 ms | 0 | 586 KB | 62 KB | 2 |
-| 04 | Modern Romance | Minimalist | lulus | 256 ms | 0 | 384 KB | 65 KB | 2 |
-| 05 | Cinematic Love | Cinematic | lulus | 728 ms | 0 | 468 KB | 46 KB | 2 |
-| 06 | The Newspaper | Vintage | lulus | 428 ms | 0 | 650 KB | 82 KB | 2 |
-| 07 | Dear Diary | Playful | lulus | 752 ms | 0 | 551 KB | 102 KB | 2 |
-| 08 | French Countryside | Romantic | lulus | 1.556 ms | 0 | 648 KB | 96 KB | 2 |
-| 09 | Japanese Zen | Minimalist | lulus | 756 ms | 0 | 439 KB | 49 KB | 1 |
-| 10 | Golden Heritage | Luxury | lulus | 532 ms | 0 | 492 KB | 74 KB | 2 |
-| 11 | Ocean Breeze | Coastal | lulus | 1.156 ms | 0 | 473 KB | 51 KB | 2 |
-| 12 | Fine Art | Editorial | lulus | 360 ms | 0 | 374 KB | 74 KB | 2 |
-| 13 | Midnight Promise | Luxury | lulus | 1.188 ms | 0 | 237 KB | 53 KB | 2 |
-| 14 | Tropical Escape | Destination | lulus | 1.636 ms | 0 | 338 KB | 60 KB | 2 |
-| 15 | Retro Film | Retro | lulus | 488 ms | 0 | 545 KB | 106 KB | 2 |
-| 16 | The Love Letter | Romantic | lulus | 1.500 ms | 0 | 476 KB | 66 KB | 2 |
-| 17 | Architectural | Modern | lulus | 316 ms | 0 | 255 KB | 56 KB | 2 |
-| 18 | Watercolor Bloom | Romantic | lulus | 848 ms | 0 | 606 KB | 74 KB | 2 |
-| 19 | Celestial | Dreamy | lulus | 888 ms | 0 | 509 KB | 79 KB | 2 |
-| 20 | Nusantara Contemporary | Modern Traditional | lulus | 828 ms | 0 | 595 KB | 67 KB | 2 |
+| 01 | Maison Blanche | Luxury | lulus | 2.408 ms | 0 | 578 KB | 57 KB | 2 |
+| 02 | Botanical Garden | Garden | lulus | 596 ms | 0 | 612 KB | 77 KB | 2 |
+| 03 | Eternal Java | Traditional | lulus | 1.252 ms | 0 | 586 KB | 62 KB | 2 |
+| 04 | Modern Romance | Minimalist | lulus | 344 ms | 0 | 384 KB | 65 KB | 2 |
+| 05 | Cinematic Love | Cinematic | lulus | 392 ms | 0 | 468 KB | 46 KB | 2 |
+| 06 | The Newspaper | Vintage | lulus | 3.028 ms | 0 | 650 KB | 82 KB | 2 |
+| 07 | Dear Diary | Playful | lulus | 1.016 ms | 0 | 551 KB | 102 KB | 2 |
+| 08 | French Countryside | Romantic | lulus | 724 ms | 0 | 648 KB | 96 KB | 2 |
+| 09 | Japanese Zen | Minimalist | lulus | 496 ms | 0 | 439 KB | 49 KB | 1 |
+| 10 | Golden Heritage | Luxury | lulus | 304 ms | 0 | 492 KB | 74 KB | 2 |
+| 11 | Ocean Breeze | Coastal | lulus | 268 ms | 0 | 473 KB | 51 KB | 2 |
+| 12 | Fine Art | Editorial | lulus | 224 ms | 0 | 374 KB | 75 KB | 2 |
+| 13 | Midnight Promise | Luxury | lulus | 236 ms | 0 | 237 KB | 54 KB | 2 |
+| 14 | Tropical Escape | Destination | lulus | 516 ms | 0 | 338 KB | 60 KB | 2 |
+| 15 | Retro Film | Retro | lulus | 480 ms | 0 | 545 KB | 106 KB | 2 |
+| 16 | The Love Letter | Romantic | lulus | 396 ms | 0 | 476 KB | 66 KB | 2 |
+| 17 | Architectural | Modern | lulus | 280 ms | 0 | 255 KB | 56 KB | 2 |
+| 18 | Watercolor Bloom | Romantic | lulus | 388 ms | 0 | 606 KB | 74 KB | 2 |
+| 19 | Celestial | Dreamy | lulus | 332 ms | 0 | 509 KB | 80 KB | 2 |
+| 20 | Nusantara Contemporary | Modern Traditional | lulus | 252 ms | 0 | 595 KB | 67 KB | 2 |
 
 "Dokumen" adalah ukuran HTML hasil render, termasuk CSS dan font yang disisipkan sebagai `data:` URL. Setiap dokumen memuat satu gambar secara eager, yaitu gambar section pertama.
 
@@ -111,7 +111,7 @@ Keterbatasan dari engine saat ini. Template mengikuti engine tanpa mengubahnya:
 
 - Template tidak boleh berisi JavaScript. Efek "muncul saat digulir" memakai CSS scroll-driven animation, bukan Intersection Observer. Di browser yang belum mendukungnya, konten tampil tanpa animasi.
 - Engine tidak punya nama tamu per tautan. Sampul memakai sapaan tetap "Kepada Yth. Bapak/Ibu/Saudara/i".
-- Form edit pembeli sengaja diringkas menjadi 9 field (nama, tanggal, nama tempat, alamat, foto, galeri, musik). Section cerita, RSVP, dan amplop digital, kartu resepsi, nama orang tua, dan tagar dihapus dari ke-20 template. Ayat dan pesan penutup menjadi teks tetap.
+- Form edit pembeli sengaja diringkas menjadi 8 field (nama mempelai, tanggal, tempat dan alamat, foto, galeri, musik). Section cerita, RSVP, dan amplop digital, kartu resepsi, nama orang tua, dan tagar dihapus dari ke-20 template. Ayat dan pesan penutup menjadi teks tetap.
 - Tidak ada lightbox galeri dan tidak ada `srcset`.
 - Hanya satu acara dan satu tautan peta, dibuat dari `event_location`.
 - Paling banyak 2 file font per template (`STORAGE_MAX_FONTS=2` di produksi; batas ini juga dicek engine saat render). Template 04, 06, 08, 10, 12, 14, 16, dan 19 semula memakai 3 file, yang ketiga versi italic. File italic itu dihapus, jadi teks miring di template tersebut adalah italic tiruan buatan browser, bukan huruf italic asli. Bentuknya kurang halus, terutama pada DM Serif Display (04), Playfair Display (10), Instrument Serif (12), Fraunces (14), dan Cormorant Garamond (19). Screenshot 04 sudah diperiksa dan teksnya tetap terbaca.
@@ -126,4 +126,4 @@ Keterbatasan pengujian:
 
 ## Perubahan di luar folder template
 
-`src/lib/server/templates/engine/manifest.mjs` sekarang punya nilai contoh untuk field baru: nama lengkap, orang tua, resepsi, cerita, rekening, dan lainnya. Tanggal dan lokasi resepsi kini memakai nilai contoh sendiri, tidak lagi menyalin akad. Perubahan ini memengaruhi pratinjau admin dan demo katalog untuk template yang sudah ada begitu dideploy. Data pembeli tidak terpengaruh. Satu asersi di `tests/template-import.test.mjs` disesuaikan dengan nilai contoh baru. Setelah form diringkas, `venue_name` juga diberi nilai contoh ("Gedung Kirana"); sebelumnya pratinjau menampilkan labelnya.
+`src/lib/server/templates/engine/manifest.mjs` sekarang punya nilai contoh untuk field baru: nama lengkap, orang tua, resepsi, cerita, rekening, dan lainnya. Tanggal dan lokasi resepsi kini memakai nilai contoh sendiri, tidak lagi menyalin akad. Perubahan ini memengaruhi pratinjau admin dan demo katalog untuk template yang sudah ada begitu dideploy. Data pembeli tidak terpengaruh. Satu asersi di `tests/template-import.test.mjs` disesuaikan dengan nilai contoh baru. Setelah form diringkas, nilai contoh `event_location` menjadi "Gedung Kirana, Jakarta Selatan" (nama tempat dan alamat, sesuai isian lokasi di editor), dan asersi tautan Maps di tes yang sama ikut disesuaikan.

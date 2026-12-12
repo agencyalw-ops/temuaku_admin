@@ -94,7 +94,7 @@ export function customerFields(manifest) {
 // Any other field shows its label.
 const previewValues = Object.freeze({
   groom_name: "Aditya", bride_name: "Anindya", mempelai: "Aditya & Anindya",
-  event_date: "2027-01-15T10:00:00+07:00", event_location: "Jakarta", venue_name: "Gedung Kirana",
+  event_date: "2027-01-15T10:00:00+07:00", event_location: "Gedung Kirana, Jakarta Selatan",
   reception_date: "2027-01-15T19:00:00+07:00", reception_location: "Gedung Kirana, Jakarta Selatan",
   groom_full_name: "Aditya Pratama, S.T.", bride_full_name: "Anindya Kirana Putri, S.Ds.",
   groom_order: "Putra pertama dari", bride_order: "Putri kedua dari",
